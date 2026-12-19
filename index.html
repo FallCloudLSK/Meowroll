@@ -200,7 +200,7 @@ body:not(.touch) .touchHint{display:none}
   <div class="tbtn dsk" data-dash><span>衝刺<br>K</span><div class="cd"></div><b class="cnt"></b></div>
 </div>
 
-<div id="menu" class="overlay"><div class="panel">
+<div id="menu" class="overlay hide"><div class="panel">
   <h1>喵球滾滾</h1>
   <p class="enName">Meowroll</p>
   <p>貓咪守護者 vs 無人機軍團</p>
@@ -209,6 +209,7 @@ body:not(.touch) .touchHint{display:none}
   <p class="touchHint">手機：左半邊拖曳搖桿移動；右下按鈕跳躍、衝刺、大招</p>
   <div><b id="topMenuT">最高分</b><br><div id="topMenu" class="topList"></div></div>
   <p id="coreMenu" class="coreLine"></p>
+  <p id="acctMenu" class="dl"></p>
   <div class="aset"><label>🎵 音樂 <input type="range" min="0" max="100" data-aud="music"></label><label>🔊 音效 <input type="range" min="0" max="100" data-aud="sfx"></label><button class="sbtn" data-mute>靜音：關</button></div>
   <p id="dailyInfo" class="dl"></p>
   <div><button class="btn-main" id="startBtn">開始遊戲</button><button class="btn-main" id="dailyBtn">每日挑戰</button><button class="btn-main" id="shopBtn">成長商店</button><button class="btn-main" id="onlineBtn">線上排行</button><button class="btn-main fsBtn" data-fs>全螢幕</button></div>
@@ -257,13 +258,28 @@ body:not(.touch) .touchHint{display:none}
 </div></div>
 
 <div id="online" class="overlay hide"><div class="panel">
-  <h1>線上排行・雲端備份</h1>
-  <div class="aset"><label>暱稱 <input id="nameIn" maxlength="12" placeholder="上傳成績用的名字"></label><button class="sbtn" id="nameSave">儲存暱稱</button></div>
-  <p id="nameHint" class="dl"></p>
+  <h1>線上排行・帳號</h1>
+  <div id="acctBox"></div>
   <div id="onTabs" class="tabs"></div>
   <div id="onList" class="slist"></div>
   <p id="onStatus" class="dl"></p>
   <button class="btn-main" id="onlineBack">返回</button>
+</div></div>
+
+<div id="nameDlg" class="overlay hide" style="z-index:20"><div class="panel">
+  <h1>取一個暱稱</h1>
+  <p class="dl">排行榜上會顯示這個名字，之後隨時可以在「線上排行」修改。</p>
+  <div class="aset"><input id="nameIn" maxlength="12" placeholder="例如：布丁喵"><button class="sbtn" id="nameRand">🎲 隨機</button></div>
+  <p id="nameErr" class="dl" style="color:#ff9a9a"></p>
+  <button class="btn-main" id="nameOk">確定</button><button class="btn-main" id="nameCancel">取消</button>
+</div></div>
+
+<div id="boot" class="overlay" style="align-items:flex-end;background:transparent;z-index:15"><div class="panel" style="margin:auto auto 6vh">
+  <h1>喵球滾滾</h1>
+  <p class="enName">Meowroll</p>
+  <p id="bootShow" class="dl"></p>
+  <p id="bootStatus">載入中…</p>
+  <button class="sbtn" id="bootSkip" style="display:none">先進主選單</button>
 </div></div>
 
 <div id="event" class="overlay hide"><div class="panel">
@@ -304,7 +320,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.17.0', RELEASE = '2026-12-19';
+const VERSION = 'v0.18.0', RELEASE = '2026-12-19';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B
 const ENEMY_DATA = {
   pig:    { name: '豬',   pal: [0xffb3d6, 0xff4f6d], hp: 1,   pts: 10, muts: [['狂衝', '定期加速衝撞'], ['分裂', '倒下時分裂成兩隻小雞']] },
@@ -483,8 +499,8 @@ const BOSS_NAME = {}, BOSS_PATS = {};
 for (const [k, d] of Object.entries(BOSS_DATA)) { BOSS_NAME[k] = d.name; BOSS_PATS[k] = d.pats; }
 
 /* ---------- 存檔（localStorage，帶版本號，之後接 Firebase 可直接搬） ---------- */
-// v1：紀錄、上次配裝　v2：加上晶核、解鎖、能力樹、外觀、累計數據、成就　v3：紀錄分難度、各難度通關次數　v4：音量設定　v5：圖鑑　v6：角色　v7：每日挑戰紀錄　v8：暱稱與雲端備份碼
-const SAVE_KEY = 'meowroll.save', SAVE_VER = 8;
+// v1：紀錄、上次配裝　v2：加上晶核、解鎖、能力樹、外觀、累計數據、成就　v3：紀錄分難度、各難度通關次數　v4：音量設定　v5：圖鑑　v6：角色　v7：每日挑戰紀錄　v8：暱稱與雲端備份碼　v9：改用 Google 帳號同步（upd 最後修改時間）
+const SAVE_KEY = 'meowroll.save', SAVE_VER = 9;
 function defaultSave() {
   return {
     v: SAVE_VER, tops: { easy: [], normal: [], hard: [], nightmare: [] }, last: { weapon: 'claw', chips: [], diff: 'normal', char: 'cat' }, chipLv: {},
@@ -497,7 +513,7 @@ function defaultSave() {
     audio: { music: 0.6, sfx: 0.8, mute: false },
     codex: { e: {}, b: {} },
     daily: { date: '', top: [] },
-    name: '', cloud: { code: '', last: 0 }
+    name: '', cloud: { last: 0 }, upd: 0
   };
 }
 // 缺的欄位補上預設值（只補物件，不覆蓋已有的值）
@@ -521,6 +537,7 @@ function migrateSave(s) {
   if (!s.own.chars.includes('cat')) s.own.chars.unshift('cat');
   if (!s.own.chars.includes(s.last.char)) s.last.char = 'cat';
   s.last.chips = s.last.chips.filter(k => s.own.chips.includes(k));
+  delete s.cloud.code;   // v0.17 的備份碼已停用，改用 Google 帳號同步
   if (!COSMETICS.shell[s.look.shell]) s.look.shell = 'cyan';
   if (!COSMETICS.trail[s.look.trail]) s.look.trail = 'white';
   s.v = SAVE_VER;
@@ -543,6 +560,7 @@ function loadSave() {
 }
 const SAVE = loadSave();
 function writeSave() {
+  SAVE.upd = Date.now();
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { /* 無法儲存時忽略 */ }
 }
 writeSave();
@@ -734,24 +752,62 @@ for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener
 
 
 /* ================================================================
-   線上功能（Firebase Firestore，用 REST API，不載入 SDK；沒網路時照常離線玩）
+   線上功能（Firebase：Google 登入用官方 SDK，資料用 Firestore REST API；沒網路時照常離線玩）
    ================================================================ */
-const FB = { apiKey: 'AIzaSyCnNA6RL-uV9Z3B8QTC2TqmKxq7PX2HtMg', projectId: 'meowroll-game' };
+const FB = {
+  apiKey: 'AIzaSyCnNA6RL-uV9Z3B8QTC2TqmKxq7PX2HtMg', authDomain: 'meowroll-game.firebaseapp.com', projectId: 'meowroll-game',
+  storageBucket: 'meowroll-game.firebasestorage.app', messagingSenderId: '406176831898', appId: '1:406176831898:web:8991f1d3017e6362e10223'
+};
+const FB_SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const FS_DOCS = `projects/${FB.projectId}/databases/(default)/documents`;
 const FS_URL = `https://firestore.googleapis.com/v1/${FS_DOCS}`;
-const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+// 登入狀態：user 為 Firebase 使用者（沒登入是 null）
+const AUTH = { ready: false, user: null, mod: null, auth: null, err: '' };
+async function initAuth() {
+  try {
+    const [appM, authM] = await Promise.all([import(FB_SDK + 'firebase-app.js'), import(FB_SDK + 'firebase-auth.js')]);
+    const app = appM.initializeApp(FB);
+    AUTH.mod = authM;
+    AUTH.auth = authM.getAuth(app);
+    authM.getRedirectResult(AUTH.auth).catch(() => {});
+    await new Promise(res => {
+      let first = true;
+      authM.onAuthStateChanged(AUTH.auth, u => {
+        const was = AUTH.user;
+        AUTH.user = u;
+        if (first) { first = false; res(); }
+        else if (!was !== !u) onAuthChange();
+      });
+    });
+  } catch (e) { AUTH.err = 'sdk'; }
+  AUTH.ready = true;
+}
+async function signIn() {
+  if (typeof location === 'undefined' || location.protocol === 'file:') throw Object.assign(new Error('file'), { code: 'file' });
+  if (!AUTH.auth) throw Object.assign(new Error('sdk'), { code: 'sdk' });
+  const pv = new AUTH.mod.GoogleAuthProvider();
+  pv.setCustomParameters({ prompt: 'select_account' });
+  try { await AUTH.mod.signInWithPopup(AUTH.auth, pv); }
+  catch (e) {
+    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) await AUTH.mod.signInWithRedirect(AUTH.auth, pv);
+    else if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') throw e;
+  }
+}
+function signOutNow() { if (AUTH.auth) AUTH.mod.signOut(AUTH.auth).catch(() => {}); }
 const CLOUD = (() => {
   const val = v => typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v })
     : typeof v === 'boolean' ? { booleanValue: v } : { stringValue: String(v) };
   const unval = f => !f ? undefined : f.integerValue !== undefined ? +f.integerValue : f.doubleValue ?? f.booleanValue ?? f.stringValue ?? f.timestampValue;
-  async function call(url, body) {
+  async function call(url, body, auth = false) {
     if (typeof fetch !== 'function') throw new Error('offline');
+    const headers = { 'Content-Type': 'application/json' };
+    if (auth) { if (!AUTH.user) throw new Error('nologin'); headers.Authorization = 'Bearer ' + await AUTH.user.getIdToken(); }
     const ctl = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = ctl ? setTimeout(() => ctl.abort(), 9000) : 0;
     try {
-      const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'key=' + FB.apiKey, body ? {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl && ctl.signal
-      } : { signal: ctl && ctl.signal });
+      const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'key=' + FB.apiKey,
+        body ? { method: 'POST', headers, body: JSON.stringify(body), signal: ctl && ctl.signal } : { headers, signal: ctl && ctl.signal });
+      if (r.status === 404) return null;
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return await r.json();
     } finally { clearTimeout(timer); }
@@ -762,31 +818,98 @@ const CLOUD = (() => {
     for (const k of Object.keys(data)) fields[k] = val(data[k]);
     const w = { update: { name: `${FS_DOCS}/${path}`, fields }, updateTransforms: [{ fieldPath: 'ts', setToServerValue: 'REQUEST_TIME' }] };
     if (create) w.currentDocument = { exists: false };
-    return call(`${FS_URL}:commit`, { writes: [w] });
+    return call(`${FS_URL}:commit`, { writes: [w] }, true);
   }
-  const randId = (n, chars = 'abcdefghijklmnopqrstuvwxyz0123456789') => Array.from({ length: n }, () => chars[Math.floor(_rand() * chars.length)]).join('');
-  // 排行榜：boards/{難度或 daily-日期}/scores
-  function submitScore(board, rec) { return write(`boards/${board}/scores/${randId(20)}`, rec, true); }
+  const randId = n => Array.from({ length: n }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(_rand() * 36)]).join('');
+  // 排行榜：boards/{難度或 daily-日期}/scores（要登入才能上傳）
+  function submitScore(board, rec) { return write(`boards/${board}/scores/${randId(20)}`, { ...rec, uid: AUTH.user.uid }, true); }
   async function topScores(board, n = 10) {
     const res = await call(`${FS_URL}/boards/${board}:runQuery`, { structuredQuery: {
       from: [{ collectionId: 'scores' }], orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: n } });
-    return res.filter(x => x.document).map(x => {
+    return (res || []).filter(x => x.document).map(x => {
       const f = x.document.fields, o = {};
       for (const k of Object.keys(f)) o[k] = unval(f[k]);
       return o;
     });
   }
-  // 雲端備份：saves/{備份碼}，內容是整份存檔的 JSON
-  const newCode = () => randId(10, CODE_CHARS);
-  function backup(code, saveObj) { return write(`saves/${code}`, { data: JSON.stringify(saveObj), ver: VERSION }); }
-  async function restore(code) {
-    const d = await call(`${FS_URL}/saves/${code}`);
+  // 雲端存檔：users/{Google 帳號 uid}，內容是整份存檔的 JSON
+  async function pullSave() {
+    const d = await call(`${FS_URL}/users/${AUTH.user.uid}`, null, true);
+    if (!d || !d.fields || !d.fields.data) return null;
     return JSON.parse(unval(d.fields.data));
   }
-  return { submitScore, topScores, newCode, backup, restore };
+  function pushSave(saveObj) { return write(`users/${AUTH.user.uid}`, { data: JSON.stringify(saveObj), name: saveObj.name, ver: VERSION }); }
+  return { submitScore, topScores, pullSave, pushSave };
 })();
+
+/* ---------- 雲端存檔合併：解鎖取聯集、等級與累計取最大、紀錄合併前三名；晶核與設定用比較新的那份 ---------- */
+const uniq = a => [...new Set(a)];
+function mergeTops(a = [], b = []) {
+  const m = new Map();
+  for (const r of [...a, ...b]) if (r && typeof r.score === 'number') m.set(r.ts, r);
+  return [...m.values()].sort((x, y) => y.score - x.score || x.ts - y.ts).slice(0, 3);
+}
+function maxMap(a = {}, b = {}) { const o = { ...a }; for (const k of Object.keys(b)) o[k] = Math.max(o[k] || 0, b[k] || 0); return o; }
+function mergeSave(local, cloud) {
+  local = migrateSave(JSON.parse(JSON.stringify(local)));
+  cloud = migrateSave(JSON.parse(JSON.stringify(cloud)));
+  const newer = (local.upd || 0) >= (cloud.upd || 0) ? local : cloud, older = newer === local ? cloud : local;
+  const m = JSON.parse(JSON.stringify(newer));
+  for (const k of ['weapons', 'chips', 'chars']) m.own[k] = uniq([...newer.own[k], ...older.own[k]]);
+  m.look.owned = uniq([...newer.look.owned, ...older.look.owned]);
+  m.slot3 = newer.slot3 || older.slot3;
+  m.chipLv = maxMap(newer.chipLv, older.chipLv);
+  m.stats = maxMap(newer.stats, older.stats);
+  m.diffWins = maxMap(newer.diffWins, older.diffWins);
+  for (const k of ['runs', 'wins', 'kills', 'bosses', 'best', 'maxStage']) m.totals[k] = Math.max(newer.totals[k] || 0, older.totals[k] || 0);
+  m.totals.kind = maxMap(newer.totals.kind, older.totals.kind);
+  m.totals.bossKind = maxMap(newer.totals.bossKind, older.totals.bossKind);
+  m.ach = { ...older.ach, ...newer.ach };
+  for (const d of Object.keys(m.tops)) m.tops[d] = mergeTops(newer.tops[d], older.tops[d]);
+  if (newer.daily.date === older.daily.date) m.daily.top = mergeTops(newer.daily.top, older.daily.top);
+  for (const [k, c] of Object.entries(older.codex.e)) { const t = m.codex.e[k] || (m.codex.e[k] = { A: 0, B: 0 }); t.A = t.A || c.A; t.B = t.B || c.B; }
+  for (const [k, list] of Object.entries(older.codex.b)) m.codex.b[k] = uniq([...(m.codex.b[k] || []), ...list]);
+  m.name = newer.name || older.name;
+  m.upd = Math.max(newer.upd || 0, older.upd || 0);
+  return migrateSave(m);
+}
+// 把合併後的存檔放回 SAVE（同一個物件，程式其他地方的參照不會斷）
+function applySave(m) {
+  for (const k of Object.keys(SAVE)) delete SAVE[k];
+  Object.assign(SAVE, m);
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { /* 無法儲存時忽略 */ }
+}
+const SYNC = { busy: null, pushT: 0, msg: '' };
+// 同步：下載雲端存檔 → 和本機合併 → 上傳合併結果（還沒取暱稱時先不上傳）
+function syncNow() {
+  if (!AUTH.user) return Promise.resolve(false);
+  if (SYNC.busy) return SYNC.busy;
+  SYNC.msg = '同步中…';
+  SYNC.busy = (async () => {
+    try {
+      const cloud = await CLOUD.pullSave();
+      if (cloud && typeof cloud === 'object') applySave(mergeSave(SAVE, cloud));
+      if (SAVE.name) await CLOUD.pushSave(SAVE);
+      SAVE.cloud.last = Date.now();
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { /* 略過 */ }
+      SYNC.msg = '';
+      return true;
+    } catch (e) { SYNC.msg = '雲端存檔同步失敗（可能沒有網路），本機存檔照常保存。'; return false; }
+    finally { SYNC.busy = null; onSyncDone(); }
+  })();
+  return SYNC.busy;
+}
+// 商店購買等改動：2 秒後上傳一次
+function schedulePush() {
+  if (!AUTH.user || !SAVE.name) return;
+  clearTimeout(SYNC.pushT);
+  SYNC.pushT = setTimeout(() => CLOUD.pushSave(SAVE).then(() => { SAVE.cloud.last = Date.now(); }).catch(() => {}), 2000);
+}
+// 隨機暱稱：○○喵
+const NAME_A = ['軟綿綿', '閃電', '布丁', '奶茶', '星光', '小旋風', '麻糬', '泡泡', '鬆餅', '跳跳', '月光', '糖霜', '暴走', '愛睏', '雲朵', '橘子', '咖啡', '魔法', '櫻花', '飯糰', '芝麻', '湯圓', '流星', '滾滾'];
+const randomMeowName = () => NAME_A[Math.floor(_rand() * NAME_A.length)] + (_rand() < 0.4 ? Math.floor(_rand() * 90 + 10) : '') + '喵';
+const _rand = Math.random;
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmtCode = c => c ? c.slice(0, 5) + '-' + c.slice(5) : '';
 const cleanName = t => String(t || '').replace(/[<>]/g, '').trim().slice(0, 12);
 
 /* ---------- 渲染器 / 場景 / 鏡頭 ---------- */
@@ -1877,12 +2000,13 @@ window.addEventListener('keydown', e => {
   const c = e.code;
   // 在輸入框打字（暱稱、備份碼）時不當成遊戲按鍵
   if (e.target && e.target.tagName === 'INPUT' && e.target.type !== 'range') {
-    if (c === 'Enter' && e.target.id === 'nameIn') saveName();
+    if (c === 'Enter' && e.target.id === 'nameIn') confirmName();
     if (c === 'Escape') e.target.blur();
     return;
   }
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(c)) e.preventDefault();
   if (c === 'KeyM') { toggleMute(); return; }
+  if (S.mode === 'boot') return;
   if (c === 'Enter') {
     if (S.mode === 'menu') openLoadout();
     else if (S.mode === 'loadout') startGame();
@@ -4049,7 +4173,6 @@ function resumeGame() {
 
 
 /* ---------- 每日挑戰：同一天大家用同一個亂數種子（區域順序、角色、武器、晶片固定） ---------- */
-const _rand = Math.random;
 function prng(seed) {
   let a = seed >>> 0;
   return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -4151,14 +4274,14 @@ function resetGame() {
 }
 function startGame() { if (S.mode === 'loadout') $('loadout').classList.add('hide'); resetGame(); }
 
-/* ---------- 線上排行與雲端備份畫面 ---------- */
-let onTab = 'normal', onSeq = 0;
-const ON_TABS = () => [...DIFF_KEYS.map(k => [k, DIFFS[k].name]), ['daily-' + todayKey(), '今日挑戰'], ['cloud', '雲端備份']];
+/* ---------- 線上排行與帳號畫面 ---------- */
+let onTab = 'normal', onSeq = 0, acctMsg = '';
+const ON_TABS = () => [...DIFF_KEYS.map(k => [k, DIFFS[k].name]), ['daily-' + todayKey(), '今日挑戰']];
 function openOnline() {
   if (S.mode !== 'menu') return;
   S.mode = 'online';
   $('menu').classList.add('hide');
-  $('nameIn').value = SAVE.name;
+  acctMsg = '';
   renderOnline();
   $('online').classList.remove('hide');
   $('online').scrollTop = 0;
@@ -4170,14 +4293,68 @@ function closeOnline() {
   refreshMenu();
   $('menu').classList.remove('hide');
 }
-function saveName() {
-  SAVE.name = cleanName($('nameIn').value);
-  $('nameIn').value = SAVE.name;
+function acctText() {
+  if (!AUTH.ready) return '連線中…';
+  if (!AUTH.user) return AUTH.err ? '目前無法連到登入服務（可能沒有網路），遊戲照常可以玩。' : '登入 Google 帳號後，成績才會上傳到線上排行，存檔也會在不同裝置之間同步。';
+  const last = SAVE.cloud.last ? `　上次同步：${fmtDate(SAVE.cloud.last)}` : '';
+  return `已登入：${esc(AUTH.user.email || AUTH.user.displayName || 'Google 帳號')}<br>暱稱：<b style="color:var(--gold)">${esc(SAVE.name || '（尚未設定）')}</b>${last}`;
+}
+function renderAcct() {
+  const box = $('acctBox');
+  box.innerHTML = `<p class="dl">${acctText()}</p>` + (SYNC.msg || acctMsg ? `<p class="dl" style="color:#ffd54a">${esc(SYNC.msg || acctMsg)}</p>` : '') +
+    `<div class="aset">` + (AUTH.user
+      ? `<button class="sbtn" id="acRename">改暱稱</button><button class="sbtn" id="acSync">立即同步</button><button class="sbtn" id="acOut">登出</button>`
+      : `<button class="sbtn" id="acIn">用 Google 登入</button>`) + `</div>`;
+  const on = (id, f) => { const el = $(id); if (el && el.addEventListener) el.addEventListener('click', f); };
+  on('acIn', doSignIn);
+  on('acOut', () => { signOutNow(); acctMsg = '已登出。'; });
+  on('acSync', () => { syncNow(); renderAcct(); });
+  on('acRename', () => openNameDlg(false));
+}
+function doSignIn() {
+  acctMsg = '登入中…'; renderAcct();
+  signIn().then(() => { if (!AUTH.user) { acctMsg = ''; renderAcct(); } }).catch(e => {
+    acctMsg = e.code === 'file' ? '直接開本機檔案時 Google 不允許登入，請用網址（GitHub Pages）開啟遊戲。'
+      : e.code === 'auth/unauthorized-domain' ? '這個網址還沒加到 Firebase 的授權網域，暫時不能登入。'
+      : e.code === 'auth/operation-not-allowed' ? 'Firebase 還沒開啟 Google 登入。' : '登入失敗，請稍後再試。';
+    renderAcct();
+  });
+}
+// 登入或登出時：登入後先同步存檔，沒有暱稱就請玩家取一個
+function onAuthChange() {
+  if (AUTH.user) {
+    acctMsg = '';
+    syncNow().then(() => { if (AUTH.user && !SAVE.name) openNameDlg(true); });
+  }
+  if (S.mode === 'online') renderOnline();
+  if (S.mode === 'menu') refreshMenu();
+}
+function onSyncDone() {
+  syncAudioUI();
+  if (S.mode === 'online') renderAcct();
+  if (S.mode === 'menu') refreshMenu();
+}
+// 暱稱視窗：第一次登入時一定要取（預設給一個隨機「○○喵」），之後隨時可改，不能空白
+let nameFirst = false;
+function openNameDlg(first) {
+  nameFirst = first;
+  $('nameIn').value = SAVE.name || randomMeowName();
+  $('nameErr').textContent = '';
+  $('nameCancel').style.display = first && !SAVE.name ? 'none' : '';
+  $('nameDlg').classList.remove('hide');
+}
+function confirmName() {
+  const n = cleanName($('nameIn').value);
+  if (!n) { $('nameErr').textContent = '暱稱不能空白。'; return; }
+  SAVE.name = n;
   writeSave();
-  renderOnline();
+  $('nameDlg').classList.add('hide');
+  if (AUTH.user) syncNow();
+  if (S.mode === 'online') renderOnline();
+  if (S.mode === 'menu') refreshMenu();
 }
 function renderOnline() {
-  $('nameHint').textContent = SAVE.name ? `每局結束會用「${SAVE.name}」自動上傳成績。` : '設定暱稱後，每局結束會自動上傳成績到線上排行。';
+  renderAcct();
   const tabs = $('onTabs');
   tabs.innerHTML = '';
   for (const [k, name] of ON_TABS()) {
@@ -4189,67 +4366,115 @@ function renderOnline() {
   }
   const list = $('onList');
   list.innerHTML = '';
-  if (onTab === 'cloud') { renderCloud(list); return; }
   $('onStatus').textContent = '讀取中…';
   const seq = ++onSeq;
   CLOUD.topScores(onTab, 20).then(rows => {
     if (seq !== onSeq || S.mode !== 'online') return;
     $('onStatus').textContent = rows.length ? '' : '還沒有人上傳成績';
+    const me = AUTH.user && AUTH.user.uid;
     list.innerHTML = rows.map((r, i) =>
-      `<div class="rk${r.name === SAVE.name ? ' me' : ''}"><span class="n">${i + 1}.</span><span class="nm">${esc(r.name)}</span>` +
+      `<div class="rk${me && r.uid === me ? ' me' : ''}"><span class="n">${i + 1}.</span><span class="nm">${esc(r.name)}</span>` +
       `<span>${CHARS[r.char] ? CHARS[r.char].icon : ''}${WEAPONS[r.weapon] ? WEAPONS[r.weapon].icon : ''}</span>` +
       `<span>第 ${esc(r.stage)} 關${r.win ? '🏆' : ''}</span><span class="sc">${Number(r.score).toLocaleString()}</span></div>`).join('');
   }).catch(() => { if (seq === onSeq) $('onStatus').textContent = '目前連不上線上排行（可能沒有網路），遊戲照常可以玩。'; });
 }
-function renderCloud(list) {
-  const c = SAVE.cloud.code;
-  $('onStatus').textContent = '';
-  list.innerHTML =
-    `<p class="dl">備份碼可以把存檔（晶核、解鎖、紀錄）搬到另一台裝置。請自己記下來，別給別人：知道備份碼的人都能讀取或覆蓋這份備份。</p>` +
-    `<p style="font-size:22px;letter-spacing:3px;color:var(--gold)">${c ? fmtCode(c) : '尚未建立'}</p>` +
-    (c && SAVE.cloud.last ? `<p class="dl">上次備份：${fmtDate(SAVE.cloud.last)}（每局結束會自動備份）</p>` : '') +
-    `<div class="aset"><button class="sbtn" id="cbUp">${c ? '立即備份' : '建立備份碼並備份'}</button></div>` +
-    `<div class="aset"><label>還原 <input id="cbCode" maxlength="11" placeholder="XXXXX-XXXXX"></label><button class="sbtn" id="cbDown">從備份碼還原</button></div>`;
-  $('cbUp').addEventListener('click', () => cloudBackup(true));
-  $('cbDown').addEventListener('click', cloudRestore);
-}
-function cloudBackup(manual) {
-  if (!SAVE.cloud.code) { if (!manual) return; SAVE.cloud.code = CLOUD.newCode(); writeSave(); }
-  const copy = JSON.parse(JSON.stringify(SAVE));
-  return CLOUD.backup(SAVE.cloud.code, copy).then(() => {
-    SAVE.cloud.last = Date.now(); writeSave();
-    if (manual && S.mode === 'online' && onTab === 'cloud') { renderOnline(); $('onStatus').textContent = '備份完成'; }
-  }).catch(() => { if (manual && S.mode === 'online') $('onStatus').textContent = '備份失敗：目前連不上雲端，請稍後再試。'; });
-}
-function cloudRestore() {
-  const code = String($('cbCode').value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (code.length !== 10 || [...code].some(ch => !CODE_CHARS.includes(ch))) { $('onStatus').textContent = '備份碼是 10 個英文字母或數字（例如 ABCDE-23456）。'; return; }
-  if (!confirm('用這個備份碼的存檔取代這台裝置目前的存檔？目前的晶核、解鎖和紀錄都會被換掉。')) return;
-  $('onStatus').textContent = '還原中…';
-  CLOUD.restore(code).then(data => {
-    if (!data || typeof data !== 'object') throw new Error('bad');
-    data.cloud = { code, last: Date.now() };
-    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
-    $('onStatus').textContent = '還原完成，重新載入中…';
-    setTimeout(() => location.reload(), 600);
-  }).catch(() => { $('onStatus').textContent = '還原失敗：找不到這個備份碼，或目前連不上雲端。'; });
-}
-// 每局結束：有暱稱就上傳成績，有備份碼就自動備份
+// 每局結束：有登入就上傳成績並同步存檔
 function cloudAfterRun(rec) {
-  if (SAVE.cloud.code) cloudBackup(false);
   const el = $('overCloud');
-  if (!SAVE.name) { el.textContent = '在主選單的「線上排行」設定暱稱，成績就會上傳到線上排行。'; return; }
+  if (!AUTH.user) { el.textContent = '登入 Google 帳號（主選單的「線上排行」）就能上傳成績、同步存檔。'; return; }
+  if (!SAVE.name) { el.textContent = '還沒取暱稱，這局成績沒有上傳。'; return; }
   const board = S.daily ? 'daily-' + S.dailyCfg.date : S.diff;
   el.textContent = '上傳成績中…';
   CLOUD.submitScore(board, { name: SAVE.name, score: Math.round(rec.score), stage: rec.wave, win: !!rec.win, weapon: rec.weapon, char: rec.char, ver: VERSION })
     .then(() => { el.textContent = `已上傳到線上排行（${S.daily ? '今日挑戰' : DIFFS[S.diff].name}）`; })
     .catch(() => { el.textContent = '成績沒有上傳成功（可能沒有網路），本機紀錄照常保存。'; });
+  syncNow();
 }
 
+/* ---------- 開機：檢查新版本、登入狀態與雲端存檔；等待時展示隨機角色和敵人在滾動 ---------- */
+const BOOT = { demo: [], t: 0, done: false };
+const cmpVer = (a, b) => { const p = v => String(v).replace(/^v/, '').split('.').map(n => +n || 0); const x = p(a), y = p(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
+function startDemo() {
+  applyTheme(Math.floor(_rand() * THEMES.length));
+  const ch = CHAR_KEYS[Math.floor(_rand() * CHAR_KEYS.length)], w = WEAPON_KEYS[Math.floor(_rand() * WEAPON_KEYS.length)];
+  setPlayerLook(ch);
+  P.pos.set(0, 0, 0);
+  $('bootShow').textContent = `${CHARS[ch].icon} ${CHARS[ch].name}・${WEAPONS[w].icon} ${WEAPONS[w].name}`;
+  const kinds = Object.keys(ENEMY_DATA);
+  for (let i = 0; i < 7; i++) {
+    const k = kinds[Math.floor(_rand() * kinds.length)];
+    const e = createEntity(k, i === 0);
+    BOOT.demo.push({ e, r: 4 + i * 1.3, a: _rand() * 6.28, sp: (0.5 + _rand() * 0.6) * (i % 2 ? 1 : -1) });
+  }
+}
+function updateDemo(dt) {
+  BOOT.t += dt;
+  const px = P.pos.x, pz = P.pos.z;
+  P.pos.set(Math.cos(BOOT.t * 0.6) * 2.5, 0, Math.sin(BOOT.t * 0.6) * 2.5);
+  sync(P, dt, px, pz, P.pos.x - px, P.pos.z - pz);
+  for (const d of BOOT.demo) {
+    const ox = d.e.pos.x, oz = d.e.pos.z;
+    d.a += d.sp * dt;
+    d.e.pos.set(Math.cos(d.a) * d.r, 0, Math.sin(d.a) * d.r);
+    sync(d.e, dt, ox, oz, d.e.pos.x - ox, d.e.pos.z - oz);
+  }
+}
+function endBoot() {
+  if (BOOT.done) return;
+  BOOT.done = true;
+  for (const d of BOOT.demo) { scene.remove(d.e.group); d.e.mats.forEach(m => m.dispose()); }
+  BOOT.demo.length = 0;
+  setPlayerLook(SAVE.last.char);
+  P.pos.set(0, 0, 0); P.vel.set(0, 0, 0);
+  P.group.position.set(0, R, 0);
+  camTarget.set(0, 0.5, 0);
+  applyTheme(0);
+  $('boot').classList.add('hide');
+  S.mode = 'menu';
+  syncAudioUI();
+  refreshMenu();
+  $('menu').classList.remove('hide');
+  if (AUTH.user && !SAVE.name) openNameDlg(true);
+}
+const bootStatus = t => { $('bootStatus').textContent = t; };
+async function boot() {
+  S.mode = 'boot';
+  startDemo();
+  const t0 = performance.now();
+  setTimeout(() => { if (!BOOT.done) $('bootSkip').style.display = ''; }, 3000);
+  // 1. 新版本：讀同一個網址下的 version.json，比目前新就換成新網址重新載入（避開瀏覽器快取）
+  if (typeof location !== 'undefined' && String(location.protocol).startsWith('http')) {
+    bootStatus('檢查新版本…');
+    try {
+      const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+      if (r.ok) {
+        const v = (await r.json()).version;
+        const tried = new URLSearchParams(location.search).get('v');
+        if (v && cmpVer(v, VERSION) > 0 && tried !== v) {
+          bootStatus(`發現新版本 ${v}，更新中…`);
+          location.replace(location.pathname + '?v=' + encodeURIComponent(v) + location.hash);
+          return;
+        }
+      }
+    } catch (e) { /* 沒網路或沒有 version.json 就略過 */ }
+  }
+  // 2. 登入狀態與雲端存檔
+  bootStatus('檢查雲端存檔…');
+  await Promise.race([initAuth(), new Promise(r => setTimeout(r, 5000))]);
+  if (AUTH.user) {
+    bootStatus('同步雲端存檔…');
+    await Promise.race([syncNow(), new Promise(r => setTimeout(r, 8000))]);
+  }
+  const wait = 1500 - (performance.now() - t0);
+  if (wait > 0) await new Promise(r => setTimeout(r, wait));
+  endBoot();
+}
 /* ---------- 成長商店 ---------- */
 let shopTab = 'weapon';
 const SHOP_TABS = [['char', '角色'], ['weapon', '武器'], ['chip', '晶片'], ['stat', '能力'], ['look', '外觀'], ['ach', '成就'], ['codex', '圖鑑']];
 function refreshMenu() {
+  $('acctMenu').innerHTML = !AUTH.user ? '👤 未登入：在「線上排行」登入 Google 帳號，就能上傳成績、同步存檔'
+    : `👤 ${esc(SAVE.name || '（尚未設定暱稱）')}　已登入、存檔會自動同步`;
   const dc = dailyCfg(), dt = dailyTop();
   $('dailyInfo').innerHTML = `📅 今日挑戰（${dc.date}）：${dailyText(dc)}` + (dt.length ? `<br>今日最佳：${dt[0].score.toLocaleString()} 分` : '');
   $('topMenuT').textContent = `最高分（${DIFFS[SAVE.last.diff].name}）`;
@@ -4376,7 +4601,7 @@ function renderShop() {
     b.className = 'sbtn' + (r.cls ? ' ' + r.cls : '');
     b.textContent = r.btn;
     b.disabled = r.dis;
-    if (r.act && !r.dis) b.addEventListener('click', () => { r.act(); writeSave(); renderShop(); });
+    if (r.act && !r.dis) b.addEventListener('click', () => { r.act(); writeSave(); schedulePush(); renderShop(); });
     row.appendChild(b);
     list.appendChild(row);
   }
@@ -4596,9 +4821,9 @@ document.addEventListener('webkitfullscreenchange', updateFsLabel);
 /* ---------- HUD ---------- */
 let lastBuffs = '', lastTalents = '', lastScore = '', lastWave = '';
 function updateHud() {
-  const vis = S.mode === 'menu' || S.mode === 'loadout' || S.mode === 'shop' || S.mode === 'online' ? 'hidden' : 'visible';
+  const vis = ['menu', 'loadout', 'shop', 'online', 'boot'].includes(S.mode) ? 'hidden' : 'visible';
   for (const id of ['hpWrap', 'waveHud', 'pauseBtn', 'btns', 'deskSkills', 'hud2', 'scoreHud']) $(id).style.visibility = vis;
-  document.body.classList.toggle('ovl', S.mode !== 'play' && S.mode !== 'menu' && S.mode !== 'loadout' && S.mode !== 'shop' && S.mode !== 'online');
+  document.body.classList.toggle('ovl', !['play', 'menu', 'loadout', 'shop', 'online', 'boot'].includes(S.mode));
 
   $('hpFill').style.width = Math.max(0, P.hp / A.maxHp * 100) + '%';
   $('hpLabel').textContent = hudNarrow
@@ -4741,6 +4966,7 @@ function update(rdt) {
   let dt = rdt;
   if (live && S.hitstop > 0) { S.hitstop = Math.max(0, S.hitstop - rdt); dt = rdt * 0.08; }
   const dtE = live ? dt : 0;
+  if (S.mode === 'boot') updateDemo(rdt);
   if (S.mode === 'pick') updatePickLock(rdt);
   if (S.mode === 'doors') updateDoorLock(rdt);
   if (S.mode === 'event') updateEvLock(rdt);
@@ -4784,7 +5010,10 @@ $('shopBtn').addEventListener('click', openShop);
 $('dailyBtn').addEventListener('click', startDaily);
 $('onlineBtn').addEventListener('click', openOnline);
 $('onlineBack').addEventListener('click', closeOnline);
-$('nameSave').addEventListener('click', saveName);
+$('nameOk').addEventListener('click', confirmName);
+$('nameCancel').addEventListener('click', () => $('nameDlg').classList.add('hide'));
+$('nameRand').addEventListener('click', () => { $('nameIn').value = randomMeowName(); $('nameErr').textContent = ''; });
+$('bootSkip').addEventListener('click', endBoot);
 // 音量設定（主選單、暫停選單共用）；M 鍵切換靜音
 function syncAudioUI() {
   document.querySelectorAll('[data-aud]').forEach(el => { el.value = Math.round(SAVE.audio[el.dataset.aud] * 100); });
@@ -4817,7 +5046,7 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
 });
 
-refreshMenu();
+boot();
 
 let lastClock = performance.now();
 renderer.setAnimationLoop(now => {

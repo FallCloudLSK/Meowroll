@@ -12,12 +12,15 @@
 
 ## 線上功能
 
-線上排行與雲端備份用 Firebase Firestore（REST API，不載入 SDK）。Firestore 的安全規則在 `firestore.rules`，要貼到 Firebase 主控台的 Firestore「規則」分頁並發布。
+線上排行與雲端存檔用 Firebase：登入用 Firebase Auth（Google 帳號，從 gstatic 載入 SDK），資料用 Firestore REST API。Firestore 的安全規則在 `firestore.rules`，要貼到 Firebase 主控台的 Firestore「規則」分頁並發布。Google 登入要在 Firebase 主控台的 Authentication 開啟，並把遊戲網址的網域加到「授權網域」；直接開本機檔案時無法登入。
+
+開遊戲時會讀同一個網址下的 `version.json`，裡面的版本比遊戲本身新就自動重新載入。**每次發布新版本都要把 `version.json` 改成新的版本號。**
 
 ## 版本
 
 | 版本 | 內容 |
 | --- | --- |
+| v0.18.0 | Google 帳號登入：登入後才上傳成績，第一次登入要取暱稱（可隨機產生「○○喵」，隨時可改、不能空白）；存檔跟著 Google 帳號在不同裝置之間同步並自動合併；開遊戲時檢查新版本與雲端存檔，等待時展示隨機角色和敵人在滾動；取代 v0.17.0 的備份碼 |
 | v0.17.0 | 線上功能（Firebase Firestore）：設定暱稱後每局自動上傳成績，線上排行分難度與今日挑戰；雲端備份碼可把存檔搬到另一台裝置；沒網路時照常離線玩 |
 | v0.16.0 | 每日挑戰：同一天固定角色、武器、晶片與區域路線，每關地形相同，有當天的前三名 |
 | v0.15.0 | 角色：貓咪、柴犬、倉鼠、企鵝四種動物球，各有外型、被動與預設武器（可替換）；擊敗企鵝皇帝解鎖企鵝 |
