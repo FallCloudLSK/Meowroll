@@ -120,6 +120,13 @@ body:not(.touch) .touchHint{display:none}
 .sbtn.own{border-color:#9bff6e;color:#9bff6e}
 .srow.done{opacity:.75}
 .tab.lockT{opacity:.45;cursor:default}
+#online .panel{width:min(96vw,620px)}
+#online input{pointer-events:auto;font-family:inherit;font-size:15px;padding:5px 8px;border:1px solid var(--acc);border-radius:4px;background:rgba(0,0,0,.35);color:#eaffff;width:160px;user-select:text;-webkit-user-select:text}
+.rk{display:flex;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid rgba(0,229,255,.2);font-size:14px}
+.rk .n{width:26px;text-align:right;opacity:.7}
+.rk .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk .sc{font-weight:bold;color:var(--gold)}
+.rk.me{background:rgba(255,213,74,.12)}
 .card.lock{opacity:.45;filter:grayscale(.8);cursor:default}
 .card.lock:hover,.card.lock:active{transform:none}
 .lockBar{width:60%;height:3px;margin:12px auto 0;background:rgba(255,255,255,.12);overflow:hidden;transition:opacity .3s}
@@ -204,7 +211,7 @@ body:not(.touch) .touchHint{display:none}
   <p id="coreMenu" class="coreLine"></p>
   <div class="aset"><label>🎵 音樂 <input type="range" min="0" max="100" data-aud="music"></label><label>🔊 音效 <input type="range" min="0" max="100" data-aud="sfx"></label><button class="sbtn" data-mute>靜音：關</button></div>
   <p id="dailyInfo" class="dl"></p>
-  <div><button class="btn-main" id="startBtn">開始遊戲</button><button class="btn-main" id="dailyBtn">每日挑戰</button><button class="btn-main" id="shopBtn">成長商店</button><button class="btn-main fsBtn" data-fs>全螢幕</button></div>
+  <div><button class="btn-main" id="startBtn">開始遊戲</button><button class="btn-main" id="dailyBtn">每日挑戰</button><button class="btn-main" id="shopBtn">成長商店</button><button class="btn-main" id="onlineBtn">線上排行</button><button class="btn-main fsBtn" data-fs>全螢幕</button></div>
   <div class="gameInfo" id="gameInfo"></div>
 </div></div>
 
@@ -249,6 +256,16 @@ body:not(.touch) .touchHint{display:none}
   <button class="btn-main" id="shopBack">返回</button>
 </div></div>
 
+<div id="online" class="overlay hide"><div class="panel">
+  <h1>線上排行・雲端備份</h1>
+  <div class="aset"><label>暱稱 <input id="nameIn" maxlength="12" placeholder="上傳成績用的名字"></label><button class="sbtn" id="nameSave">儲存暱稱</button></div>
+  <p id="nameHint" class="dl"></p>
+  <div id="onTabs" class="tabs"></div>
+  <div id="onList" class="slist"></div>
+  <p id="onStatus" class="dl"></p>
+  <button class="btn-main" id="onlineBack">返回</button>
+</div></div>
+
 <div id="event" class="overlay hide"><div class="panel">
   <h1 id="evTitle">休息站</h1>
   <p id="evInfo"></p>
@@ -267,6 +284,7 @@ body:not(.touch) .touchHint{display:none}
   <h1 id="overTitle"></h1>
   <p id="overStats"></p>
   <div id="overTalents" class="row"></div>
+  <p id="overCloud" class="dl"></p>
   <div><div id="topOver" class="topList"></div></div>
   <button class="btn-main" id="endlessBtn">挑戰無盡混沌</button>
   <button class="btn-main" id="retryBtn">再玩一次</button>
@@ -286,7 +304,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.16.0', RELEASE = '2026-12-19';
+const VERSION = 'v0.17.0', RELEASE = '2026-12-19';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B
 const ENEMY_DATA = {
   pig:    { name: '豬',   pal: [0xffb3d6, 0xff4f6d], hp: 1,   pts: 10, muts: [['狂衝', '定期加速衝撞'], ['分裂', '倒下時分裂成兩隻小雞']] },
@@ -465,8 +483,8 @@ const BOSS_NAME = {}, BOSS_PATS = {};
 for (const [k, d] of Object.entries(BOSS_DATA)) { BOSS_NAME[k] = d.name; BOSS_PATS[k] = d.pats; }
 
 /* ---------- 存檔（localStorage，帶版本號，之後接 Firebase 可直接搬） ---------- */
-// v1：紀錄、上次配裝　v2：加上晶核、解鎖、能力樹、外觀、累計數據、成就　v3：紀錄分難度、各難度通關次數　v4：音量設定　v5：圖鑑　v6：角色　v7：每日挑戰紀錄
-const SAVE_KEY = 'meowroll.save', SAVE_VER = 7;
+// v1：紀錄、上次配裝　v2：加上晶核、解鎖、能力樹、外觀、累計數據、成就　v3：紀錄分難度、各難度通關次數　v4：音量設定　v5：圖鑑　v6：角色　v7：每日挑戰紀錄　v8：暱稱與雲端備份碼
+const SAVE_KEY = 'meowroll.save', SAVE_VER = 8;
 function defaultSave() {
   return {
     v: SAVE_VER, tops: { easy: [], normal: [], hard: [], nightmare: [] }, last: { weapon: 'claw', chips: [], diff: 'normal', char: 'cat' }, chipLv: {},
@@ -478,7 +496,8 @@ function defaultSave() {
     ach: {},
     audio: { music: 0.6, sfx: 0.8, mute: false },
     codex: { e: {}, b: {} },
-    daily: { date: '', top: [] }
+    daily: { date: '', top: [] },
+    name: '', cloud: { code: '', last: 0 }
   };
 }
 // 缺的欄位補上預設值（只補物件，不覆蓋已有的值）
@@ -712,6 +731,63 @@ const SND = (() => {
 })();
 // 瀏覽器要求使用者先互動才能出聲：第一次點擊、觸控或按鍵時啟動
 for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, () => SND.init(), { passive: true });
+
+
+/* ================================================================
+   線上功能（Firebase Firestore，用 REST API，不載入 SDK；沒網路時照常離線玩）
+   ================================================================ */
+const FB = { apiKey: 'AIzaSyCnNA6RL-uV9Z3B8QTC2TqmKxq7PX2HtMg', projectId: 'meowroll-game' };
+const FS_DOCS = `projects/${FB.projectId}/databases/(default)/documents`;
+const FS_URL = `https://firestore.googleapis.com/v1/${FS_DOCS}`;
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const CLOUD = (() => {
+  const val = v => typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v })
+    : typeof v === 'boolean' ? { booleanValue: v } : { stringValue: String(v) };
+  const unval = f => !f ? undefined : f.integerValue !== undefined ? +f.integerValue : f.doubleValue ?? f.booleanValue ?? f.stringValue ?? f.timestampValue;
+  async function call(url, body) {
+    if (typeof fetch !== 'function') throw new Error('offline');
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), 9000) : 0;
+    try {
+      const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'key=' + FB.apiKey, body ? {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl && ctl.signal
+      } : { signal: ctl && ctl.signal });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.json();
+    } finally { clearTimeout(timer); }
+  }
+  // 寫入一份文件；ts 一律用伺服器時間（安全規則會檢查）
+  function write(path, data, create) {
+    const fields = {};
+    for (const k of Object.keys(data)) fields[k] = val(data[k]);
+    const w = { update: { name: `${FS_DOCS}/${path}`, fields }, updateTransforms: [{ fieldPath: 'ts', setToServerValue: 'REQUEST_TIME' }] };
+    if (create) w.currentDocument = { exists: false };
+    return call(`${FS_URL}:commit`, { writes: [w] });
+  }
+  const randId = (n, chars = 'abcdefghijklmnopqrstuvwxyz0123456789') => Array.from({ length: n }, () => chars[Math.floor(_rand() * chars.length)]).join('');
+  // 排行榜：boards/{難度或 daily-日期}/scores
+  function submitScore(board, rec) { return write(`boards/${board}/scores/${randId(20)}`, rec, true); }
+  async function topScores(board, n = 10) {
+    const res = await call(`${FS_URL}/boards/${board}:runQuery`, { structuredQuery: {
+      from: [{ collectionId: 'scores' }], orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: n } });
+    return res.filter(x => x.document).map(x => {
+      const f = x.document.fields, o = {};
+      for (const k of Object.keys(f)) o[k] = unval(f[k]);
+      return o;
+    });
+  }
+  // 雲端備份：saves/{備份碼}，內容是整份存檔的 JSON
+  const newCode = () => randId(10, CODE_CHARS);
+  function backup(code, saveObj) { return write(`saves/${code}`, { data: JSON.stringify(saveObj), ver: VERSION }); }
+  async function restore(code) {
+    const d = await call(`${FS_URL}/saves/${code}`);
+    return JSON.parse(unval(d.fields.data));
+  }
+  return { submitScore, topScores, newCode, backup, restore };
+})();
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtCode = c => c ? c.slice(0, 5) + '-' + c.slice(5) : '';
+const cleanName = t => String(t || '').replace(/[<>]/g, '').trim().slice(0, 12);
 
 /* ---------- 渲染器 / 場景 / 鏡頭 ---------- */
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -1799,6 +1875,12 @@ function takePress(name) {
 }
 window.addEventListener('keydown', e => {
   const c = e.code;
+  // 在輸入框打字（暱稱、備份碼）時不當成遊戲按鍵
+  if (e.target && e.target.tagName === 'INPUT' && e.target.type !== 'range') {
+    if (c === 'Enter' && e.target.id === 'nameIn') saveName();
+    if (c === 'Escape') e.target.blur();
+    return;
+  }
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(c)) e.preventDefault();
   if (c === 'KeyM') { toggleMute(); return; }
   if (c === 'Enter') {
@@ -1808,6 +1890,7 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (S.mode === 'shop') { if (c === 'Escape') closeShop(); return; }
+  if (S.mode === 'online') { if (c === 'Escape') closeOnline(); return; }
   if (S.mode === 'loadout') {
     if (c === 'Escape') closeLoadout();
     const n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5 }[c];
@@ -4067,6 +4150,102 @@ function resetGame() {
   openDoors();
 }
 function startGame() { if (S.mode === 'loadout') $('loadout').classList.add('hide'); resetGame(); }
+
+/* ---------- 線上排行與雲端備份畫面 ---------- */
+let onTab = 'normal', onSeq = 0;
+const ON_TABS = () => [...DIFF_KEYS.map(k => [k, DIFFS[k].name]), ['daily-' + todayKey(), '今日挑戰'], ['cloud', '雲端備份']];
+function openOnline() {
+  if (S.mode !== 'menu') return;
+  S.mode = 'online';
+  $('menu').classList.add('hide');
+  $('nameIn').value = SAVE.name;
+  renderOnline();
+  $('online').classList.remove('hide');
+  $('online').scrollTop = 0;
+}
+function closeOnline() {
+  if (S.mode !== 'online') return;
+  S.mode = 'menu';
+  $('online').classList.add('hide');
+  refreshMenu();
+  $('menu').classList.remove('hide');
+}
+function saveName() {
+  SAVE.name = cleanName($('nameIn').value);
+  $('nameIn').value = SAVE.name;
+  writeSave();
+  renderOnline();
+}
+function renderOnline() {
+  $('nameHint').textContent = SAVE.name ? `每局結束會用「${SAVE.name}」自動上傳成績。` : '設定暱稱後，每局結束會自動上傳成績到線上排行。';
+  const tabs = $('onTabs');
+  tabs.innerHTML = '';
+  for (const [k, name] of ON_TABS()) {
+    const t = document.createElement('div');
+    t.className = 'tab' + (k === onTab ? ' on' : '');
+    t.textContent = name;
+    t.addEventListener('click', () => { onTab = k; renderOnline(); });
+    tabs.appendChild(t);
+  }
+  const list = $('onList');
+  list.innerHTML = '';
+  if (onTab === 'cloud') { renderCloud(list); return; }
+  $('onStatus').textContent = '讀取中…';
+  const seq = ++onSeq;
+  CLOUD.topScores(onTab, 20).then(rows => {
+    if (seq !== onSeq || S.mode !== 'online') return;
+    $('onStatus').textContent = rows.length ? '' : '還沒有人上傳成績';
+    list.innerHTML = rows.map((r, i) =>
+      `<div class="rk${r.name === SAVE.name ? ' me' : ''}"><span class="n">${i + 1}.</span><span class="nm">${esc(r.name)}</span>` +
+      `<span>${CHARS[r.char] ? CHARS[r.char].icon : ''}${WEAPONS[r.weapon] ? WEAPONS[r.weapon].icon : ''}</span>` +
+      `<span>第 ${esc(r.stage)} 關${r.win ? '🏆' : ''}</span><span class="sc">${Number(r.score).toLocaleString()}</span></div>`).join('');
+  }).catch(() => { if (seq === onSeq) $('onStatus').textContent = '目前連不上線上排行（可能沒有網路），遊戲照常可以玩。'; });
+}
+function renderCloud(list) {
+  const c = SAVE.cloud.code;
+  $('onStatus').textContent = '';
+  list.innerHTML =
+    `<p class="dl">備份碼可以把存檔（晶核、解鎖、紀錄）搬到另一台裝置。請自己記下來，別給別人：知道備份碼的人都能讀取或覆蓋這份備份。</p>` +
+    `<p style="font-size:22px;letter-spacing:3px;color:var(--gold)">${c ? fmtCode(c) : '尚未建立'}</p>` +
+    (c && SAVE.cloud.last ? `<p class="dl">上次備份：${fmtDate(SAVE.cloud.last)}（每局結束會自動備份）</p>` : '') +
+    `<div class="aset"><button class="sbtn" id="cbUp">${c ? '立即備份' : '建立備份碼並備份'}</button></div>` +
+    `<div class="aset"><label>還原 <input id="cbCode" maxlength="11" placeholder="XXXXX-XXXXX"></label><button class="sbtn" id="cbDown">從備份碼還原</button></div>`;
+  $('cbUp').addEventListener('click', () => cloudBackup(true));
+  $('cbDown').addEventListener('click', cloudRestore);
+}
+function cloudBackup(manual) {
+  if (!SAVE.cloud.code) { if (!manual) return; SAVE.cloud.code = CLOUD.newCode(); writeSave(); }
+  const copy = JSON.parse(JSON.stringify(SAVE));
+  return CLOUD.backup(SAVE.cloud.code, copy).then(() => {
+    SAVE.cloud.last = Date.now(); writeSave();
+    if (manual && S.mode === 'online' && onTab === 'cloud') { renderOnline(); $('onStatus').textContent = '備份完成'; }
+  }).catch(() => { if (manual && S.mode === 'online') $('onStatus').textContent = '備份失敗：目前連不上雲端，請稍後再試。'; });
+}
+function cloudRestore() {
+  const code = String($('cbCode').value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length !== 10 || [...code].some(ch => !CODE_CHARS.includes(ch))) { $('onStatus').textContent = '備份碼是 10 個英文字母或數字（例如 ABCDE-23456）。'; return; }
+  if (!confirm('用這個備份碼的存檔取代這台裝置目前的存檔？目前的晶核、解鎖和紀錄都會被換掉。')) return;
+  $('onStatus').textContent = '還原中…';
+  CLOUD.restore(code).then(data => {
+    if (!data || typeof data !== 'object') throw new Error('bad');
+    data.cloud = { code, last: Date.now() };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    $('onStatus').textContent = '還原完成，重新載入中…';
+    setTimeout(() => location.reload(), 600);
+  }).catch(() => { $('onStatus').textContent = '還原失敗：找不到這個備份碼，或目前連不上雲端。'; });
+}
+// 每局結束：有暱稱就上傳成績，有備份碼就自動備份
+function cloudAfterRun(rec) {
+  if (SAVE.cloud.code) cloudBackup(false);
+  const el = $('overCloud');
+  if (!SAVE.name) { el.textContent = '在主選單的「線上排行」設定暱稱，成績就會上傳到線上排行。'; return; }
+  const board = S.daily ? 'daily-' + S.dailyCfg.date : S.diff;
+  el.textContent = '上傳成績中…';
+  CLOUD.submitScore(board, { name: SAVE.name, score: Math.round(rec.score), stage: rec.wave, win: !!rec.win, weapon: rec.weapon, char: rec.char, ver: VERSION })
+    .then(() => { el.textContent = `已上傳到線上排行（${S.daily ? '今日挑戰' : DIFFS[S.diff].name}）`; })
+    .catch(() => { el.textContent = '成績沒有上傳成功（可能沒有網路），本機紀錄照常保存。'; });
+}
+
 /* ---------- 成長商店 ---------- */
 let shopTab = 'weapon';
 const SHOP_TABS = [['char', '角色'], ['weapon', '武器'], ['chip', '晶片'], ['stat', '能力'], ['look', '外觀'], ['ach', '成就'], ['codex', '圖鑑']];
@@ -4358,6 +4537,7 @@ function endRun(win) {
   writeSave();
   SND.sfx(win ? 'win' : 'lose');
   SND.music('menu');
+  cloudAfterRun(rec);
   $('overTitle').textContent = (S.daily ? '每日挑戰・' : '') + (S.endless ? '無盡混沌結束' : win ? '任務完成！' : '任務失敗');
   $('endlessBtn').style.display = win && !S.endless ? '' : 'none';
   $('overStats').innerHTML =
@@ -4416,9 +4596,9 @@ document.addEventListener('webkitfullscreenchange', updateFsLabel);
 /* ---------- HUD ---------- */
 let lastBuffs = '', lastTalents = '', lastScore = '', lastWave = '';
 function updateHud() {
-  const vis = S.mode === 'menu' || S.mode === 'loadout' || S.mode === 'shop' ? 'hidden' : 'visible';
+  const vis = S.mode === 'menu' || S.mode === 'loadout' || S.mode === 'shop' || S.mode === 'online' ? 'hidden' : 'visible';
   for (const id of ['hpWrap', 'waveHud', 'pauseBtn', 'btns', 'deskSkills', 'hud2', 'scoreHud']) $(id).style.visibility = vis;
-  document.body.classList.toggle('ovl', S.mode !== 'play' && S.mode !== 'menu' && S.mode !== 'loadout' && S.mode !== 'shop');
+  document.body.classList.toggle('ovl', S.mode !== 'play' && S.mode !== 'menu' && S.mode !== 'loadout' && S.mode !== 'shop' && S.mode !== 'online');
 
   $('hpFill').style.width = Math.max(0, P.hp / A.maxHp * 100) + '%';
   $('hpLabel').textContent = hudNarrow
@@ -4602,6 +4782,9 @@ $('goBtn').addEventListener('click', startGame);
 $('backBtn').addEventListener('click', closeLoadout);
 $('shopBtn').addEventListener('click', openShop);
 $('dailyBtn').addEventListener('click', startDaily);
+$('onlineBtn').addEventListener('click', openOnline);
+$('onlineBack').addEventListener('click', closeOnline);
+$('nameSave').addEventListener('click', saveName);
 // 音量設定（主選單、暫停選單共用）；M 鍵切換靜音
 function syncAudioUI() {
   document.querySelectorAll('[data-aud]').forEach(el => { el.value = Math.round(SAVE.audio[el.dataset.aud] * 100); });
