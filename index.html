@@ -178,7 +178,7 @@ body:not(.touch) .touchHint{display:none}
 <div id="waveHud" class="holo"></div>
 <div id="bossBar" class="holo"><div id="bossName">頭目：大豬王</div><div class="bb"><i id="bossFill"></i></div></div>
 <div id="banner" class="ui"></div>
-<div id="scoreHud" class="holo">0<small>分數</small></div>
+<div id="scoreHud" class="holo">0<small id="scoreSub">分數</small></div>
 <div id="pauseBtn" class="holo" title="暫停">❚❚</div>
 
 <div id="joyBase"><div id="joyKnob"></div></div>
@@ -246,6 +246,13 @@ body:not(.touch) .touchHint{display:none}
   <button class="btn-main" id="shopBack">返回</button>
 </div></div>
 
+<div id="event" class="overlay hide"><div class="panel">
+  <h1 id="evTitle">休息站</h1>
+  <p id="evInfo"></p>
+  <div id="evCards" class="cards"></div>
+  <p class="pcHint">按數字鍵選擇</p>
+</div></div>
+
 <div id="doors" class="overlay hide"><div class="panel">
   <h1 id="doorTitle">選擇區域</h1>
   <div id="doorCards" class="cards"></div>
@@ -276,7 +283,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.12.0', RELEASE = '2026-12-19';
+const VERSION = 'v0.13.0', RELEASE = '2026-12-19';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B
 const ENEMY_DATA = {
   pig:    { name: '豬',   pal: [0xffb3d6, 0xff4f6d], hp: 1,   pts: 10, muts: [['狂衝', '定期加速衝撞'], ['分裂', '倒下時分裂成兩隻小雞']] },
@@ -334,7 +341,19 @@ const D = () => DIFFS[S.diff] || DIFFS.normal;
 const WEAPONS = {
   claw:    { icon: '🐾', name: '標準爪砲', desc: '朝最近的敵人單發射擊，射程遠', ult: '全向衝擊波：推開周圍敵人並清除敵方子彈', talents: ['rapid', 'power', 'split', 'pierce'] },
   shotgun: { icon: '🖐️', name: '散彈貓掌', desc: '短距離扇形一次 5 發，越近越痛、擊退強', ult: '原地連轟三圈彈幕', talents: ['pellet', 'knock', 'close'] },
-  beam:    { icon: '🔦', name: '光束鬚', desc: '蓄力後射出直線雷射，穿透一整排敵人，會被平台擋住', ult: '旋轉雷射 3 秒，掃過的敵人與子彈都會被清掉', talents: ['width', 'qcharge', 'burn'] }
+  beam:    { icon: '🔦', name: '光束鬚', desc: '蓄力後射出直線雷射，穿透一整排敵人，會被平台擋住', ult: '旋轉雷射 3 秒，掃過的敵人與子彈都會被清掉', talents: ['width', 'qcharge', 'burn'] },
+  yarn:    { icon: '🧶', name: '環繞毛線球', desc: '2 顆毛線球繞著身體旋轉，碰到就有傷害', ult: '毛線球向外彈射後再收回', talents: ['balls', 'radius', 'spin'] },
+  homing:  { icon: '🐟', name: '追蹤飛魚', desc: '慢慢射出會追蹤的飛魚，命中後爆炸', ult: '全場鎖定齊射：每隻敵人各一條', talents: ['fishN', 'blast', 'splitf'] },
+  pulse:   { icon: '💢', name: '震波肉球', desc: '每秒一次身邊範圍脈衝，擊退周圍敵人', ult: '跳起砸地放出大震波，擊暈敵人', talents: ['pulseR', 'pulseF', 'stun'] }
+};
+// 武器進化：專屬天賦有 3 種升到 Lv3 以上，並且身上帶著指定晶片，三選一就會出現進化
+const EVOS = {
+  claw:    { chip: 'overclock', icon: '⚡', name: '連鎖雷爪', desc: '子彈命中後，電流再跳到附近 2 隻敵人（傷害 50%）' },
+  shotgun: { chip: 'longdash',  icon: '🌪️', name: '疾風連掌', desc: '每次衝刺結束時，向四周放出一圈散彈' },
+  beam:    { chip: 'dashfire',  icon: '🔥', name: '灼地光束', desc: '每道光束都留下更強、更久的灼燒地面' },
+  yarn:    { chip: 'magnet',    icon: '🧶', name: '巨型毛球', desc: '毛線球 +2 顆、變大，而且會擋下敵方子彈' },
+  homing:  { chip: 'glass',     icon: '🐋', name: '鯨群齊射', desc: '飛魚爆炸後再分出 3 條小飛魚' },
+  pulse:   { chip: 'slam',      icon: '🌋', name: '地震肉球', desc: '每第 3 次脈衝範圍加倍，擊暈時間更久' }
 };
 const WEAPON_KEYS = Object.keys(WEAPONS);
 // 天賦：沒有 w 的是通用天賦；有 w 的只在帶著那把武器時出現
@@ -354,7 +373,16 @@ const TAL = {
   close:   { icon: '👊', name: '貼身猛擊', desc: '近距離命中時每顆傷害 +0.5', w: 'shotgun' },
   width:   { icon: '📏', name: '粗光束', desc: '光束變寬、傷害 +1', w: 'beam' },
   qcharge: { icon: '⏩', name: '急速蓄力', desc: '蓄力時間 -12%', w: 'beam' },
-  burn:    { icon: '♨️', name: '灼燒地面', desc: '光束在地上留下灼燒帶 2 秒，每級傷害更高', w: 'beam' }
+  burn:    { icon: '♨️', name: '灼燒地面', desc: '光束在地上留下灼燒帶 2 秒，每級傷害更高', w: 'beam' },
+  balls:   { icon: '🧶', name: '加球', desc: '毛線球 +1 顆', w: 'yarn' },
+  radius:  { icon: '⭕', name: '擴大軌道', desc: '旋轉半徑變大、傷害 +0.4', w: 'yarn' },
+  spin:    { icon: '🌪️', name: '高速旋轉', desc: '轉速 +20%', w: 'yarn' },
+  fishN:   { icon: '🎣', name: '魚群', desc: '每次多射 1 條飛魚', w: 'homing' },
+  blast:   { icon: '💣', name: '爆裂', desc: '爆炸範圍變大、傷害 +0.5', w: 'homing' },
+  splitf:  { icon: '✳️', name: '分裂魚', desc: '爆炸時向四周射出子彈，每級多 1 顆', w: 'homing' },
+  pulseR:  { icon: '🌊', name: '大範圍', desc: '脈衝範圍 +0.5', w: 'pulse' },
+  pulseF:  { icon: '🥁', name: '快節奏', desc: '脈衝間隔 -12%', w: 'pulse' },
+  stun:    { icon: '😵', name: '擊暈', desc: '脈衝讓敵人暈 0.15 秒，每級更久', w: 'pulse' }
 };
 // 晶片：出發前裝上，v = 晶片等級 1~3 時的數值（之後局外升級用），cost 為代價說明
 const CHIPS = {
@@ -363,14 +391,18 @@ const CHIPS = {
   bounce:   { icon: '🦘', name: '彈跳迴避', desc: '空中可再跳一次：第二跳 0.5 秒無敵，並放出小震波推開周圍敵人', cost: '第二跳冷卻 3 秒', v: [3, 2.6, 2.2] },
   slam:     { icon: '☄️', name: '重力砸地', desc: '空中按跳躍向下砸，落地放出震波；從越高處砸下震波越大', cost: '落地後 0.4 秒不能移動或衝刺', v: [1, 1.2, 1.4] },
   armor:    { icon: '🧱', name: '厚裝甲', desc: '最大血量 +4', cost: '移速 -10%', v: [4, 5, 6] },
-  glass:    { icon: '🔮', name: '玻璃砲', desc: '全部傷害 +30%', cost: '最大血量 -3', v: [0.3, 0.35, 0.4] }
+  glass:    { icon: '🔮', name: '玻璃砲', desc: '全部傷害 +30%', cost: '最大血量 -3', v: [0.3, 0.35, 0.4] },
+  dashfire: { icon: '🔥', name: '衝刺尾焰', desc: '衝刺路徑留下灼燒地面', cost: '衝刺傷害 -1', v: [0.6, 0.8, 1.0] },
+  magnet:   { icon: '🧲', name: '磁力核心', desc: '拾取範圍大增，道具停留更久', cost: '無', v: [3.5, 4.5, 5.5] },
+  overclock:{ icon: '⚙️', name: '超頻充能', desc: '大招所需擊殺 -3', cost: '大招傷害 -1', v: [3, 4, 5] },
+  regen:    { icon: '♻️', name: '再生護盾', desc: '10 秒沒受傷生成 1 層護盾', cost: '無', v: [10, 8.5, 7] }
 };
 const CHIP_KEYS = Object.keys(CHIPS);
 // 局外成長：價格（貓薄荷晶核）。開局送標準爪砲與 3 片晶片
 const START_CHIPS = ['dash2', 'bounce', 'armor'];
 const PRICE = {
-  weapon: { shotgun: 300, beam: 300 },
-  chip: { dash2: 150, longdash: 150, bounce: 150, slam: 200, armor: 150, glass: 200 },
+  weapon: { shotgun: 300, beam: 300, yarn: 400, homing: 400, pulse: 400 },
+  chip: { dash2: 150, longdash: 150, bounce: 150, slam: 200, armor: 150, glass: 200, dashfire: 180, magnet: 150, overclock: 200, regen: 220 },
   chipUp: [0, 200, 400],      // 升到 Lv2、Lv3 的價格
   slot3: 800
 };
@@ -411,8 +443,8 @@ const BOSS_NAME = {}, BOSS_PATS = {};
 for (const [k, d] of Object.entries(BOSS_DATA)) { BOSS_NAME[k] = d.name; BOSS_PATS[k] = d.pats; }
 
 /* ---------- 存檔（localStorage，帶版本號，之後接 Firebase 可直接搬） ---------- */
-// v1：紀錄、上次配裝　v2：加上晶核、解鎖、能力樹、外觀、累計數據、成就　v3：紀錄分難度、各難度通關次數　v4：音量設定
-const SAVE_KEY = 'meowroll.save', SAVE_VER = 4;
+// v1：紀錄、上次配裝　v2：加上晶核、解鎖、能力樹、外觀、累計數據、成就　v3：紀錄分難度、各難度通關次數　v4：音量設定　v5：圖鑑
+const SAVE_KEY = 'meowroll.save', SAVE_VER = 5;
 function defaultSave() {
   return {
     v: SAVE_VER, tops: { easy: [], normal: [], hard: [], nightmare: [] }, last: { weapon: 'claw', chips: [], diff: 'normal' }, chipLv: {},
@@ -422,7 +454,8 @@ function defaultSave() {
     look: { shell: 'cyan', trail: 'white', owned: ['cyan', 'white'] },
     totals: { runs: 0, wins: 0, kills: 0, bosses: 0, best: 0, maxStage: 0, kind: {} },
     ach: {},
-    audio: { music: 0.6, sfx: 0.8, mute: false }
+    audio: { music: 0.6, sfx: 0.8, mute: false },
+    codex: { e: {}, b: {} }
   };
 }
 // 缺的欄位補上預設值（只補物件，不覆蓋已有的值）
@@ -477,7 +510,7 @@ const ACH = [
   { id: 'kill500',icon: '⚔️', name: '五百勇士',   desc: '累計擊殺 500 隻敵人',         prog: () => [TT().kills, 500],     reward: { chip: 'slam' } },
   { id: 'chaos',  icon: '🌀', name: '走過四區',   desc: '一局內進入混沌地帶',           prog: () => [TT().maxStage >= 13 ? 1 : 0, 1], reward: { chip: 'glass' } },
   { id: 'win',    icon: '🏆', name: '貓咪英雄',   desc: '擊敗最終魔王一次',             prog: () => [TT().wins, 1],        reward: { cores: 300 } },
-  { id: 'bee300', icon: '🐝', name: '蜂巢剋星',   desc: '累計擊殺 300 隻蜜蜂',         prog: () => [TT().kind.bee || 0, 300], reward: { cores: 200 } },
+  { id: 'bee300', icon: '🐝', name: '蜂巢剋星',   desc: '累計擊殺 300 隻蜜蜂',         prog: () => [TT().kind.bee || 0, 300], reward: { weapon: 'homing' } },
   { id: 'score20',icon: '⭐', name: '高分玩家',   desc: '單局拿到 20,000 分',           prog: () => [Math.min(TT().best, 20000), 20000], reward: { shell: 'star' } },
   { id: 'endless',icon: '♾️', name: '混沌行者',   desc: '無盡混沌撐到第 20 關',         prog: () => [Math.min(TT().maxStage, 20), 20], reward: { trail: 'rainbow' } }
 ];
@@ -952,7 +985,7 @@ function updateZones(dt) {
   if (P.pos.y < 0.3 && P.dashT <= 0) {
     if (zoneAt(P.pos.x, P.pos.z, 'poison')) {
       P.poisonT += dt;
-      if (P.poisonT >= 1.2) { P.poisonT = 0; hurtPlayer(1, 0, 0); }
+      if (P.poisonT >= 1.2) { P.poisonT = 0; curBy = '毒沼'; hurtPlayer(1, 0, 0); }
     } else P.poisonT = Math.max(0, P.poisonT - dt);
     const sp = P.grounded && zoneAt(P.pos.x, P.pos.z, 'spring');
     if (sp && P.vel.y <= 0.5) springBounce(P, sp, 15);
@@ -1446,9 +1479,11 @@ function updateItems(dt) {
     }
     it.core.rotation.y += dt;
     it.wire.rotation.y -= dt * 1.5;
-    if (it.life >= 10) { removeItem(i); continue; }
-    it.g.visible = it.life < 7 || Math.floor(it.life * 8) % 2 === 0;
-    if (Math.hypot(gp.x - tx, gp.y - ty, gp.z - tz) < 1.1) {
+    if (it.life >= A.itemLife) { removeItem(i); continue; }
+    it.g.visible = it.life < A.itemLife - 3 || Math.floor(it.life * 8) % 2 === 0;
+    const dist = Math.hypot(gp.x - tx, gp.y - ty, gp.z - tz);
+    if (A.pickR > 1.1 && dist < A.pickR * 1.6) it.pulled = true;
+    if (dist < Math.min(A.pickR, 1.6)) {
       applyItem(it.kind);
       removeItem(i);
     }
@@ -1468,12 +1503,19 @@ const BASE = {
   // 散彈貓掌
   sgInt: 0.55, pellets: 5, pelletDmg: 1, sgRange: 9, sgKnock: 4,
   // 光束鬚
-  beamCharge: 1.0, beamDmg: 4, beamW: 0.5, beamLen: 26
+  beamCharge: 1.0, beamDmg: 4, beamW: 0.5, beamLen: 26,
+  // 環繞毛線球
+  yarnN: 2, orbR: 2.2, yarnDmg: 1.5, spin: 3.2,
+  // 追蹤飛魚
+  fishInt: 0.9, fishDmg: 3, blastR: 1.6,
+  // 震波肉球
+  pulseInt: 1.0, pulseR: 3, pulseDmg: 2
 };
 const A = {};
 // 晶片是否裝上、裝上時的數值（依晶片等級）
-const chipOn = k => S.chips.includes(k);
-const chipLv = k => chipOn(k) ? clamp(SAVE.chipLv[k] || 1, 1, 3) : 0;
+// 身上的晶片：出發時裝的＋本局在小魚乾商店買的臨時晶片（臨時晶片固定 Lv1）
+const chipOn = k => S.chips.includes(k) || S.tempChips.includes(k);
+const chipLv = k => S.chips.includes(k) ? clamp(SAVE.chipLv[k] || 1, 1, 3) : S.tempChips.includes(k) ? 1 : 0;
 const chipV = k => chipOn(k) ? CHIPS[k].v[chipLv(k) - 1] : 0;
 function recalcStats() {
   A.fireInt = BASE.fireInt * (1 - 0.12 * T.rapid);
@@ -1490,19 +1532,33 @@ function recalcStats() {
   A.beamDmg = BASE.beamDmg + T.width;
   A.beamW = BASE.beamW + 0.2 * T.width;
   A.burn = T.burn;
+  const evo = S.evolved;
+  A.yarnN = BASE.yarnN + T.balls + (evo && S.weapon === 'yarn' ? 2 : 0);
+  A.orbR = BASE.orbR + 0.35 * T.radius;
+  A.yarnDmg = BASE.yarnDmg + 0.4 * T.radius;
+  A.spin = BASE.spin * (1 + 0.2 * T.spin);
+  A.fishN = 1 + T.fishN;
+  A.fishDmg = BASE.fishDmg + 0.5 * T.blast;
+  A.blastR = BASE.blastR + 0.4 * T.blast;
+  A.splitN = T.splitf > 0 ? 1 + T.splitf : 0;
+  A.pulseInt = BASE.pulseInt * (1 - 0.12 * T.pulseF);
+  A.pulseR = BASE.pulseR + 0.5 * T.pulseR;
+  A.stun = 0.15 * T.stun + (evo && S.weapon === 'pulse' ? 0.5 : 0);
+  A.pickR = chipOn('magnet') ? chipV('magnet') : 1.1;
+  A.itemLife = chipOn('magnet') ? 16 : 10;
   A.moveSpeed = BASE.moveSpeed * (1 + 0.08 * T.speed) * (chipOn('armor') ? 0.9 : 1);
   A.dashCd = BASE.dashCd * (1 - 0.15 * T.dash) * (1 + chipV('dash2'));
   A.dashMax = chipOn('dash2') ? 2 : 1;
   A.dashTime = 0.25 * (1 + chipV('longdash'));
-  A.dashDmg = BASE.dashDmg + T.dash;
+  A.dashDmg = BASE.dashDmg + T.dash - (chipOn('dashfire') ? 1 : 0);
   A.maxHp = BASE.maxHp + 2 * T.life + chipV('armor') - (chipOn('glass') ? 3 : 0);
   A.dmgMul = 1 + chipV('glass');
   A.bounceCd = chipV('bounce');
   A.slamMul = chipV('slam');
   A.leechN = T.leech > 0 ? 8 - T.leech : 0;
-  A.ultNeed = Math.max(5, BASE.ultNeed - T.charge);
+  A.ultNeed = Math.max(3, Math.max(5, BASE.ultNeed - T.charge) - chipV('overclock'));
   A.ultRange = BASE.ultRange * (1 + 0.15 * T.ult);
-  A.ultDmg = BASE.ultDmg + T.ult;
+  A.ultDmg = BASE.ultDmg + T.ult - (chipOn('overclock') ? 1 : 0);
   // 局外能力樹
   const st = SAVE.stats;
   A.maxHp += st.hp;
@@ -1528,7 +1584,8 @@ const S = {
   kills: 0, bossKills: 0, killsSinceHeal: 0,
   buff: { frenzy: 0, rush: 0 },
   pickGold: false, choices: [], pickLock: 0,
-  weapon: SAVE.last.weapon, chips: SAVE.last.chips.slice(), ult: null, diff: SAVE.last.diff,
+  weapon: SAVE.last.weapon, chips: SAVE.last.chips.slice(), ult: null, diff: SAVE.last.diff, tempChips: [], evolved: false,
+  fish: 0, evDone: [], challenge: null, evLock: 0, evOpts: [], evMode: '', dmgBy: {}, lastBy: '',
   route: [], region: '', stage: null, endless: false, doorOpts: [], doorLock: 0, glitch: 0
 };
 
@@ -1536,6 +1593,7 @@ const S = {
 const P = Object.assign(createEntity('cat', false), {
   inv: 0, hurtT: 0, dashT: 0, dashCd: 0, dashId: 0, atkT: 0, beamT: 0,
   dashN: 1, bounceCd: 0, airJumped: false, slamming: false, slamY: 0, lagT: 0, poisonT: 0,
+  yarnAng: 0, yarnR: 0, pulseN: 0, noHitT: 0, dashX: 0, dashZ: 0,
   dashDir: new THREE.Vector3(0, 0, 1), shield: false
 });
 recalcStats();
@@ -1543,6 +1601,7 @@ P.hp = A.maxHp;
 P.group.position.set(0, R, 0);
 
 /* ---------- 共用容器 ---------- */
+let curBy = '';   // 目前在行動的敵人名稱（記錄「死於哪種敵人」）
 const enemies = [];
 const bullets = [];
 const hostiles = [];
@@ -1580,6 +1639,13 @@ window.addEventListener('keydown', e => {
   if (c === 'Escape' || c === 'KeyP') {
     if (S.mode === 'play') pauseGame();
     else if (S.mode === 'pause') resumeGame();
+    return;
+  }
+  if (S.mode === 'event') {
+    keys.add(c);
+    if (e.repeat || S.evLock > 0) return;
+    const n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3 }[c];
+    if (n !== undefined) chooseEvent(n);
     return;
   }
   if (S.mode === 'doors') {
@@ -1708,6 +1774,8 @@ function hurtPlayer(n, kx, kz) {
     return;
   }
   P.hp = Math.max(0, P.hp - n);
+  P.noHitT = 0;
+  S.lastBy = curBy;
   SND.sfx('hurt');
   P.inv = D().inv;
   P.hurtT = 0.15;
@@ -1762,7 +1830,7 @@ function shoot(dx, dy, dz, a, o) {
   m.position.set(cx + vx * 0.9, cy + dy * 0.9, cz + vz * 0.9);
   scene.add(m);
   bullets.push({ mesh: m, vel: new THREE.Vector3(vx * o.sp, dy * o.sp, vz * o.sp), life: o.life, dmg: o.dmg, pierce: o.pierce || 0,
-    kb: o.kb ?? 3, close: o.close || 0, ox: cx, oz: cz, hit: new Set() });
+    kb: o.kb ?? 3, close: o.close || 0, ox: cx, oz: cz, hit: new Set(), src: o.src || 'weapon', chain: !!o.chain });
 }
 // 標準爪砲：朝最近敵人單發（分裂彈變扇形）
 function fireClaw() {
@@ -1770,7 +1838,7 @@ function fireClaw() {
   if (!t) return false;
   SND.sfx('shoot');
   const n = A.bullets;
-  for (let i = 0; i < n; i++) shoot(t.dx, t.dy, t.dz, (i - (n - 1) / 2) * 0.18, { sp: 22, life: 1.5, dmg: A.bulletDmg, pierce: A.pierce });
+  for (let i = 0; i < n; i++) shoot(t.dx, t.dy, t.dz, (i - (n - 1) / 2) * 0.18, { sp: 22, life: 1.5, dmg: A.bulletDmg, pierce: A.pierce, chain: true });
   return true;
 }
 // 散彈貓掌：射程內有敵人才開火，扇形一次多發，近距離加傷
@@ -1823,14 +1891,14 @@ function segDist2(px, py, pz, x0, y0, z0, x1, y1, z1) {
   return ax * ax + ay * ay + az * az;
 }
 // 光束命中：線段上的敵人都吃傷害；hitMap 用來限制同一隻敵人的命中間隔
-function beamHit(x0, y0, z0, x1, y1, z1, w, dmg, hitMap, gap) {
+function beamHit(x0, y0, z0, x1, y1, z1, w, dmg, hitMap, gap, src = 'weapon') {
   for (const e of enemies.slice()) {
     if (!targetable(e)) continue;
     if (hitMap && (hitMap.get(e) || 0) > S.time) continue;
     const rr = w / 2 + e.hr;
     if (segDist2(e.pos.x, e.pos.y + e.hr, e.pos.z, x0, y0, z0, x1, y1, z1) < rr * rr) {
       if (hitMap) hitMap.set(e, S.time + gap);
-      hitEnemy(e, dmg, x1 - x0, z1 - z0, 2, true);
+      hitEnemy(e, dmg, x1 - x0, z1 - z0, 2, true, src);
     }
   }
 }
@@ -1844,10 +1912,12 @@ function fireBeam(t) {
   laserFx(x0, y0, z0, x1, y1, z1, A.beamW * 0.4, 0xffffff, 0.22);
   burst(x1, y1, z1, 0xfff2a8, 6);
   S.shake = Math.max(S.shake, 0.08);
-  if (A.burn > 0 && Math.abs(t.dy) < 0.35) addBurn(x0, z0, x0 + t.dx * L, z0 + t.dz * L, A.beamW + 0.5, 0.5 + 0.35 * A.burn);
+  const evoB = S.evolved && S.weapon === 'beam';
+  if ((A.burn > 0 || evoB) && Math.abs(t.dy) < 0.35)
+    addBurn(x0, z0, x0 + t.dx * L, z0 + t.dz * L, A.beamW + (evoB ? 1 : 0.5), (0.5 + 0.35 * A.burn) * (evoB ? 2 : 1), evoB ? 3 : 2);
 }
 // 灼燒地面：2 秒內每 0.5 秒對站在上面的敵人造成傷害
-function addBurn(x0, z0, x1, z1, w, dmg) {
+function addBurn(x0, z0, x1, z1, w, dmg, dur = 2, src = 'weapon') {
   const L = Math.hypot(x1 - x0, z1 - z0) || 0.01;
   const m = new THREE.Mesh(GEO.burnP, matBasic(0xff7a1a, { transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
   m.rotation.order = 'YXZ';
@@ -1855,7 +1925,7 @@ function addBurn(x0, z0, x1, z1, w, dmg) {
   m.scale.set(w, L, 1);
   m.position.set((x0 + x1) / 2, 0.07, (z0 + z1) / 2);
   scene.add(m);
-  burns.push({ m, x0, z0, x1, z1, w, dmg, t: 2, tick: 0.25 });
+  burns.push({ m, x0, z0, x1, z1, w, dmg, t: dur, tick: 0.25, src });
 }
 function updateBurns(dt) {
   for (let i = burns.length - 1; i >= 0; i--) {
@@ -1867,7 +1937,7 @@ function updateBurns(dt) {
       for (const e of enemies.slice()) {
         if (!targetable(e) || e.pos.y > 1.2) continue;
         const rr = b.w / 2 + e.hr * 0.6;
-        if (segDist2(e.pos.x, 0, e.pos.z, b.x0, 0, b.z0, b.x1, 0, b.z1) < rr * rr) hitEnemy(e, b.dmg, 0, 0, 0, true);
+        if (segDist2(e.pos.x, 0, e.pos.z, b.x0, 0, b.z0, b.x1, 0, b.z1) < rr * rr) hitEnemy(e, b.dmg, 0, 0, 0, true, b.src);
       }
       if (Math.random() < 0.8) burst(b.x0 + (b.x1 - b.x0) * Math.random(), 0.2, b.z0 + (b.z1 - b.z0) * Math.random(), 0xff7a1a, 2);
     }
@@ -1900,6 +1970,165 @@ function updateBeamWeapon(dt) {
   if (P.beamT <= 0) { fireBeam(t); P.beamT = 0; aimMesh.visible = false; }
 }
 
+
+/* ---------- 連鎖雷爪（標準爪砲進化）：電流跳到附近 2 隻 ---------- */
+function chainZap(from, dmg) {
+  const near = enemies.filter(o => o !== from && targetable(o))
+    .map(o => ({ o, d: Math.hypot(o.pos.x - from.pos.x, o.pos.z - from.pos.z) })).filter(x => x.d < 5)
+    .sort((a, b) => a.d - b.d).slice(0, 2);
+  for (const { o } of near) {
+    laserFx(from.pos.x, from.pos.y + from.hr, from.pos.z, o.pos.x, o.pos.y + o.hr, o.pos.z, 0.08, 0x9ad8ff, 0.15);
+    hitEnemy(o, dmg, 0, 0, 0, true);
+  }
+}
+
+/* ---------- 環繞毛線球 ---------- */
+const yarnBalls = [];
+const yarnGeo = new THREE.SphereGeometry(0.42, 14, 10);
+const yarnMat = new THREE.MeshStandardMaterial({ color: 0xff7ab8, roughness: 0.9, emissive: 0xff4f9a, emissiveIntensity: 0.25 });
+const yarnWire = matBasic(0xffd1e8, { wireframe: true });
+const yarnHit = new Map();
+function setYarnBalls(n) {
+  while (yarnBalls.length < n) {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(yarnGeo, yarnMat), new THREE.Mesh(yarnGeo, yarnWire));
+    g.children[0].castShadow = true;
+    scene.add(g);
+    yarnBalls.push(g);
+  }
+  while (yarnBalls.length > n) scene.remove(yarnBalls.pop());
+}
+// r：旋轉半徑；dmg：接觸傷害；gap：同一隻敵人的命中間隔
+function updateYarn(dt, r = A.orbR, dmg = A.yarnDmg, src = 'weapon') {
+  const n = A.yarnN, big = S.evolved && S.weapon === 'yarn' ? 1.6 : 1;
+  setYarnBalls(n);
+  P.yarnAng += A.spin * dt;
+  const cy = P.pos.y + R;
+  for (let i = 0; i < n; i++) {
+    const a = P.yarnAng + i * Math.PI * 2 / n;
+    const g = yarnBalls[i];
+    g.position.set(P.pos.x + Math.cos(a) * r, cy, P.pos.z + Math.sin(a) * r);
+    g.rotation.y += dt * 6; g.rotation.x += dt * 3;
+    g.scale.setScalar(big);
+    const br = 0.42 * big;
+    for (const e of enemies.slice()) {
+      if (!targetable(e) || (yarnHit.get(e) || 0) > S.time) continue;
+      const dx = e.pos.x - g.position.x, dy = e.pos.y + e.hr - cy, dz = e.pos.z - g.position.z;
+      if (Math.hypot(dx, dy, dz) < br + e.hr) {
+        yarnHit.set(e, S.time + 0.35);
+        hitEnemy(e, dmg, e.pos.x - P.pos.x, e.pos.z - P.pos.z, 4, true, src);
+      }
+    }
+    // 巨型毛球會擋下敵方子彈
+    if (big > 1) for (let k = hostiles.length - 1; k >= 0; k--) {
+      const h = hostiles[k].m.position;
+      if (Math.hypot(h.x - g.position.x, h.z - g.position.z) < br + 0.2 && Math.abs(h.y - cy) < 1) { burst(h.x, h.y, h.z, 0xff7ab8, 3); scene.remove(hostiles[k].m); hostiles.splice(k, 1); }
+    }
+  }
+}
+
+/* ---------- 追蹤飛魚 ---------- */
+const fishes = [];
+const fishGeo = new THREE.SphereGeometry(0.3, 10, 8);
+const fishMat = new THREE.MeshStandardMaterial({ color: 0xff9a3d, emissive: 0xff7a1a, emissiveIntensity: 0.4 });
+const fishTail = new THREE.ConeGeometry(0.18, 0.3, 6);
+function makeFish(x, y, z, vx, vy, vz, o) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(fishGeo, fishMat); body.scale.set(0.7, 0.6, 1.3);
+  const tail = new THREE.Mesh(fishTail, fishMat); tail.rotation.x = -Math.PI / 2; tail.position.z = -0.45;
+  g.add(body, tail);
+  g.position.set(x, y, z);
+  g.scale.setScalar(o.small ? 0.6 : 1);
+  scene.add(g);
+  fishes.push({ g, vel: new THREE.Vector3(vx, vy, vz), life: o.life || 4, dmg: o.dmg, r: o.r, small: !!o.small, src: o.src || 'weapon', tgt: o.tgt || null, split: o.split ?? A.splitN });
+}
+function fireHoming() {
+  const t = findTarget(26);
+  if (!t) return false;
+  const n = A.fishN;
+  for (let i = 0; i < n; i++) {
+    const a = (i - (n - 1) / 2) * 0.6 + (Math.random() - 0.5) * 0.2;
+    const c = Math.cos(a), sn = Math.sin(a);
+    makeFish(P.pos.x, P.pos.y + R + 0.3, P.pos.z, (t.dx * c - t.dz * sn) * 6, 4, (t.dx * sn + t.dz * c) * 6, { dmg: A.fishDmg, r: A.blastR, tgt: t.e });
+  }
+  SND.sfx('jump');
+  return true;
+}
+function fishBlast(f) {
+  const p = f.g.position;
+  for (const e of enemies.slice()) {
+    if (!targetable(e)) continue;
+    const dx = e.pos.x - p.x, dy = e.pos.y + e.hr - p.y, dz = e.pos.z - p.z;
+    if (Math.hypot(dx, dy, dz) < f.r + e.hr) hitEnemy(e, f.dmg, dx, dz, 4, true, f.src);
+  }
+  effect(p.x, Math.max(0.1, p.y - 0.5), p.z, 0xff9a3d, f.r, 0.25);
+  burst(p.x, p.y, p.z, 0xffb74d, f.small ? 4 : 8, true);
+  SND.sfx('hit');
+  if (f.small) return;
+  // 分裂魚：向四周射出子彈
+  for (let i = 0; i < f.split; i++) {
+    const a = i * Math.PI * 2 / f.split + Math.random();
+    bullets.push(mkBullet(p.x, p.y, p.z, Math.cos(a) * 14, 0, Math.sin(a) * 14, 1, f.src));
+  }
+  // 鯨群齊射：再分出 3 條小飛魚
+  if (S.evolved && S.weapon === 'homing' && f.src === 'weapon')
+    for (let i = 0; i < 3; i++) { const a = i * 2.09 + Math.random(); makeFish(p.x, p.y + 0.3, p.z, Math.cos(a) * 5, 3, Math.sin(a) * 5, { dmg: f.dmg * 0.4, r: f.r * 0.7, small: true, life: 2.5 }); }
+}
+function mkBullet(x, y, z, vx, vy, vz, dmg, src) {
+  const m = new THREE.Mesh(bulletGeo, pelletMat);
+  m.scale.setScalar(0.6);
+  m.position.set(x, y, z);
+  scene.add(m);
+  return { mesh: m, vel: new THREE.Vector3(vx, vy, vz), life: 0.5, dmg, pierce: 0, kb: 2, close: 0, ox: x, oz: z, hit: new Set(), src };
+}
+function updateFishes(dt) {
+  for (let i = fishes.length - 1; i >= 0; i--) {
+    const f = fishes[i];
+    f.life -= dt;
+    if (!f.tgt || !targetable(f.tgt)) {
+      let best = null, bd = 1e9;
+      for (const e of enemies) { if (!targetable(e)) continue; const d = e.pos.distanceToSquared(f.g.position); if (d < bd) { bd = d; best = e; } }
+      f.tgt = best;
+    }
+    const p = f.g.position, sp = f.small ? 9 : 10;
+    if (f.tgt) {
+      _tmp.set(f.tgt.pos.x - p.x, f.tgt.pos.y + f.tgt.hr - p.y, f.tgt.pos.z - p.z).normalize().multiplyScalar(sp);
+      f.vel.lerp(_tmp, Math.min(1, dt * 4));
+    } else f.vel.y -= 6 * dt;
+    p.addScaledVector(f.vel, dt);
+    f.g.lookAt(p.x + f.vel.x, p.y + f.vel.y, p.z + f.vel.z);
+    let boom = f.life <= 0 || p.y < 0.1 || boxHit(p.x, p.y, p.z, 0.2);
+    if (!boom) for (const e of enemies) {
+      if (!targetable(e)) continue;
+      if (Math.hypot(e.pos.x - p.x, e.pos.y + e.hr - p.y, e.pos.z - p.z) < e.hr + 0.35) { boom = true; break; }
+    }
+    if (boom) { fishBlast(f); scene.remove(f.g); fishes.splice(i, 1); }
+  }
+}
+
+/* ---------- 震波肉球 ---------- */
+function firePulse(big = false) {
+  const r = A.pulseR * (big ? 2 : 1);
+  let any = false;
+  for (const e of enemies.slice()) {
+    if (!targetable(e) || e.pos.y - P.pos.y > 2.5) continue;
+    const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z;
+    if (Math.hypot(dx, dz) <= r + e.hr) {
+      hitEnemy(e, BASE.pulseDmg, dx, dz, 8, true);
+      if (A.stun > 0 && !e.dead) e.stun = Math.max(e.stun || 0, e.boss ? A.stun * 0.4 : A.stun);
+      any = true;
+    }
+  }
+  effect(P.pos.x, 0.1, P.pos.z, 0xff9ad0, r, 0.3);
+  burst(P.pos.x, P.pos.y + 0.3, P.pos.z, 0xff9ad0, 8);
+  SND.sfx('shotgun');
+  return any;
+}
+function enemyNear(r) {
+  for (const e of enemies) if (targetable(e) && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) <= r + e.hr && e.pos.y - P.pos.y < 2.5) return true;
+  return false;
+}
+
 /* ---------- 大招（綁在武器上） ---------- */
 // 範圍內的敵方子彈全部清掉
 function clearHostilesNear(x, z, r) {
@@ -1916,6 +2145,13 @@ function fireUlt() {
   SND.sfx('ult');
   if (S.weapon === 'shotgun') { S.ult = { kind: 'shotgun', n: 3, t: 0 }; clearHostilesNear(P.pos.x, P.pos.z, A.ultRange); }
   else if (S.weapon === 'beam') { S.ult = { kind: 'beam', t: 3, ang: Math.atan2(P.face.x, P.face.z), hit: new Map() }; }
+  else if (S.weapon === 'yarn') { S.ult = { kind: 'yarn', t: 0, dur: 1.6 }; }
+  else if (S.weapon === 'homing') {
+    const list = enemies.filter(targetable).slice(0, 20);
+    list.forEach((e, i) => { const a = i / Math.max(1, list.length) * Math.PI * 2; makeFish(P.pos.x, P.pos.y + R + 0.5, P.pos.z, Math.cos(a) * 6, 7, Math.sin(a) * 6, { dmg: A.ultDmg, r: 2.2, tgt: e, src: 'ult', split: 0 }); });
+    clearHostilesNear(P.pos.x, P.pos.z, A.ultRange * 0.6);
+  }
+  else if (S.weapon === 'pulse') { S.ult = { kind: 'pulse', t: 0 }; P.vel.y = 13; P.grounded = false; }
   else ultClaw();
   S.shake = Math.max(S.shake, 0.3);
 }
@@ -1925,7 +2161,7 @@ function ultClaw() {
   for (const e of enemies.slice()) {
     if (!targetable(e)) continue;
     const dx = e.pos.x - P.pos.x, dy = e.pos.y + R * e.size - (P.pos.y + R), dz = e.pos.z - P.pos.z;
-    if (Math.hypot(dx, dy, dz) <= r + R * e.size) hitEnemy(e, A.ultDmg, dx, dz, 12);
+    if (Math.hypot(dx, dy, dz) <= r + R * e.size) hitEnemy(e, A.ultDmg, dx, dz, 12, false, 'ult');
   }
   clearHostilesNear(P.pos.x, P.pos.z, r);
   effect(P.pos.x, 0.1, P.pos.z, theme.holo, r, 0.45);
@@ -1935,11 +2171,36 @@ function ultClaw() {
 function updateUlt(dt) {
   const u = S.ult;
   if (!u) return;
+  if (u.kind === 'yarn') {
+    u.t += dt;
+    const k = Math.sin(Math.PI * Math.min(1, u.t / u.dur));
+    P.yarnR = A.orbR + (A.ultRange * 1.3 - A.orbR) * k;
+    if (u.t >= u.dur) { S.ult = null; P.yarnR = 0; }
+    return;
+  }
+  if (u.kind === 'pulse') {
+    u.t += dt;
+    if (u.t > 0.2 && P.grounded) {
+      const r = A.ultRange * 1.4;
+      for (const e of enemies.slice()) {
+        if (!targetable(e)) continue;
+        const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z;
+        if (Math.hypot(dx, dz) <= r + e.hr && e.pos.y < 3) { hitEnemy(e, A.ultDmg * 1.5, dx, dz, 14, false, 'ult'); if (!e.dead) e.stun = Math.max(e.stun || 0, e.boss ? 0.6 : 1.5); }
+      }
+      clearHostilesNear(P.pos.x, P.pos.z, r);
+      effect(P.pos.x, 0.1, P.pos.z, 0xff9ad0, r, 0.5);
+      burst(P.pos.x, 0.4, P.pos.z, 0xff9ad0, 30, true);
+      S.shake = Math.max(S.shake, 0.5);
+      SND.sfx('boom');
+      S.ult = null;
+    } else if (u.t > 3) S.ult = null;
+    return;
+  }
   if (u.kind === 'shotgun') {
     u.t -= dt;
     if (u.t <= 0) {
       const n = 22, off = (3 - u.n) * 0.14;
-      for (let i = 0; i < n; i++) shoot(1, 0, 0, off + i * Math.PI * 2 / n, { sp: 18, life: A.ultRange / 18 + 0.1, dmg: A.ultDmg * 0.6, kb: 8, pierce: 1, scale: 0.9, mat: pelletMat });
+      for (let i = 0; i < n; i++) shoot(1, 0, 0, off + i * Math.PI * 2 / n, { sp: 18, life: A.ultRange / 18 + 0.1, dmg: A.ultDmg * 0.6, kb: 8, pierce: 1, scale: 0.9, mat: pelletMat, src: 'ult' });
       effect(P.pos.x, 0.1, P.pos.z, 0xffe08a, A.ultRange * 0.8, 0.3);
       burst(P.pos.x, P.pos.y + 0.5, P.pos.z, 0xffe08a, 12, true);
       S.shake = Math.max(S.shake, 0.2);
@@ -1953,7 +2214,7 @@ function updateUlt(dt) {
     const x0 = P.pos.x, y0 = P.pos.y + R, z0 = P.pos.z;
     const L = A.ultRange * 2;
     const x1 = x0 + dx * L, z1 = z0 + dz * L;
-    beamHit(x0, y0, z0, x1, y0, z1, 1.0, Math.max(1, Math.round(A.ultDmg * 0.6)), u.hit, 0.3);
+    beamHit(x0, y0, z0, x1, y0, z1, 1.0, Math.max(1, Math.round(A.ultDmg * 0.6)), u.hit, 0.3, 'ult');
     for (let i = hostiles.length - 1; i >= 0; i--) {
       const h = hostiles[i].m.position;
       if (segDist2(h.x, y0, h.z, x0, y0, z0, x1, y0, z1) < 0.8) { burst(h.x, h.y, h.z, 0xfff2a8, 2); scene.remove(hostiles[i].m); hostiles.splice(i, 1); }
@@ -1970,6 +2231,15 @@ function trailColor() {
   const d = COSMETICS.trail[SAVE.look.trail];
   if (d.color >= 0) return d.color;
   return _rb.setHSL(Math.floor((S.time * 1.5) % 1 * 12) / 12, 1, 0.6).getHex();
+}
+// 衝刺結束：衝刺尾焰留下灼燒地面；疾風連掌（散彈進化）放一圈散彈
+function dashEnd() {
+  if (chipOn('dashfire') && P.pos.y < 1)
+    addBurn(P.dashX, P.dashZ, P.pos.x, P.pos.z, 1.2, chipV('dashfire'), 2.5, 'chip');
+  if (S.evolved && S.weapon === 'shotgun') {
+    for (let i = 0; i < 12; i++) shoot(1, 0, 0, i * Math.PI / 6, { sp: 18, life: 0.4, dmg: A.pelletDmg, kb: A.sgKnock, scale: 0.75, mat: pelletMat });
+    SND.sfx('shotgun');
+  }
 }
 /* ---------- 跳躍類晶片 ---------- */
 // 彈跳迴避：第二跳 0.5 秒無敵，並把周圍敵人推開
@@ -2001,7 +2271,7 @@ function pushWave(x, z, r, dmg, kb, color) {
   for (const e of enemies.slice()) {
     if (!targetable(e) || e.pos.y > 2.2) continue;
     const dx = e.pos.x - x, dz = e.pos.z - z;
-    if (Math.hypot(dx, dz) <= r + e.hr) hitEnemy(e, dmg, dx, dz, kb);
+    if (Math.hypot(dx, dz) <= r + e.hr) hitEnemy(e, dmg, dx, dz, kb, false, 'chip');
   }
   effect(x, 0.1, z, color, r, 0.35);
   burst(x, P.pos.y + 0.3, z, color, 14, true);
@@ -2030,11 +2300,13 @@ function updatePlayer(dt) {
     P.dashN--;
     if (P.dashCd <= 0) P.dashCd = A.dashCd;
     P.dashId++;
+    P.dashX = P.pos.x; P.dashZ = P.pos.z;
     effect(P.pos.x, 0.1, P.pos.z, theme.holo, 1.4, 0.3);
     SND.sfx('dash');
   }
   if (P.dashT > 0) {
     P.dashT -= dt;
+    if (P.dashT <= 0) dashEnd();
     P.vel.x = P.dashDir.x * DASH_SPEED;
     P.vel.z = P.dashDir.z * DASH_SPEED;
     // 衝刺拖尾粒子
@@ -2060,12 +2332,26 @@ function updatePlayer(dt) {
   // 自動攻擊：有敵人就照各武器的攻擊間隔開火
   const fz = S.buff.frenzy > 0 ? 0.5 : 1;
   if (S.weapon === 'beam') updateBeamWeapon(dt);
-  else {
+  else if (S.weapon === 'yarn') updateYarn(dt * (fz < 1 ? 1.6 : 1), P.yarnR || A.orbR, S.ult && S.ult.kind === 'yarn' ? A.ultDmg : A.yarnDmg, S.ult && S.ult.kind === 'yarn' ? 'ult' : 'weapon');
+  else if (S.weapon === 'pulse') {
+    P.atkT -= dt;
+    if (P.atkT <= 0 && enemyNear(A.pulseR * (S.evolved && P.pulseN % 3 === 2 ? 2 : 1))) {
+      P.pulseN++;
+      firePulse(S.evolved && P.pulseN % 3 === 0);
+      P.atkT = A.pulseInt * fz;
+    }
+  } else {
     P.atkT -= dt;
     if (P.atkT <= 0) {
       if (S.weapon === 'shotgun') P.atkT = fireShotgun() ? A.sgInt * fz : 0;
+      else if (S.weapon === 'homing') P.atkT = fireHoming() ? BASE.fishInt * fz : 0;
       else P.atkT = fireClaw() ? A.fireInt * fz : 0;
     }
+  }
+  // 再生護盾：一段時間沒受傷就生成護盾
+  if (chipOn('regen') && !P.shield) {
+    P.noHitT += dt;
+    if (P.noHitT >= chipV('regen')) { P.shield = true; P.noHitT = 0; damageText(P.pos.x, P.pos.y + R * 2.4, P.pos.z, '護盾再生', '#4d8dff'); }
   }
 
   // 護盾時外罩變金色
@@ -2094,7 +2380,8 @@ function updateBullets(dt) {
         if (dx * dx + dy * dy + dz * dz < rr * rr) {
           b.hit.add(e);
           const near = b.close && Math.hypot(p.x - b.ox, p.z - b.oz) < 4 ? b.close : 0;
-          hitEnemy(e, b.dmg + near, b.vel.x, b.vel.z, b.kb, true);
+          hitEnemy(e, b.dmg + near, b.vel.x, b.vel.z, b.kb, true, b.src);
+          if (b.chain && S.evolved) chainZap(e, (b.dmg + near) * 0.5);
           if (b.pierce <= 0) { hit = true; break; }
           b.pierce--;
         }
@@ -2110,7 +2397,7 @@ function fireHostile(x, y, z, vx, vz, dmg = 1) {
   const m = new THREE.Mesh(hbGeo, hbMat);
   m.position.set(x, y, z);
   scene.add(m);
-  hostiles.push({ m, vx, vz, life: 4, dmg });
+  hostiles.push({ m, vx, vz, life: 4, dmg, by: curBy });
 }
 function updateHostiles(dt) {
   for (let i = hostiles.length - 1; i >= 0; i--) {
@@ -2121,7 +2408,7 @@ function updateHostiles(dt) {
     let gone = h.life <= 0 || boxHit(p.x, p.y, p.z, 0.2);
     if (!gone) {
       const dx = p.x - P.pos.x, dy = p.y - (P.pos.y + R), dz = p.z - P.pos.z;
-      if (dx * dx + dy * dy + dz * dz < 0.49) { hurtPlayer(h.dmg, h.vx, h.vz); gone = true; }
+      if (dx * dx + dy * dy + dz * dz < 0.49) { curBy = h.by; hurtPlayer(h.dmg, h.vx, h.vz); gone = true; }
     }
     if (gone) { scene.remove(h.m); hostiles.splice(i, 1); }
   }
@@ -2220,6 +2507,7 @@ function spawnEnemy(kind, x, z, elite, opt = {}) {
   const w = S.wave;
   const mut = kind === 'boss' || opt.noMut ? '' : mutOf(kind);
   e.mut = mut;
+  if (kind !== 'boss') { const c = SAVE.codex.e[kind] || (SAVE.codex.e[kind] = { A: 0, B: 0 }); if (mut) c[mut] = 1; }
   if (kind === 'boss') {
     e.final = S.final;
     e.maxHp = e.hp = (30 + w * 3) * (e.final ? 2 : 1) * (w > FINAL_STAGE ? 1.5 : 1) * D().hp;
@@ -2328,10 +2616,12 @@ function bossBulletDamage(e, dmg) {
   e.budget -= take;
   return take + (dmg - take) * BOSS_OVERFLOW;
 }
-function hitEnemy(e, dmg, dx = 0, dz = 0, kb = 0, isBullet = false) {
+// src：傷害來源（weapon 武器、ult 大招、dash 衝刺、chip 晶片、other 其他），結算畫面統計用
+function hitEnemy(e, dmg, dx = 0, dz = 0, kb = 0, isBullet = false, src = isBullet ? 'weapon' : 'other') {
   if (!targetable(e)) return;
   dmg *= A.dmgMul;
   const dealt = e.boss && isBullet ? bossBulletDamage(e, dmg) : dmg;
+  S.dmgBy[src] = (S.dmgBy[src] || 0) + Math.max(0, Math.min(dealt, e.hp));
   e.hp -= dealt;
   e.flash = 0.12;
   if (kb && !e.boss) {
@@ -2378,6 +2668,7 @@ function killEnemy(e) {
   // 惡夢：敵人倒下時朝玩家留下一顆慢速子彈
   if (D().deathShot && !e.boss) {
     const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, L = Math.hypot(dx, dz) || 1;
+    curBy = '倒下的敵人留下的子彈';
     fireHostile(e.pos.x, e.pos.y + R, e.pos.z, dx / L * 3.2, dz / L * 3.2);
   }
   if (A.leechN > 0) {
@@ -2389,6 +2680,7 @@ function killEnemy(e) {
     }
   }
   S.charge = Math.min(A.ultNeed, S.charge + 1);
+  S.fish += e.boss ? 15 : e.elite ? 5 : 1;
   rollDrop(e);
 }
 
@@ -2589,6 +2881,20 @@ function updateEmerge(e, dt) {
 }
 function updateEnemy(e, dt) {
   if (e.state === 'emerge') { updateEmerge(e, dt); return; }
+  curBy = e.boss ? BOSS_NAME[e.look] : KIND_NAME[e.kind];
+  // 被震波肉球擊暈：原地不動（被擊退照算）
+  if (e.stun > 0 && !e.under && e.kind !== 'bee') {
+    e.stun -= dt;
+    e.flash = Math.max(0, e.flash - dt);
+    e.kb.multiplyScalar(Math.exp(-7 * dt));
+    const px = e.pos.x, pz = e.pos.z;
+    e.vel.x = e.kb.x; e.vel.z = e.kb.z;
+    e.coreMat.emissive.setHex(0xffe14d); e.coreMat.emissiveIntensity = 0.5;
+    physics(e, dt);
+    sync(e, dt, px, pz, 0, 0);
+    if (e.warn && e.kind !== 'boss') e.warn.visible = false;
+    return;
+  }
   e.t += dt;
   e.flash = Math.max(0, e.flash - dt);
   e.kb.multiplyScalar(Math.exp(-7 * dt));
@@ -2723,6 +3029,8 @@ function bossSlamTarget(e) {
 function startBossAttack(e, ux, uz) {
   const pats = bossPatterns(e);
   const a = pats[e.atk++ % pats.length];
+  const cb = SAVE.codex.b[e.look] || (SAVE.codex.b[e.look] = []);
+  if (!cb.includes(a)) cb.push(a);
   const extra = e.angry ? 1 : 0;
   if (a === 'charge') {
     e.st = 'chargeWind'; e.t2 = e.angry ? 0.75 : 1;
@@ -2904,10 +3212,11 @@ function playerContacts() {
         S.hitstop = Math.max(S.hitstop, e.boss ? 0.09 : 0.06);
         S.shake = Math.max(S.shake, e.boss ? 0.45 : 0.3);
         e.squash = 0.16;
-        hitEnemy(e, A.dashDmg * (S.buff.rush > 0 ? 2 : 1), dx, dz, 14);
+        hitEnemy(e, A.dashDmg * (S.buff.rush > 0 ? 2 : 1), dx, dz, 14, false, 'dash');
         burst(e.pos.x, e.pos.y + R * e.size, e.pos.z, 0x7fe9ff, 8);
       }
     } else if (e.kind !== 'hedge') {
+      curBy = e.boss ? BOSS_NAME[e.look] : KIND_NAME[e.kind];
       hurtPlayer(e.boss ? 2 : 1, -dx, -dz);
     }
   }
@@ -2918,6 +3227,11 @@ function playerContacts() {
 function updateWaves(dt) {
   if (S.phase !== 'fight') return;
   S.spawnT -= dt;
+  if (S.challenge) {
+    if (S.spawnedW < S.total && S.spawnT <= 0) { spawnEnemy(pickType(), undefined, undefined, true); S.spawnedW++; S.spawnT = 0.5; }
+    updateChallenge(dt);
+    return;
+  }
   if (S.spawnedW < S.total && enemies.length < MAX_ALIVE && S.spawnT <= 0) {
     if (S.boss) { spawnEnemy('boss'); S.spawnedW++; }
     else S.spawnedW += spawnWaveEnemy();
@@ -2941,6 +3255,9 @@ function clearCombat() {
   burns.length = 0;
   aimMesh.visible = false;
   P.beamT = 0;
+  for (const f of fishes) scene.remove(f.g);
+  fishes.length = 0;
+  P.yarnR = 0;
   S.ult = null;
 }
 
@@ -2972,11 +3289,19 @@ function topHTML(meRank = 0, d = S.diff) {
 }
 
 /* ---------- 天賦卡 ---------- */
+// 武器進化條件：專屬天賦有 3 種在 Lv3 以上，並帶著指定晶片（出發時裝的或臨時晶片都算）
+function canEvolve() {
+  const ev = EVOS[S.weapon];
+  if (!ev || S.evolved) return false;
+  return WEAPONS[S.weapon].talents.filter(k => T[k] >= 3).length >= 3 && chipOn(ev.chip);
+}
 // 通用天賦＋目前武器的專屬天賦才會出現在三選一
 const talentAvail = k => !TAL[k].w || TAL[k].w === S.weapon;
 function weaponChip() {
   const w = WEAPONS[S.weapon];
-  return `<span class="chip" style="border-color:var(--gold)" title="${w.name}">${w.icon} ${w.name}</span>` +
+  const name = S.evolved ? '★' + EVOS[S.weapon].name : w.name;
+  return `<span class="chip" style="border-color:var(--gold)" title="${w.name}">${w.icon} ${name}</span>` +
+    S.tempChips.map(k => `<span class="chip" title="臨時晶片">${CHIPS[k].icon} ${CHIPS[k].name}（臨時）</span>`).join('') +
     S.chips.map(k => `<span class="chip" style="border-color:var(--gold)" title="${CHIPS[k].name}：${CHIPS[k].desc}">${CHIPS[k].icon} ${CHIPS[k].name}</span>`).join('');
 }
 function chipsHTML() {
@@ -3004,10 +3329,21 @@ function openPick(gold) {
   if (!pool.length) pool = mine.slice();
   pool.sort(() => Math.random() - 0.5);
   S.choices = pool.slice(0, 3);
+  // 武器進化條件達成時，第一張卡換成進化
+  if (canEvolve()) S.choices[0] = 'EVO';
   const box = $('cards');
   box.innerHTML = '';
   box.classList.add('locked');
   S.choices.forEach((k, i) => {
+    if (k === 'EVO') {
+      const ev = EVOS[S.weapon];
+      const card = document.createElement('div');
+      card.className = 'card gold';
+      card.innerHTML = `<div class="key">${i + 1} / ${'JKL'[i]}</div><div class="ico">${ev.icon}</div><b>★ 武器進化：${ev.name}</b><div class="lv">${WEAPONS[S.weapon].name} → ${ev.name}</div><p>${ev.desc}</p>`;
+      card.addEventListener('click', () => choosePick(i));
+      box.appendChild(card);
+      return;
+    }
     const def = TAL[k];
     const next = Math.min(MAX_LV, T[k] + (gold ? 2 : 1));
     const card = document.createElement('div');
@@ -3042,8 +3378,14 @@ function choosePick(i) {
   const k = S.choices[i];
   if (!k) return;
   SND.sfx('level');
-  const n = S.pickGold ? 2 : 1;
-  T[k] = Math.min(MAX_LV, T[k] + n);
+  if (k === 'EVO') {
+    S.evolved = true;
+    recalcStats();
+    damageText(P.pos.x, P.pos.y + R * 3, P.pos.z, `★ ${EVOS[S.weapon].name}`, '#ffd54a');
+  } else {
+    const n = S.pickGold ? 2 : 1;
+    T[k] = Math.min(MAX_LV, T[k] + n);
+  }
   recalcStats();
   if (k === 'life') P.hp = Math.min(A.maxHp, P.hp + 2);
   P.hp = Math.min(A.maxHp, P.hp);
@@ -3052,10 +3394,135 @@ function choosePick(i) {
   advanceWave();
 }
 function advanceWave() {
+  // 打完區域頭目後、選門之前，先進休息站（每個區域一次）
+  const cur = stageInfo(S.wave);
+  if (cur.boss && !cur.final && cur.ri < REGION_COUNT && !S.evDone.includes(cur.ri)) { S.evDone.push(cur.ri); openEvent(); return; }
   S.wave++;
   if (needDoor(S.wave)) { openDoors(); return; }
   S.mode = 'play';
   startTransition();
+}
+
+
+/* ---------- 休息站（區域之間）：補給站、小魚乾商店、挑戰房 ---------- */
+const EV_LOCK = 0.6, FISH_PRICE = 35;
+const EVENTS = {
+  heal:      { icon: '🏥', name: '補給站', desc: '回復全部血量，並得到一層護盾' },
+  shop:      { icon: '🐟', name: '小魚乾商店', desc: `用本局撿到的小魚乾買一片臨時晶片（每片 ${FISH_PRICE} 條，本局有效）` },
+  challenge: { icon: '⚔️', name: '挑戰房', desc: '30 秒內打倒 3 隻菁英，成功就拿一次金色天賦（+2 級）' }
+};
+function openEvent() {
+  S.mode = 'event';
+  S.evMode = 'pick';
+  S.evLock = EV_LOCK;
+  keys.clear();
+  press.dash = press.ult = press.jump = false;
+  renderEvent();
+  $('event').classList.remove('hide');
+  $('event').scrollTop = 0;
+}
+function renderEvent() {
+  const box = $('evCards');
+  box.innerHTML = '';
+  box.classList.toggle('locked', S.evLock > 0);
+  $('evInfo').textContent = `🐟 小魚乾：${S.fish}　❤️ ${Math.ceil(P.hp)} / ${A.maxHp}`;
+  if (S.evMode === 'pick') {
+    $('evTitle').textContent = '休息站：選一項';
+    Object.keys(EVENTS).forEach((k, i) => {
+      const d = EVENTS[k];
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `<div class="key">${i + 1}</div><div class="ico">${d.icon}</div><b>${d.name}</b><p>${d.desc}</p>`;
+      card.addEventListener('click', () => chooseEvent(i));
+      box.appendChild(card);
+    });
+  } else {
+    $('evTitle').textContent = '小魚乾商店';
+    S.evOpts.forEach((k, i) => {
+      const c = CHIPS[k], can = S.fish >= FISH_PRICE;
+      const card = document.createElement('div');
+      card.className = 'card' + (can ? '' : ' lock');
+      card.innerHTML = `<div class="key">${i + 1}</div><div class="ico">${c.icon}</div><b>${c.name}</b><p>${c.desc}</p><p class="cost">代價：${c.cost}</p><p class="ult">🐟 ${FISH_PRICE}</p>`;
+      card.addEventListener('click', () => chooseEvent(i));
+      box.appendChild(card);
+    });
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `<div class="key">${S.evOpts.length + 1}</div><div class="ico">🚪</div><b>離開</b><p>不買了，繼續前進</p>`;
+    card.addEventListener('click', () => chooseEvent(S.evOpts.length));
+    box.appendChild(card);
+  }
+}
+function updateEvLock(dt) {
+  if (S.evLock <= 0) return;
+  S.evLock = Math.max(0, S.evLock - dt);
+  if (S.evLock <= 0) $('evCards').classList.remove('locked');
+}
+function closeEvent() {
+  $('event').classList.add('hide');
+  S.evMode = '';
+}
+function chooseEvent(i) {
+  if (S.mode !== 'event' || S.evLock > 0) return;
+  if (S.evMode === 'pick') {
+    const k = Object.keys(EVENTS)[i];
+    if (!k) return;
+    SND.sfx('door');
+    if (k === 'heal') {
+      P.hp = A.maxHp; P.shield = true;
+      closeEvent(); S.mode = 'play'; advanceWave();
+      damageText(P.pos.x, P.pos.y + R * 2.4, P.pos.z, '血量全滿＋護盾', '#66ff88');
+    } else if (k === 'shop') {
+      S.evMode = 'shop';
+      S.evOpts = CHIP_KEYS.filter(c => !chipOn(c)).sort(() => Math.random() - 0.5).slice(0, 3);
+      S.evLock = 0.3;
+      renderEvent();
+    } else startChallenge();
+  } else {
+    const k = S.evOpts[i];
+    if (k && S.fish >= FISH_PRICE) {
+      S.fish -= FISH_PRICE;
+      S.tempChips.push(k);
+      recalcStats();
+      P.hp = Math.min(A.maxHp, P.hp);
+      SND.sfx('item');
+    } else if (k) return;
+    closeEvent(); S.mode = 'play'; advanceWave();
+  }
+}
+function startChallenge() {
+  closeEvent();
+  S.mode = 'play';
+  S.challenge = { t: 30 };
+  S.boss = false; S.final = false;
+  S.total = 3; S.spawnedW = 0; S.killedW = 0; S.spawnT = 0.6;
+  S.phase = 'fight';
+  showBanner('挑戰房：30 秒打倒 3 隻菁英');
+  setTimeout(() => { if (S.challenge) hideBanner(); }, 1600);
+}
+// 挑戰失敗：剩下的菁英直接消失（不給分）
+function vanishEnemies() {
+  for (const e of enemies.slice()) {
+    cleanupEntityExtras(e);
+    e.dead = true; e.state = 'dead';
+    e.coreMat.wireframe = true;
+    dying.push({ g: e.group, mats: e.mats, t: 0, dur: 0.4 });
+  }
+  enemies.length = 0;
+}
+function updateChallenge(dt) {
+  const c = S.challenge;
+  c.t -= dt;
+  if (S.spawnedW >= S.total && enemies.length === 0) {
+    S.challenge = null; S.phase = 'pick'; clearCombat();
+    openPick(true);
+    $('pickTitle').textContent = '挑戰成功・金色天賦（各 +2 級）';
+  } else if (c.t <= 0) {
+    S.challenge = null; S.phase = 'pick';
+    vanishEnemies(); clearCombat();
+    damageText(P.pos.x, P.pos.y + R * 2.6, P.pos.z, '挑戰失敗', '#ff6060');
+    advanceWave();
+  }
 }
 
 /* ---------- 選門（每個區域開頭，兩扇門二選一） ---------- */
@@ -3140,6 +3607,7 @@ const coreMul = () => 1;
 // 清掉場上的一切並重置角色與天賦（重新開始、回主選單共用）
 function clearWorld() {
   clearPlats();
+  setYarnBalls(0);
   for (const e of enemies) { cleanupEntityExtras(e); scene.remove(e.group); e.mats.forEach(m => m.dispose()); }
   enemies.length = 0;
   for (const d of dying) { scene.remove(d.g); d.mats.forEach(m => m.dispose()); }
@@ -3164,6 +3632,7 @@ function clearWorld() {
   P.shield = false;
   P.inv = 0; P.hurtT = 0; P.dashT = 0; P.dashCd = 0; P.atkT = 0;
   P.dashN = A.dashMax; P.bounceCd = 0; P.airJumped = false; P.slamming = false; P.lagT = 0;
+  P.yarnAng = 0; P.yarnR = 0; P.pulseN = 0; P.noHitT = 0; P.poisonT = 0;
   P.face.set(0, 0, 1);
   P.group.visible = true;
   camTarget.set(0, 0.5, 0);
@@ -3172,6 +3641,7 @@ function clearWorld() {
 }
 function resetGame() {
   SND.setDuck(1);
+  S.tempChips = []; S.evolved = false; S.dmgBy = {}; S.lastBy = '';
   S.weapon = SAVE.last.weapon;
   S.diff = SAVE.last.diff;
   S.chips = SAVE.last.chips.slice(0, chipSlots());
@@ -3186,12 +3656,12 @@ function resetGame() {
     buff: { frenzy: 0, rush: 0 },
     pickGold: false, choices: [], pickLock: 0,
     route: [], region: '', stage: null, endless: false, doorOpts: [], doorLock: 0, glitch: 0, runTs: 0,
-    banked: 0, counted: false
+    banked: 0, counted: false, fish: 0, evDone: [], challenge: null, evLock: 0, evOpts: [], evMode: ''
   });
   S.charge = Math.min(A.ultNeed, 2 * SAVE.stats.start);
   keys.clear();
   press.dash = press.ult = press.jump = false;
-  for (const id of ['menu', 'loadout', 'pause', 'pick', 'doors', 'over']) $(id).classList.add('hide');
+  for (const id of ['menu', 'loadout', 'pause', 'pick', 'doors', 'event', 'over']) $(id).classList.add('hide');
   $('bossBar').classList.remove('show');
   lastBuffs = ''; lastTalents = ''; lastScore = ''; lastWave = '';
   applyTheme(0);
@@ -3200,7 +3670,8 @@ function resetGame() {
 function startGame() { if (S.mode === 'loadout') $('loadout').classList.add('hide'); resetGame(); }
 /* ---------- 成長商店 ---------- */
 let shopTab = 'weapon';
-const SHOP_TABS = [['weapon', '武器'], ['chip', '晶片'], ['stat', '能力'], ['look', '外觀'], ['ach', '成就']];
+const SHOP_TABS = [['weapon', '武器'], ['chip', '晶片'], ['stat', '能力'], ['look', '外觀'], ['ach', '成就'], ['codex', '圖鑑']];
+const MOVE_NAME = { charge: '衝撞', ring: '環形彈幕', slam: '跳躍砸地', volley: '扇形連射', spiral: '旋轉彈幕' };
 function refreshMenu() {
   $('topMenuT').textContent = `最高分（${DIFFS[SAVE.last.diff].name}）`;
   $('topMenu').innerHTML = topHTML(0, SAVE.last.diff);
@@ -3272,6 +3743,21 @@ function shopRows() {
           rows.push(srow(icon, label, a ? `成就「${a.name}」的獎勵` : '成就獎勵', '未取得', null, '', true));
         } else rows.push(srow(icon, label, '購買後自動換上', `🌿 ${d.price}`, () => { if (spend(d.price)) { SAVE.look.owned.push(k); SAVE.look[part] = k; } }, '', SAVE.cores < d.price));
       }
+    }
+  } else if (shopTab === 'codex') {
+    const cx = SAVE.codex;
+    for (const k of Object.keys(ENEMY_DATA)) {
+      const d = ENEMY_DATA[k], c = cx.e[k], kills = SAVE.totals.kind[k] || 0;
+      if (!c) { rows.push(srow('❔', '？？？', '還沒遇過', '', null, '', true)); continue; }
+      const mA = c.A ? d.muts[0][0] : '？？？', mB = c.B ? d.muts[1][0] : '？？？';
+      rows.push(srow('🐾', d.name, `擊殺 ${kills.toLocaleString()}　進化 A：${mA}　進化 B：${mB}`, c.A && c.B ? '✓ 完整' : '', null, c.A && c.B ? 'own' : '', true));
+    }
+    for (const k of BOSS_LOOKS) {
+      const seen = cx.b[k];
+      if (!seen) { rows.push(srow('❔', '頭目：？？？', '還沒遇過', '', null, '', true)); continue; }
+      const all = Object.keys(MOVE_NAME);
+      rows.push(srow('👑', `頭目：${BOSS_NAME[k]}`, '看過的招式：' + all.map(m => seen.includes(m) ? MOVE_NAME[m] : '？？？').join('、'),
+        seen.length >= all.length ? '✓ 完整' : `${seen.length} / ${all.length}`, null, seen.length >= all.length ? 'own' : '', true));
     }
   } else {
     for (const a of ACH) {
@@ -3400,7 +3886,7 @@ function goMenu() {
   Object.assign(S, { mode: 'menu', wave: 1, phase: 'trans', boss: false, final: false, total: 0, spawnedW: 0, time: 0, score: 0, hitstop: 0, charge: 0, shake: 0, buff: { frenzy: 0, rush: 0 }, pickLock: 0, route: [], region: '', stage: null, endless: false, doorLock: 0 });
   keys.clear();
   press.dash = press.ult = press.jump = false;
-  for (const id of ['pause', 'pick', 'doors', 'over']) $(id).classList.add('hide');
+  for (const id of ['pause', 'pick', 'doors', 'event', 'over']) $(id).classList.add('hide');
   $('bossBar').classList.remove('show');
   lastBuffs = ''; lastTalents = ''; lastScore = ''; lastWave = '';
   refreshMenu();
@@ -3447,6 +3933,7 @@ function endRun(win) {
     (win ? `通關獎勵 +${bonus.toLocaleString()}（含剩餘血量）<br>` : '') +
     `${win ? '通關' : '撐過'} ${cleared} 關　時間 ${fmtTime(S.time)}　擊殺 ${S.kills}　頭目 ${S.bossKills}` +
     (S.route.length ? `<br>路線：${S.route.map(k => REGIONS[k].icon + REGIONS[k].name).join(' → ')}` : '') +
+    statsLine(win) +
     `<br>難度：${D().name}　<span style="color:#9bff6e">🌿 獲得 ${earned} 貓薄荷晶核（共 ${SAVE.cores}）</span>` +
     newDiff.map(k => `<br><span style="color:var(--gold)">🔓 解鎖難度「${DIFFS[k].name}」</span>`).join('') +
     got.map(a => `<br><span style="color:var(--gold)">${a.icon} 達成成就「${a.name}」：獲得${rewardText(a.reward)}</span>`).join('');
@@ -3454,6 +3941,18 @@ function endRun(win) {
   $('topOver').innerHTML = `<b>最高分（${D().name}）</b><br>` + topHTML(rank);
   refreshMenu();
   $('over').classList.remove('hide');
+}
+// 結算統計：傷害來源比例、最高的天賦、倒在什麼手上
+const SRC_NAME = { weapon: '武器', ult: '大招', dash: '衝刺', chip: '晶片', other: '其他' };
+function statsLine(win) {
+  const tot = Object.values(S.dmgBy).reduce((a, b) => a + b, 0);
+  let h = '';
+  if (tot > 0) h += '<br><small>傷害來源：' + Object.entries(S.dmgBy).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
+    .map(([k, v]) => `${SRC_NAME[k] || k} ${Math.round(v / tot * 100)}%`).join('、');
+  const topT = TAL_KEYS.filter(k => T[k] > 0).sort((a, b) => T[b] - T[a])[0];
+  if (topT) h += `　最高天賦：${TAL[topT].icon}${TAL[topT].name} Lv${T[topT]}`;
+  if (!win && P.hp <= 0 && S.lastBy) h += `　倒在：${S.lastBy}`;
+  return h + (h ? '</small>' : '');
 }
 function gameOver() { endRun(false); }
 function victory() {
@@ -3499,12 +3998,12 @@ function updateHud() {
   const info = S.stage;
   const where = !info ? '' : info.final ? '\n混沌地帶　最終魔王' : info.endless ? '\n無盡混沌' :
     info.key === 'chaos' ? `\n混沌地帶 ${info.sub}/2` : `\n${info.reg.name} ${info.sub}/${REGION_STAGES}`;
-  const wt = S.phase === 'trans'
+  const wt = S.challenge ? `挑戰房　剩 ${Math.ceil(S.challenge.t)} 秒\n菁英剩 ${remain}` : S.phase === 'trans'
     ? `第 ${S.wave} 關${where}`
     : `第 ${S.wave} 關${S.boss ? '　頭目' : '　剩餘 ' + remain}${where}`;
   if (wt !== lastWave) { $('waveHud').textContent = wt; lastWave = wt; }
   const sc = S.score.toLocaleString();
-  if (sc !== lastScore) { $('scoreHud').firstChild.textContent = sc; lastScore = sc; }
+  if (sc + S.fish !== lastScore) { $('scoreHud').firstChild.textContent = sc; $('scoreSub').textContent = `分數　🐟${S.fish}`; lastScore = sc + S.fish; }
 
   const boss = enemies.find(e => e.boss && e.state === 'live');
   $('bossBar').classList.toggle('show', !!boss);
@@ -3632,11 +4131,13 @@ function update(rdt) {
   const dtE = live ? dt : 0;
   if (S.mode === 'pick') updatePickLock(rdt);
   if (S.mode === 'doors') updateDoorLock(rdt);
+  if (S.mode === 'event') updateEvLock(rdt);
   if (live) {
     S.time += rdt;
     updatePlayer(dt);
     updateEnemies(dt);
     updateBullets(dt);
+    updateFishes(dt);
     updateBurns(dt);
     updateZones(dt);
     updateGlitch(rdt);
