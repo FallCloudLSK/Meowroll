@@ -138,6 +138,29 @@ body:not(.touch) .touchHint{display:none}
 .card.sel{border-color:var(--gold);box-shadow:0 0 18px var(--gold),inset 0 0 10px rgba(255,213,74,.35);color:#fff3c4}
 .card .ult{font-size:12px;opacity:.85;color:var(--gold)}
 #wpnCards .card{min-height:0}
+/* 出戰選單：主畫面配置一覽＋分頁格子 */
+.ldPage.hide{display:none}
+.ldRow{display:grid;grid-template-columns:44px 1fr auto;column-gap:10px;align-items:center;text-align:left;padding:10px 12px;margin:8px 0;border:1px solid var(--acc);background:rgba(4,22,34,.75);box-shadow:0 0 10px var(--acc);cursor:pointer}
+.ldRow .ico{font-size:30px;text-align:center}
+.ldRow small{display:block;font-size:12px;color:var(--acc);opacity:.9}
+.ldRow b{display:block;font-size:17px}
+.ldRow .sub{display:block;font-size:12px;opacity:.8;line-height:1.4}
+.ldRow .go{font-size:13px;color:var(--acc);white-space:nowrap}
+.ldRow .chipIcos{font-size:22px;letter-spacing:4px}
+.ldHead{display:flex;align-items:center;gap:10px;margin-bottom:6px;text-align:left}
+.ldHead b{font-size:16px;color:var(--acc)}
+.cards.grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:6px}
+.cards.grid .card{width:auto!important;min-height:0;display:block!important;text-align:center!important;padding:10px 8px}
+.cards.grid .card .ico{font-size:30px}
+.cards.grid .card b{font-size:16px;margin:4px 0}
+.cards.grid .card p{font-size:12px;line-height:1.4;margin:4px 0 0}
+@media (orientation:portrait) and (max-width:700px){
+  .cards.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .cards.grid .card{padding:8px 6px}
+  .cards.grid .card .ico{font-size:26px}
+  .cards.grid .card b{font-size:15px}
+  .cards.grid .card p{font-size:11px}
+}
 @media (max-width:700px),(max-height:520px){
   .panel{padding:14px 14px}
   .panel h1{font-size:22px;margin:0 0 6px}
@@ -254,18 +277,30 @@ body.ovl .tutHint{visibility:hidden}
 </div></div>
 
 <div id="loadout" class="overlay hide"><div class="panel">
-  <h1>出發準備</h1>
-  <p class="secT">角色</p>
-  <div id="charCards" class="cards mini"></div>
-  <p class="secT">選擇武器（大招跟著武器）</p>
-  <div id="wpnCards" class="cards"></div>
-  <p class="secT">難度</p>
-  <div id="diffTabs" class="tabs"></div>
-  <p id="diffDesc" class="dl"></p>
-  <p class="secT" id="chipTitle">晶片</p>
-  <div id="chipCards" class="cards mini"></div>
-  <div><button class="btn-main" id="goBtn">出發</button><button class="btn-main" id="backBtn">返回</button></div>
-  <p class="pcHint">1 / 2 / 3 選武器　點晶片裝上或卸下　Enter 出發　Esc 返回</p>
+  <!-- 主畫面：一眼看到目前配置，點一項再進去選 -->
+  <div id="ldMain" class="ldPage">
+    <h1>出發準備</h1>
+    <div id="ldSum"></div>
+    <p class="secT">難度</p>
+    <div id="diffTabs" class="tabs"></div>
+    <p id="diffDesc" class="dl"></p>
+    <div><button class="btn-main" id="goBtn">出發</button><button class="btn-main" id="backBtn">返回</button></div>
+    <p class="pcHint">點角色、武器或晶片進去更換　1~6 直接換武器　Enter 出發　Esc 返回</p>
+  </div>
+  <!-- 選擇分頁 -->
+  <div id="ldChar" class="ldPage hide">
+    <div class="ldHead"><button class="sbtn ldBack">‹ 返回配置</button><b>選擇角色</b></div>
+    <div id="charCards" class="cards grid"></div>
+  </div>
+  <div id="ldWpn" class="ldPage hide">
+    <div class="ldHead"><button class="sbtn ldBack">‹ 返回配置</button><b>選擇武器（大招跟著武器）</b></div>
+    <div id="wpnCards" class="cards grid"></div>
+  </div>
+  <div id="ldChip" class="ldPage hide">
+    <div class="ldHead"><button class="sbtn ldBack">‹ 完成</button><b id="chipTitle">晶片</b></div>
+    <div id="chipCards" class="cards grid"></div>
+    <button class="btn-main ldDone">完成</button>
+  </div>
 </div></div>
 
 <div id="pause" class="overlay hide"><div class="panel">
@@ -388,7 +423,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.21.0', RELEASE = '2026-12-19';
+const VERSION = 'v0.21.1', RELEASE = '2026-12-19';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -2295,7 +2330,7 @@ window.addEventListener('keydown', e => {
   if (S.mode === 'shop') { if (c === 'Escape') closeShop(); return; }
   if (S.mode === 'online') { if (c === 'Escape') closeOnline(); return; }
   if (S.mode === 'loadout') {
-    if (c === 'Escape') closeLoadout();
+    if (c === 'Escape') { if (ldPage !== 'main') ldShow('main'); else closeLoadout(); }
     const n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5 }[c];
     if (n !== undefined && WEAPON_KEYS[n]) chooseWeapon(WEAPON_KEYS[n]);
     return;
@@ -5668,7 +5703,9 @@ function openLoadout() {
   if (S.mode !== 'menu') return;
   S.mode = 'loadout';
   $('menu').classList.add('hide');
+  ldPage = 'main';
   renderLoadout();
+  ldShow('main');
   $('loadout').classList.remove('hide');
   $('loadout').scrollTop = 0;
 }
@@ -5678,6 +5715,7 @@ function closeLoadout() {
   $('loadout').classList.add('hide');
   $('menu').classList.remove('hide');
 }
+for (const b of document.querySelectorAll('#loadout .ldBack, #loadout .ldDone')) b.addEventListener('click', () => ldShow('main'));
 function renderChars() {
   const box = $('charCards');
   box.innerHTML = '';
@@ -5698,6 +5736,34 @@ function chooseChar(k) {
   if (SAVE.own.weapons.includes(CHARS[k].weapon)) SAVE.last.weapon = CHARS[k].weapon;
   writeSave();
   renderLoadout();
+  if (ldPage === 'char') ldShow('main');
+}
+// 出戰選單的頁面：main 主畫面、char 角色、wpn 武器、chip 晶片
+let ldPage = 'main';
+function ldShow(pg) {
+  ldPage = pg;
+  for (const [k, id] of [['main', 'ldMain'], ['char', 'ldChar'], ['wpn', 'ldWpn'], ['chip', 'ldChip']]) $(id).classList.toggle('hide', k !== pg);
+  if (pg === 'main') renderSummary();
+  $('loadout').scrollTop = 0;
+}
+function renderSummary() {
+  const box = $('ldSum');
+  box.innerHTML = '';
+  const c = CHARS[useChar()], w = WEAPONS[useWeapon()], chips = useChips().slice(0, chipSlots());
+  const rows = [
+    ['char', c.icon, '角色', c.name, c.passive],
+    ['wpn', w.icon, '武器', w.name, '大招：' + w.ult],
+    ['chip', chips.length ? '🔧' : '➕', `晶片 ${chips.length} / ${chipSlots()}`,
+      chips.length ? chips.map(k => CHIPS[k].name + ((SAVE.chipLv[k] || 1) > 1 ? ' Lv' + SAVE.chipLv[k] : '')).join('、') : '還沒裝晶片',
+      chips.length ? '<span class="chipIcos">' + chips.map(k => CHIPS[k].icon).join('') + '</span>' : '點這裡裝上晶片']
+  ];
+  for (const [pg, ico, label, name, sub] of rows) {
+    const r = document.createElement('div');
+    r.className = 'ldRow';
+    r.innerHTML = `<div class="ico">${ico}</div><div><small>${label}</small><b>${name}</b><span class="sub">${sub}</span></div><div class="go">更換 ›</div>`;
+    r.addEventListener('click', () => ldShow(pg));
+    box.appendChild(r);
+  }
 }
 function renderLoadout() {
   renderChars();
@@ -5715,6 +5781,7 @@ function renderLoadout() {
   });
   renderDiff();
   renderChips();
+  if (ldPage === 'main') renderSummary();
 }
 function renderDiff() {
   const box = $('diffTabs');
@@ -5736,7 +5803,7 @@ function renderChips() {
   const box = $('chipCards');
   box.innerHTML = '';
   const sel = useChips();
-  $('chipTitle').textContent = `晶片（已裝 ${sel.length} / ${chipSlots()}，點一下裝上或卸下）`;
+  $('chipTitle').textContent = `晶片 ${sel.length} / ${chipSlots()}（點一下裝上或卸下）`;
   CHIP_KEYS.forEach(k => {
     const c = CHIPS[k];
     const card = document.createElement('div');
@@ -5764,6 +5831,7 @@ function chooseWeapon(k) {
   SAVE.last.weapon = k;
   writeSave();
   renderLoadout();
+  if (ldPage === 'wpn') ldShow('main');
 }
 // 回主選單：放棄目前這局（暫停中離開不計分），回到標題畫面
 function goMenu(force) {
