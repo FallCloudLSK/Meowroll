@@ -387,7 +387,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.20.1', RELEASE = '2026-12-19';
+const VERSION = 'v0.20.2', RELEASE = '2026-12-19';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -404,7 +404,10 @@ const ENEMY_DATA = {
   seal:   { name: '海豹', pal: [0xb7c2d0, 0xff6b8a], hp: 1.4, pts: 25, size: 1.1, muts: [['連拋', '一次拋出三顆球'], ['碎冰', '球落地後炸出一圈子彈']] },
   mouse:  { name: '機械鼠', pal: [0x9aa0ad, 0xff5a3c], hp: 0.6, pts: 8, size: 0.8, muts: [['自爆', '倒下時爆炸'], ['電擊', '停下時射出電彈']] },
   crab:   { name: '螃蟹', pal: [0xff6b4a, 0xff3b3b], hp: 1.4, pts: 25, size: 1.1, muts: [['夾擊', '靠近時鉗子大範圍夾一下'], ['泡泡', '吐出 3 顆慢速泡泡，碰到會減速']] },
-  puffer: { name: '河豚', pal: [0xffd36b, 0xff5a3c], hp: 0.9, pts: 15, muts: [['連爆', '連續爆兩圈尖刺'], ['急流', '漂得更快，順著水流衝過來']] }
+  puffer: { name: '河豚', pal: [0xffd36b, 0xff5a3c], hp: 0.9, pts: 15, muts: [['連爆', '連續爆兩圈尖刺'], ['急流', '漂得更快，順著水流衝過來']] },
+  owl:    { name: '貓頭鷹', pal: [0x8a6a4a, 0xff4f6d], hp: 1.0, pts: 18, fly: true, muts: [['連襲', '一次俯衝兩回'], ['羽箭', '落地時射出 3 支羽毛']] },
+  squirrel:{ name: '松鼠', pal: [0xc77a3a, 0xff6b6b], hp: 0.8, pts: 15, size: 0.85, muts: [['連投', '一次丟 3 顆橡實'], ['炸果', '橡實落地炸出一小圈子彈']] },
+  raccoon:{ name: '浣熊', pal: [0x8a8f99, 0xff5a3c], hp: 1.2, pts: 20, muts: [['快手', '跑得更快'], ['煙霧', '逃跑時留下一團減速煙霧']] }
 };
 // 頭目：外型沿用同名敵人；pats = [Lv1 三招, Lv2 加的招, Lv3 加的招]
 const BOSS_DATA = {
@@ -438,7 +441,7 @@ const REGIONS = {
   lava:   { icon: '🏭', name: '熔岩工廠', theme: 6, terrain: 'factory', traps: ['belt', 'spike', 'vent'], enemies: ['mouse', 'hedge', 'bee'], boss: 'mouse', tDesc: '輸送帶與隔板', trDesc: '地刺週期伸出、火焰噴口' },
   // wip：還在做的區域，一般玩家抽不到；網址加 ?dev 才會出現在選門裡（測試用）
   river:  { icon: '🏞️', name: '溪谷瀑布', theme: 7, terrain: 'river', traps: ['river', 'splash'], enemies: ['puffer', 'crab', 'frog'], boss: 'beaver', tDesc: '溪流橫越場地，溪中有踏石', trDesc: '水流會推著走、瀑布水花', since: '2026-12-20' },
-  forest: { icon: '🍄', name: '蘑菇森林', theme: 8, terrain: 'forest', traps: ['spore'], enemies: ['bee', 'rabbit', 'hedge'], boss: 'rabbit', tDesc: '粗樹幹擋子彈，大蘑菇可以彈高', trDesc: '孢子蘑菇噴出減速的孢子雲', wip: true }
+  forest: { icon: '🍄', name: '蘑菇森林', theme: 8, terrain: 'forest', traps: ['spore'], enemies: ['raccoon', 'squirrel', 'owl'], boss: 'rabbit', tDesc: '粗樹幹擋子彈，大蘑菇可以彈高', trDesc: '孢子蘑菇噴出減速的孢子雲', wip: true }
 };
 // 測試模式：網址帶 ?dev 時開啟（同一個分頁重新整理後仍保留）
 const DEV = (() => {
@@ -1244,7 +1247,7 @@ function makePlat(l) {
   mesh.scale.y = 0.001;
   mesh.castShadow = mesh.receiveShadow = true;
   scene.add(mesh);
-  return { box: l.box, mesh, mat, solid: false, h: l.h, mush: !!l.mush };
+  return { box: l.box, mesh, mat, solid: false, h: l.h, mush: !!l.mush, trunk: !!l.trunk };
 }
 function disposePlat(p) { scene.remove(p.mesh); p.mesh.geometry.dispose(); p.mat.dispose(); }
 function clearPlats() {
@@ -1755,6 +1758,26 @@ function makeAnimal(kind, elite, look = 'pig') {
     for (const s of [-1, 1]) { const ear = new THREE.Mesh(GEO.puff, coreMat); ear.scale.set(1.3, 1.3, 0.4); ear.position.set(s * RC * 0.6, RC * 0.85, 0); coreG.add(ear); }
     const n = new THREE.Mesh(GEO.nose, MAT.nose); n.position.set(0, -RC * 0.05, RC * 0.98); coreG.add(n);
     const ant = new THREE.Mesh(GEO.spike, MAT.spike); ant.position.set(0, RC * 1.15, 0); coreG.add(ant);
+  } else if (shape === 'owl') {
+    // 貓頭鷹：大眼睛、耳羽、小鳥喙、翅膀
+    for (const s of [-1, 1]) {
+      const tuft = new THREE.Mesh(GEO.beak, coreMat); tuft.scale.set(0.7, 1.1, 0.7); tuft.position.set(s * RC * 0.5, RC * 1.0, 0); tuft.rotation.z = -s * 0.3; coreG.add(tuft);
+      const ring = new THREE.Mesh(GEO.puff, MAT.wool); ring.scale.set(1.05, 1.05, 0.4); ring.position.set(s * RC * 0.42, RC * 0.2, RC * 0.8); coreG.add(ring);
+      const w = new THREE.Mesh(GEO.wing, coreMat); w.scale.set(RC * 0.8, RC * 0.08, RC * 0.5); w.position.set(s * RC * 0.75, 0, -RC * 0.1); coreG.add(w); wings.push(w);
+    }
+    const bk = new THREE.Mesh(GEO.beak, MAT.beak); bk.rotation.x = Math.PI / 2 + 0.6; bk.scale.setScalar(0.7); bk.position.set(0, -RC * 0.1, RC * 1.0); coreG.add(bk);
+  } else if (shape === 'squirrel') {
+    // 松鼠：大尾巴、小耳朵
+    for (const s of [-1, 1]) { const ear = new THREE.Mesh(GEO.ear, coreMat); ear.scale.set(0.7, 0.7, 0.7); ear.position.set(s * RC * 0.45, RC * 0.9, 0); coreG.add(ear); }
+    const n = new THREE.Mesh(GEO.nose, MAT.black); n.position.set(0, -RC * 0.05, RC * 0.98); coreG.add(n);
+    const belly = new THREE.Mesh(GEO.puff, MAT.wool); belly.scale.set(1.4, 1.6, 0.8); belly.position.set(0, -RC * 0.4, RC * 0.6); coreG.add(belly);
+    for (let k = 0; k < 3; k++) { const tl = new THREE.Mesh(GEO.puff, coreMat); tl.scale.setScalar(1.7 - k * 0.2); tl.position.set(0, RC * (0.1 + k * 0.55), -RC * (1.05 + k * 0.15)); coreG.add(tl); }
+  } else if (shape === 'raccoon') {
+    // 浣熊：黑眼罩、圓耳朵、條紋尾巴
+    const mask = new THREE.Mesh(GEO.wing, MAT.black); mask.scale.set(RC * 1.0, RC * 0.25, RC * 0.3); mask.position.set(0, RC * 0.2, RC * 0.78); coreG.add(mask);
+    for (const s of [-1, 1]) { const ear = new THREE.Mesh(GEO.puff, coreMat); ear.scale.set(0.8, 0.8, 0.4); ear.position.set(s * RC * 0.55, RC * 0.85, 0); coreG.add(ear); }
+    const n = new THREE.Mesh(GEO.nose, MAT.black); n.position.set(0, -RC * 0.1, RC * 1.0); coreG.add(n);
+    for (let k = 0; k < 4; k++) { const tl = new THREE.Mesh(GEO.puff, k % 2 ? MAT.black : coreMat); tl.scale.set(1, 1, 0.7); tl.position.set(0, -RC * 0.2, -RC * (1.0 + k * 0.28)); coreG.add(tl); }
   } else if (shape === 'kingfisher') {
     // 翠鳥：橘色肚子、細長的黑色鳥喙、頭頂一撮羽冠、翠藍色翅膀
     const belly = new THREE.Mesh(GEO.puff, MAT.kfBelly); belly.scale.set(2.0, 2.0, 1); belly.position.set(0, -RC * 0.3, RC * 0.6); coreG.add(belly);
@@ -2425,7 +2448,7 @@ function hurtPlayer(n, kx, kz) {
 
 /* ---------- 玩家攻擊（自動） ---------- */
 // 可被打到的敵人：已出場、沒鑽進地底
-const targetable = e => !e.dead && e.state === 'live' && !e.under;
+const targetable = e => !e.dead && e.state === 'live' && !e.under && !e.high;
 // 從 a 到 b 的直線是否被平台或牆擋住（每 0.5 單位取樣）
 function blocked(ax, ay, az, bx, by, bz) {
   const L = Math.hypot(bx - ax, by - ay, bz - az), n = Math.ceil(L / 0.5);
@@ -3179,12 +3202,15 @@ function spawnEnemy(kind, x, z, elite, opt = {}) {
     e.maxHp = e.hp = Math.max(1, Math.ceil((2 + w * 0.6) * (elite ? 3 : 1) * HPM[kind] * (mut ? 1.25 : 1) * D().hp));
   }
   const base = Math.min(4.4, 1.8 + w * 0.12);
-  e.speed = { hedge: 5.5, bee: 3, boss: 1.2, chick: Math.min(5.6, 3 + w * 0.12), sheep: base * 0.9, turtle: 1.4, mole: base * 0.7, penguin: base * 0.8, seal: base * 0.85, mouse: 11, crab: base * 0.75, puffer: 1.6 }[kind] ?? base;
+  e.speed = { hedge: 5.5, bee: 3, boss: 1.2, chick: Math.min(5.6, 3 + w * 0.12), sheep: base * 0.9, turtle: 1.4, mole: base * 0.7, penguin: base * 0.8, seal: base * 0.85, mouse: 11, crab: base * 0.75, puffer: 1.6, squirrel: base * 0.9, raccoon: base * 0.95, owl: 3 }[kind] ?? base;
   if (kind === 'penguin') { e.cd = 2 + Math.random(); e.ts = 'walk'; }
   if (kind === 'seal') e.cd = 2 + Math.random() * 0.6;
   if (kind === 'mouse') { e.ms = 'stop'; e.mt = 0.3 + Math.random() * 0.5; e.mdir = { x: 0, z: 1 }; }
   if (kind === 'crab') { e.cs = 'walk'; e.cd = 2 + Math.random(); e.pinch = 0; }
   if (kind === 'puffer') { e.ps = 'drift'; e.cd = 1; e.puff = 0; }
+  if (kind === 'owl') { e.os = 'hover'; e.ot = 1.5 + Math.random() * 1.5; }
+  if (kind === 'squirrel') { e.ss = 'walk'; e.cd = 1.5 + Math.random(); e.climbCd = 0; }
+  if (kind === 'raccoon') { e.stolen = null; e.smokeT = 0; }
   if (kind === 'hedge' && mut === 'B') e.speed = 7.5;
   e.state = 'emerge'; e.et = 0;
   e.pos.set(x, 0, z);
@@ -3312,6 +3338,7 @@ function hitEnemy(e, dmg, dx = 0, dz = 0, kb = 0, isBullet = false, src = isBull
   burst(e.pos.x, e.pos.y + R * e.size, e.pos.z, 0xffffff, 3);
   SND.sfx('hit');
   if (e.hp <= 0.001) killEnemy(e);
+  else if (e.kind === 'squirrel' && e.ss === 'walk' && e.climbCd <= 0) squirrelClimb(e);
 }
 function killEnemy(e) {
   if (e.dead) return;
@@ -3333,6 +3360,8 @@ function killEnemy(e) {
   if (e.boss) { tt.bosses++; tt.bossKind[e.look] = (tt.bossKind[e.look] || 0) + 1; }
   else tt.kind[e.kind] = (tt.kind[e.kind] || 0) + 1;
   addScore(e);
+  // 浣熊倒下：偷走的道具掉回來，另外多 2 條小魚乾
+  if (e.kind === 'raccoon' && e.stolen) { dropItem(e.pos.x, e.pos.z, e.stolen); S.fish += 2; e.stolen = null; }
   // 機械鼠「自爆」：倒下時爆炸（玩家靠太近會受傷）
   if (e.kind === 'mouse' && e.mut === 'A') {
     effect(e.pos.x, 0.1, e.pos.z, 0xffb74d, 1.8, 0.3);
@@ -3712,6 +3741,141 @@ function updatePuffer(e, dt, ux, uz, d, px, pz, dx, dz) {
   if (glow) { e.coreMat.emissive.setHex(RED); e.coreMat.emissiveIntensity = 0.3 + 0.5 * Math.abs(Math.sin(e.t * 18)); }
   else { e.coreMat.emissive.setScalar(e.flash > 0 ? 0.9 : 0); e.coreMat.emissiveIntensity = 1; }
 }
+// 貓頭鷹：高空盤旋（打不到，只看得到影子）→ 地上亮出俯衝線 → 沿線俯衝 → 落地停 1 秒（最好打的時機）→ 飛回高空
+//  進化「連襲」一次俯衝兩回、「羽箭」落地時射出 3 支羽毛
+function updateOwl(e, dt, ux, uz, d, px, pz, dx, dz) {
+  e.ot -= dt;
+  let tx = e.pos.x, tz = e.pos.z, ty = e.pos.y, k = 3, glow = false;
+  if (e.os === 'hover') {
+    e.ang += dt * 0.9;
+    tx = P.pos.x + Math.cos(e.ang) * 5; tz = P.pos.z + Math.sin(e.ang) * 5; ty = 4.5;
+    if (e.ot <= 0 && e.pos.y > 3.5) { e.os = 'warn'; e.ot = 0.8; e.cdir = { x: ux, z: uz }; e.dives = e.mut === 'A' ? 1 : 0; makePath(e); updatePath(e); }
+  } else if (e.os === 'warn') {
+    glow = true; ty = e.pos.y; k = 0;
+    updatePath(e);
+    if (e.ot <= 0) { removePath(e); e.os = 'dive'; e.ot = 0.75; }
+  } else if (e.os === 'dive') {
+    glow = true; k = 0;
+    e.pos.x = clamp(e.pos.x + e.cdir.x * 16 * dt, -18.5, 18.5);
+    e.pos.z = clamp(e.pos.z + e.cdir.z * 16 * dt, -18.5, 18.5);
+    e.pos.y = Math.max(0.3, e.pos.y - 11 * dt);
+    if (Math.random() < 0.5) burst(e.pos.x, e.pos.y + 0.4, e.pos.z, 0xd9c2a0, 1);
+    if (e.ot <= 0) {
+      if (e.dives > 0) { e.dives--; e.os = 'warn'; e.ot = 0.5; e.cdir = { x: ux, z: uz }; makePath(e); updatePath(e); }
+      else {
+        e.os = 'land'; e.ot = 1;
+        if (e.mut === 'B') { const b0 = Math.atan2(uz, ux); for (let i = -1; i <= 1; i++) fireHostile(e.pos.x, e.pos.y + R, e.pos.z, Math.cos(b0 + i * 0.3) * 9, Math.sin(b0 + i * 0.3) * 9); }
+      }
+    }
+  } else if (e.os === 'land') {
+    ty = 0; k = 8;
+    if (e.ot <= 0) { e.os = 'rise'; e.ot = 0.9; }
+  } else {
+    ty = 4.5; k = 2.5;
+    if (e.ot <= 0) { e.os = 'hover'; e.ot = 2.5 + Math.random(); }
+  }
+  const f = Math.min(1, dt * k);
+  e.pos.x += (tx - e.pos.x) * f + e.kb.x * dt;
+  e.pos.z += (tz - e.pos.z) * f + e.kb.z * dt;
+  if (k > 0) e.pos.y += (ty - e.pos.y) * f;
+  e.vel.set(0, 0, 0);
+  e.high = e.pos.y > 2.6;
+  sync(e, dt, px, pz, e.os === 'dive' ? e.cdir.x : dx, e.os === 'dive' ? e.cdir.z : dz);
+  if (e.shadow) { e.shadow.position.set(e.pos.x, 0.05, e.pos.z); e.shadow.scale.setScalar(clamp(1.5 - e.pos.y * 0.2, 0.5, 1.5) * (e.elite ? 1.4 : 1)); }
+  for (const w of e.wings) w.scale.y = RC * 0.08 * (0.5 + Math.abs(Math.sin(e.t * (e.os === 'land' ? 4 : 14))) * 1.5);
+  if (glow) { e.coreMat.emissive.setHex(RED); e.coreMat.emissiveIntensity = 0.35 + 0.45 * Math.abs(Math.sin(e.t * 16)); }
+  else { e.coreMat.emissive.setScalar(e.flash > 0 ? 0.9 : 0); e.coreMat.emissiveIntensity = 1; }
+}
+// 松鼠：保持距離丟橡實（落點先出現預警圈）；被打到就爬上最近的樹幹躲 1.5 秒（這時打不到）
+//  進化「連投」一次丟 3 顆、「炸果」橡實落地炸出一小圈子彈
+function updateSquirrel(e, dt, ux, uz, d, px, pz, dx, dz) {
+  e.climbCd = Math.max(0, e.climbCd - dt);
+  if (e.ss === 'climb') {
+    e.t2 -= dt;
+    e.vel.set(0, 0, 0);
+    e.pos.y = Math.min(2.8, e.pos.y + dt * 10);
+    e.group.position.set(e.pos.x, e.pos.y + R * e.size, e.pos.z);
+    e.coreG.rotation.x = -0.9;
+    if (e.t2 <= 0) { e.ss = 'walk'; e.under = false; e.climbCd = 4; e.grounded = false; e.coreG.rotation.x = 0; }
+    return;
+  }
+  e.cd -= dt;
+  let mx = 0, mz = 0;
+  const wind = e.cd < 0.4;
+  if (!wind && d < 7) { mx = -ux; mz = -uz; } else if (!wind && d > 11) { mx = ux; mz = uz; }
+  else if (!wind) { mx = -uz * e.side; mz = ux * e.side; }
+  const ms = e.speed * sandMul(e.pos.x, e.pos.z, e.pos.y);
+  e.vel.x = mx * ms + e.kb.x; e.vel.z = mz * ms + e.kb.z;
+  if (e.cd <= 0) {
+    e.cd = 2.4;
+    const n = e.mut === 'A' ? 3 : 1;
+    for (let i = 0; i < n; i++) {
+      const ox = i ? (Math.random() - 0.5) * 4 : 0, oz = i ? (Math.random() - 0.5) * 4 : 0;
+      addHazard(clamp(P.pos.x + P.vel.x * 0.35 + ox, -18.5, 18.5), clamp(P.pos.z + P.vel.z * 0.35 + oz, -18.5, 18.5), 1.0, 1.0, 1, 'lob', { from: e.pos.clone(), ring: e.mut === 'B' });
+    }
+  }
+  physics(e, dt);
+  sync(e, dt, px, pz, dx / d, dz / d);
+  if (wind) { e.coreMat.emissive.setHex(RED); e.coreMat.emissiveIntensity = 0.4 + 0.5 * Math.abs(Math.sin(e.t * 20)); }
+  else { e.coreMat.emissive.setScalar(e.flash > 0 ? 0.9 : 0); e.coreMat.emissiveIntensity = 1; }
+}
+function squirrelClimb(e) {
+  let best = null, bd = 8;
+  for (const p of plats) {
+    if (!p.trunk || !p.solid) continue;
+    const nx = clamp(e.pos.x, p.box.min.x, p.box.max.x), nz = clamp(e.pos.z, p.box.min.z, p.box.max.z), dd = Math.hypot(e.pos.x - nx, e.pos.z - nz);
+    if (dd < bd) { bd = dd; best = { p, nx, nz }; }
+  }
+  if (!best) { e.kb.x += -Math.sign(P.pos.z - e.pos.z || 1) * 6; e.kb.z += Math.sign(P.pos.x - e.pos.x || 1) * 6; e.climbCd = 2; return; }
+  const ox = e.pos.x - best.nx, oz = e.pos.z - best.nz, ol = Math.hypot(ox, oz) || 1;
+  e.pos.x = best.nx + ox / ol * R * e.size; e.pos.z = best.nz + oz / ol * R * e.size;
+  e.ss = 'climb'; e.t2 = 1.5; e.under = true;
+  burst(e.pos.x, 0.5, e.pos.z, 0xc77a3a, 6);
+}
+// 浣熊：先去撿地上的道具，撿到就逃跑（打倒會掉回來，另外多 2 條小魚乾）；地上沒道具才近身攻擊
+//  進化「快手」跑得更快、「煙霧」逃跑時留下一團減速煙霧
+function updateRaccoon(e, dt, ux, uz, d, px, pz, dx, dz) {
+  let sp = e.speed * (e.mut === 'A' ? 1.4 : 1) * sandMul(e.pos.x, e.pos.z, e.pos.y), mx = ux, mz = uz;
+  if (e.stolen) {
+    mx = -ux; mz = -uz; sp *= 1.2;
+    if (e.mut === 'B') { e.smokeT -= dt; if (e.smokeT <= 0) { e.smokeT = 1.5; addSmoke(e.pos.x, e.pos.z); } }
+  } else {
+    let bi = -1, bd = 14;
+    for (let i = 0; i < items.length; i++) { const g = items[i].g.position; if (items[i].pulled) continue; const dd = Math.hypot(g.x - e.pos.x, g.z - e.pos.z); if (dd < bd) { bd = dd; bi = i; } }
+    if (bi >= 0) {
+      const g = items[bi].g.position, ix = g.x - e.pos.x, iz = g.z - e.pos.z, il = Math.hypot(ix, iz) || 1;
+      mx = ix / il; mz = iz / il; sp *= 1.15;
+      if (bd < 0.9) {
+        e.stolen = items[bi].kind; removeItem(bi);
+        burst(e.pos.x, e.pos.y + 1, e.pos.z, 0xffe14d, 8);
+        damageText(e.pos.x, e.pos.y + R * e.size * 2.6, e.pos.z, '偷走了！', '#ffe14d');
+      }
+    }
+  }
+  e.vel.x = mx * sp + e.kb.x; e.vel.z = mz * sp + e.kb.z;
+  physics(e, dt);
+  sync(e, dt, px, pz, mx, mz);
+  e.coreMat.emissive.setScalar(e.flash > 0 ? 0.9 : 0); e.coreMat.emissiveIntensity = 1;
+}
+// 浣熊的煙霧：站在裡面會變慢
+const smokes = [];
+function addSmoke(x, z) {
+  const m = new THREE.Mesh(GEO.zoneC, matBasic(0x9a9a9a, { transparent: true, opacity: 0.45, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, 0.07, z); m.scale.setScalar(1.6);
+  scene.add(m);
+  smokes.push({ x, z, r: 1.6, life: 3, m });
+}
+function updateSmokes(dt) {
+  for (let i = smokes.length - 1; i >= 0; i--) {
+    const sm = smokes[i];
+    sm.life -= dt;
+    sm.m.material.opacity = 0.45 * Math.min(1, sm.life);
+    if (Math.random() < 0.3) burst(sm.x + rnd(-1, 1), 0.3 + Math.random(), sm.z + rnd(-1, 1), 0xbbbbbb, 1);
+    if (Math.hypot(P.pos.x - sm.x, P.pos.z - sm.z) < sm.r && P.pos.y < 1.5) P.slowT = Math.max(P.slowT || 0, 0.15);
+    if (sm.life <= 0) { scene.remove(sm.m); sm.m.material.dispose(); smokes.splice(i, 1); }
+  }
+}
+function clearSmokes() { for (const sm of smokes) { scene.remove(sm.m); sm.m.material.dispose(); } smokes.length = 0; }
 function pufferRing(e, off) {
   for (let i = 0; i < 10; i++) { const a = off + i / 10 * Math.PI * 2; fireHostile(e.pos.x, e.pos.y + R * e.size, e.pos.z, Math.cos(a) * 7, Math.sin(a) * 7); }
   burst(e.pos.x, e.pos.y + R, e.pos.z, 0xffd36b, 8);
@@ -3914,6 +4078,9 @@ function updateEnemy(e, dt) {
   if (e.kind === 'mouse') { updateMouse(e, dt, ux, uz, d, px, pz, dx, dz); return; }
   if (e.kind === 'crab') { updateCrab(e, dt, ux, uz, d, px, pz, dx, dz); return; }
   if (e.kind === 'puffer') { updatePuffer(e, dt, ux, uz, d, px, pz, dx, dz); return; }
+  if (e.kind === 'owl') { updateOwl(e, dt, ux, uz, d, px, pz, dx, dz); return; }
+  if (e.kind === 'squirrel') { updateSquirrel(e, dt, ux, uz, d, px, pz, dx, dz); return; }
+  if (e.kind === 'raccoon') { updateRaccoon(e, dt, ux, uz, d, px, pz, dx, dz); return; }
   if (e.kind === 'boss') { updateBoss(e, dt, ux, uz, d); physics(e, dt); sync(e, dt, px, pz, dx, dz); return; }
 
   let spd = e.speed * sandMul(e.pos.x, e.pos.z, e.pos.y, e.elite && S.region === 'desert'), mv = true, hop = false, emR = false, emC = RED;
@@ -4320,7 +4487,7 @@ function clearCombat() {
   for (const f of fishes) scene.remove(f.g);
   fishes.length = 0;
   clearHazards();
-  clearDams(); clearRolls();
+  clearDams(); clearRolls(); clearSmokes();
   P.yarnR = 0;
   S.ult = null;
 }
@@ -5765,7 +5932,7 @@ function update(rdt) {
     updateBurns(dt);
     updateZones(dt);
     updateHazards(dt);
-    updateDams(dt); updateRolls(dt);
+    updateDams(dt); updateRolls(dt); updateSmokes(dt);
     updateGlitch(rdt);
     updateHostiles(dt);
     playerContacts();
