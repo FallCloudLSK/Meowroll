@@ -387,7 +387,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.19.0', RELEASE = '2026-12-19';
+const VERSION = 'v0.19.1', RELEASE = '2026-12-19';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B
 const ENEMY_DATA = {
   pig:    { name: '豬',   pal: [0xffb3d6, 0xff4f6d], hp: 1,   pts: 10, muts: [['狂衝', '定期加速衝撞'], ['分裂', '倒下時分裂成兩隻小雞']] },
@@ -4621,7 +4621,7 @@ function closeSettings() {
 
 /* ---------- 新手教學：一小關，用圖示和發光按鈕引導 ---------- */
 const TUT = { step: '', t: 0, ring: null, ringN: 0, spawned: 0, need: 0, ultUsed: false, hand: null, shopTip: false, lastHint: '' };
-const TUT_REWARD = 100;
+const TUT_REWARD = 200;   // 夠買商店裡任何一項能力、晶片或外觀
 // 進主選單時依序跳出：沒有暱稱先取暱稱，再問要不要新手教學
 function menuPrompts() {
   if (S.mode !== 'menu') return;
@@ -4727,7 +4727,7 @@ function updateTut(dt) {
       break;
     }
     case 'jump':
-      tutHint(isTouch ? '<span>👉</span><div class="tb">跳躍</div><span>⤴️</span>' : `${kc('J')}<small>或</small>${kc('空白')}<span>⤴️</span>`, '跳起來！在空中再按一次可以二段跳');
+      tutHint(isTouch ? '<span>👉</span><div class="tb">跳躍</div><span>⤴️</span>' : `${kc('J')}<small>或</small>${kc('空白')}<span>⤴️</span>`, '跳起來！可以跳上平台、躲開攻擊');
       TUT.t += dt;
       if (P.pos.y > 0.9 && TUT.t > 0.2) tutStep('dash');
       break;
@@ -4800,7 +4800,7 @@ function tutExit(dest) {
   if (!S.tutRun) return;
   goMenu(true);
   if (dest !== 'shop') return;
-  shopTab = SHOP_TABS.map(t => t[0]).find(k => { shopTab = k; return shopRows().some(r => r.act && !r.dis && r.cls !== 'own'); }) || 'stat';
+  shopTab = ['stat', ...SHOP_TABS.map(t => t[0])].find(k => { shopTab = k; return shopRows().some(r => r.act && !r.dis && r.cls !== 'own'); }) || 'stat';
   TUT.shopTip = true;
   openShop();
 }
