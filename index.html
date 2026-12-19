@@ -101,6 +101,9 @@ body:not(.touch) .touchHint{display:none}
 #doors .panel{max-width:min(96vw,640px)}
 #doorCards .card{width:250px;text-align:left}
 #doorCards .card .ico,#doorCards .card b{text-align:center}
+.aset{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;align-items:center;margin:8px 0 0;font-size:14px}
+.aset label{display:flex;align-items:center;gap:6px;pointer-events:auto}
+.aset input[type=range]{width:110px;accent-color:var(--acc)}
 .coreLine{color:#9bff6e!important;text-shadow:0 0 8px #3fbf4f;font-weight:bold}
 #shop .panel{width:min(96vw,620px)}
 .tabs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0 10px}
@@ -195,10 +198,11 @@ body:not(.touch) .touchHint{display:none}
   <p class="enName">Meowroll</p>
   <p>貓咪守護者 vs 無人機軍團</p>
   <p>自動攻擊・穿越四個區域與混沌地帶，擊敗最終魔王即通關</p>
-  <p class="pcHint">電腦：WASD 移動　J / 空白鍵 跳躍　K 衝刺　L 大招　Esc / P 暫停</p>
+  <p class="pcHint">電腦：WASD 移動　J / 空白鍵 跳躍　K 衝刺　L 大招　Esc / P 暫停　M 靜音</p>
   <p class="touchHint">手機：左半邊拖曳搖桿移動；右下按鈕跳躍、衝刺、大招</p>
   <div><b id="topMenuT">最高分</b><br><div id="topMenu" class="topList"></div></div>
   <p id="coreMenu" class="coreLine"></p>
+  <div class="aset"><label>🎵 音樂 <input type="range" min="0" max="100" data-aud="music"></label><label>🔊 音效 <input type="range" min="0" max="100" data-aud="sfx"></label><button class="sbtn" data-mute>靜音：關</button></div>
   <div><button class="btn-main" id="startBtn">開始遊戲</button><button class="btn-main" id="shopBtn">成長商店</button><button class="btn-main fsBtn" data-fs>全螢幕</button></div>
   <div class="gameInfo" id="gameInfo"></div>
 </div></div>
@@ -220,6 +224,7 @@ body:not(.touch) .touchHint{display:none}
   <h1>暫停</h1>
   <div id="pauseTalents" class="row"></div>
   <p id="pauseMut" style="font-size:14px"></p>
+  <div class="aset"><label>🎵 音樂 <input type="range" min="0" max="100" data-aud="music"></label><label>🔊 音效 <input type="range" min="0" max="100" data-aud="sfx"></label><button class="sbtn" data-mute>靜音：關</button></div>
   <button class="btn-main" id="resumeBtn">繼續</button>
   <button class="btn-main" id="restartBtn2">重新開始</button>
   <button class="btn-main" id="menuBtn2">回主選單</button>
@@ -271,7 +276,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.11.0', RELEASE = '2026-12-19';
+const VERSION = 'v0.12.0', RELEASE = '2026-12-19';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B
 const ENEMY_DATA = {
   pig:    { name: '豬',   pal: [0xffb3d6, 0xff4f6d], hp: 1,   pts: 10, muts: [['狂衝', '定期加速衝撞'], ['分裂', '倒下時分裂成兩隻小雞']] },
@@ -406,8 +411,8 @@ const BOSS_NAME = {}, BOSS_PATS = {};
 for (const [k, d] of Object.entries(BOSS_DATA)) { BOSS_NAME[k] = d.name; BOSS_PATS[k] = d.pats; }
 
 /* ---------- 存檔（localStorage，帶版本號，之後接 Firebase 可直接搬） ---------- */
-// v1：紀錄、上次配裝　v2：加上晶核、解鎖、能力樹、外觀、累計數據、成就　v3：紀錄分難度、各難度通關次數
-const SAVE_KEY = 'meowroll.save', SAVE_VER = 3;
+// v1：紀錄、上次配裝　v2：加上晶核、解鎖、能力樹、外觀、累計數據、成就　v3：紀錄分難度、各難度通關次數　v4：音量設定
+const SAVE_KEY = 'meowroll.save', SAVE_VER = 4;
 function defaultSave() {
   return {
     v: SAVE_VER, tops: { easy: [], normal: [], hard: [], nightmare: [] }, last: { weapon: 'claw', chips: [], diff: 'normal' }, chipLv: {},
@@ -416,7 +421,8 @@ function defaultSave() {
     stats: { hp: 0, move: 0, dashcd: 0, start: 0, dmg: 0 },
     look: { shell: 'cyan', trail: 'white', owned: ['cyan', 'white'] },
     totals: { runs: 0, wins: 0, kills: 0, bosses: 0, best: 0, maxStage: 0, kind: {} },
-    ach: {}
+    ach: {},
+    audio: { music: 0.6, sfx: 0.8, mute: false }
   };
 }
 // 缺的欄位補上預設值（只補物件，不覆蓋已有的值）
@@ -499,6 +505,145 @@ function checkAch() {
   }
   return got;
 }
+
+
+/* ================================================================
+   音樂與音效（Web Audio 即時合成，不用外部音檔）
+   ================================================================ */
+// 曲子：bpm、root（MIDI 音高）、scale 音階、mel 旋律（音階第幾音，-1 休止）、bass 每 4 步一個根音、
+// lead/bassW 波形、k/sn/h 鼓（16 步重複，x 打）、cut 主旋律低通、drive 低音每兩步打一次
+const TRACKS = {
+  menu:   { bpm: 92,  root: 67, scale: [0, 2, 4, 5, 7, 9, 11], lead: 'sine', bassW: 'triangle', cut: 3000,
+            mel: [4,-1,2,-1, 0,-1,2,4, 5,-1,4,-1, 2,-1,-1,-1, 4,-1,5,-1, 7,-1,5,4, 2,-1,1,-1, 0,-1,-1,-1], bass: [0,0,3,3,4,4,0,0],
+            k: 'x.......x.......', sn: '................', h: '....x.......x...' },
+  meadow: { bpm: 112, root: 60, scale: [0, 2, 4, 5, 7, 9, 11], lead: 'square', bassW: 'triangle', cut: 2600,
+            mel: [0,2,4,2, 4,-1,7,-1, 5,4,2,0, 2,-1,-1,-1, 0,2,4,5, 7,-1,9,7, 5,4,2,4, 0,-1,-1,-1], bass: [0,0,3,3,4,4,0,0],
+            k: 'x...x...x...x...', sn: '....x.......x...', h: '..x...x...x...x.' },
+  desert: { bpm: 100, root: 62, scale: [0, 1, 3, 5, 7, 8, 10], lead: 'triangle', bassW: 'sawtooth', cut: 2200,
+            mel: [0,-1,1,0, 3,-1,1,0, 4,3,1,0, -1,-1,1,-1, 0,-1,1,3, 4,-1,5,4, 3,1,0,1, 0,-1,-1,-1], bass: [0,0,1,1,0,0,6,6],
+            k: 'x.....x...x.....', sn: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+  garden: { bpm: 96,  root: 65, scale: [0, 2, 4, 6, 7, 9, 11], lead: 'sine', bassW: 'triangle', cut: 4000,
+            mel: [7,-1,4,-1, 2,-1,4,6, 7,-1,9,-1, 7,-1,-1,-1, 4,-1,2,-1, 0,-1,2,4, 6,-1,4,-1, 2,-1,-1,-1], bass: [0,0,1,1,4,4,1,1],
+            k: 'x.......x.......', sn: '....x.......x...', h: '..x...x...x...x.' },
+  swamp:  { bpm: 88,  root: 57, scale: [0, 2, 3, 5, 7, 8, 10], lead: 'sawtooth', bassW: 'triangle', cut: 1200,
+            mel: [0,-1,-1,2, 3,-1,2,0, -1,-1,4,-1, 3,2,0,-1, 0,-1,-1,2, 3,-1,5,4, 3,-1,2,-1, 0,-1,-1,-1], bass: [0,0,5,5,3,3,4,4],
+            k: 'x.......x..x....', sn: '....x.......x...', h: '....x.......x..x' },
+  chaos:  { bpm: 132, root: 64, scale: [0, 1, 4, 5, 7, 8, 11], lead: 'square', bassW: 'sawtooth', cut: 2400, drive: true,
+            mel: [0,1,0,4, 0,5,4,1, 0,1,0,4, 7,5,4,1, 0,1,0,4, 0,5,4,1, 7,8,7,5, 4,1,0,-1], bass: [0,0,0,0,5,5,1,1],
+            k: 'x...x...x...x...', sn: '....x.......x.x.', h: 'xxxxxxxxxxxxxxxx' },
+  boss:   { bpm: 144, root: 60, scale: [0, 2, 3, 5, 7, 8, 10], lead: 'sawtooth', bassW: 'sawtooth', cut: 2000, drive: true,
+            mel: [0,-1,0,3, -1,0,5,-1, 4,-1,3,-1, 1,-1,0,-1, 0,-1,0,3, -1,0,7,-1, 8,-1,7,5, 4,3,1,-1], bass: [0,0,5,5,6,6,4,4],
+            k: 'x.x.x.x.x.x.x.x.', sn: '....x.......x...', h: '.x.x.x.x.x.x.x.x' }
+};
+const SND = (() => {
+  const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+  let ctx = null, master = null, musicG = null, sfxG = null, noiseBuf = null;
+  let cur = null, curName = '', nextT = 0, stepI = 0, duck = 1;
+  const last = {};
+  const mf = m => 440 * Math.pow(2, (m - 69) / 12);
+  function init() {
+    if (!AC) return;
+    if (!ctx) {
+      try { ctx = new AC(); } catch (e) { ctx = null; return; }
+      master = ctx.createGain(); musicG = ctx.createGain(); sfxG = ctx.createGain();
+      musicG.connect(master); sfxG.connect(master); master.connect(ctx.destination);
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      apply();
+    }
+    if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
+  }
+  function apply() {
+    if (!ctx) return;
+    const a = SAVE.audio;
+    master.gain.value = a.mute ? 0 : 1;
+    musicG.gain.value = a.music * 0.35 * duck;
+    sfxG.gain.value = a.sfx * 0.5;
+  }
+  function tone(f, t, dur, type, vol, dest, f2, cut) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    let node = o;
+    if (cut) { const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = cut; o.connect(fl); node = fl; }
+    node.connect(g); g.connect(dest);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(t, dur, vol, dest, type = 'highpass', freq = 3000, f2) {
+    const src = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = noiseBuf;
+    fl.type = type; fl.frequency.setValueAtTime(freq, t);
+    if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(fl); fl.connect(g); g.connect(dest);
+    src.start(t); src.stop(t + dur + 0.02);
+  }
+  // 音效：limit 秒內同一種只播一次，避免連射時太吵
+  const SFX = {
+    shoot:   [0.06, t => tone(900, t, 0.05, 'square', 0.12, sfxG, 600, 3000)],
+    shotgun: [0.12, t => { noise(t, 0.08, 0.3, sfxG, 'lowpass', 1800); tone(220, t, 0.08, 'square', 0.12, sfxG, 110, 1200); }],
+    beam:    [0.1,  t => { tone(1400, t, 0.22, 'sawtooth', 0.12, sfxG, 300, 4000); noise(t, 0.12, 0.12, sfxG, 'highpass', 4000); }],
+    charge:  [0.5,  t => tone(300, t, 0.3, 'sine', 0.05, sfxG, 900)],
+    hit:     [0.04, t => noise(t, 0.035, 0.18, sfxG, 'highpass', 2500)],
+    dash:    [0.1,  t => noise(t, 0.2, 0.25, sfxG, 'bandpass', 400, 2400)],
+    jump:    [0.08, t => tone(330, t, 0.1, 'triangle', 0.1, sfxG, 660)],
+    hurt:    [0.15, t => { tone(240, t, 0.2, 'square', 0.18, sfxG, 90, 1500); noise(t, 0.1, 0.2, sfxG, 'lowpass', 900); }],
+    level:   [0.2,  t => [0, 4, 7, 12].forEach((n, i) => tone(mf(72 + n), t + i * 0.06, 0.14, 'triangle', 0.14, sfxG))],
+    ult:     [0.3,  t => { tone(180, t, 0.6, 'sawtooth', 0.2, sfxG, 50, 900); noise(t, 0.5, 0.35, sfxG, 'lowpass', 1500, 200); }],
+    boom:    [0.1,  t => { tone(140, t, 0.3, 'sine', 0.35, sfxG, 40); noise(t, 0.25, 0.25, sfxG, 'lowpass', 1200, 150); }],
+    item:    [0.08, t => { tone(660, t, 0.08, 'sine', 0.15, sfxG); tone(990, t + 0.07, 0.12, 'sine', 0.15, sfxG); }],
+    door:    [0.2,  t => [0, 7, 12].forEach((n, i) => tone(mf(64 + n), t + i * 0.08, 0.2, 'sine', 0.12, sfxG))],
+    win:     [1,    t => [0, 4, 7, 12, 16].forEach((n, i) => tone(mf(67 + n), t + i * 0.1, 0.3, 'square', 0.12, sfxG, 0, 3000))],
+    lose:    [1,    t => [7, 3, 0, -5].forEach((n, i) => tone(mf(60 + n), t + i * 0.16, 0.3, 'triangle', 0.14, sfxG))]
+  };
+  function sfx(name) {
+    if (!ctx || SAVE.audio.mute || !SFX[name]) return;
+    const now = ctx.currentTime, [lim, fn] = SFX[name];
+    if (last[name] && now - last[name] < lim) return;
+    last[name] = now;
+    try { fn(now + 0.005); } catch (e) { /* 播放失敗就略過 */ }
+  }
+  // 換曲：直接從下一拍開始新曲
+  function music(name) {
+    if (curName === name) return;
+    curName = name;
+    cur = TRACKS[name] || null;
+    stepI = 0;
+    if (ctx) nextT = ctx.currentTime + 0.1;
+  }
+  function setDuck(k) { duck = k; apply(); }
+  const deg = (tr, d) => tr.root + tr.scale[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7);
+  // 每幀呼叫：把接下來 0.2 秒內的音符排進去
+  function tick() {
+    if (!ctx || !cur || ctx.state !== 'running') return;
+    const tr = cur, sd = 60 / tr.bpm / 2;
+    if (nextT < ctx.currentTime) nextT = ctx.currentTime + 0.05;
+    while (nextT < ctx.currentTime + 0.2) {
+      const i = stepI % 32, cyc = Math.floor(stepI / 32) % 2, d16 = stepI % 16, t = nextT;
+      let m = tr.mel[i];
+      if (m >= 0) {
+        if (cyc === 1 && i % 8 === 6) m += 2; // 第二輪稍微變奏
+        tone(mf(deg(tr, m) + 12 * (tr.lead === 'sine' ? 1 : 0)), t, sd * 1.6, tr.lead, 0.16, musicG, 0, tr.cut);
+      }
+      const b = tr.bass[Math.floor(i / 4)];
+      if (i % 4 === 0 || (tr.drive && i % 2 === 0)) tone(mf(deg(tr, b) - 24), t, sd * (tr.drive ? 0.9 : 1.8), tr.bassW, 0.22, musicG, 0, 700);
+      if (tr.k[d16] === 'x') tone(150, t, 0.18, 'sine', 0.5, musicG, 45);
+      if (tr.sn[d16] === 'x') noise(t, 0.12, 0.22, musicG, 'bandpass', 1800);
+      if (tr.h[d16] === 'x') noise(t, 0.03, 0.08, musicG, 'highpass', 7000);
+      nextT += sd;
+      stepI++;
+    }
+  }
+  return { init, apply, sfx, music, tick, setDuck, get ready() { return !!ctx; } };
+})();
+// 瀏覽器要求使用者先互動才能出聲：第一次點擊、觸控或按鍵時啟動
+for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, () => SND.init(), { passive: true });
 
 /* ---------- 渲染器 / 場景 / 鏡頭 ---------- */
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -847,6 +992,7 @@ function startTransition() {
   S.phase = 'trans'; S.tt = 0; S.solid = false;
   // 本區的特色敵人加入名單（混沌地帶用全部見過的）
   if (REGIONS[info.key]) for (const k of REGIONS[info.key].enemies) RUN.seen.add(k);
+  SND.music(S.boss ? 'boss' : info.key === 'chaos' ? 'chaos' : info.key);
   const evolve = S.wave === D().mut && S.wave > 1 && !S.boss;
   const head = `第 ${S.wave} 關`;
   showBanner(S.final ? `${head}　最終魔王` : S.boss ? `${head}　頭目來襲` : evolve ? `${head}　敵人進化！` :
@@ -1273,6 +1419,7 @@ function rollDrop(e) {
   if (e.elite || Math.random() < 0.08) dropItem(e.pos.x, e.pos.z, randItemKind());
 }
 function applyItem(kind) {
+  SND.sfx('item');
   const def = ITEM[kind];
   const px = P.pos.x, py = P.pos.y + 2.2, pz = P.pos.z;
   if (kind === 'heal') P.hp = Math.min(A.maxHp, P.hp + 3);
@@ -1416,6 +1563,7 @@ function takePress(name) {
 window.addEventListener('keydown', e => {
   const c = e.code;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(c)) e.preventDefault();
+  if (c === 'KeyM') { toggleMute(); return; }
   if (c === 'Enter') {
     if (S.mode === 'menu') openLoadout();
     else if (S.mode === 'loadout') startGame();
@@ -1560,6 +1708,7 @@ function hurtPlayer(n, kx, kz) {
     return;
   }
   P.hp = Math.max(0, P.hp - n);
+  SND.sfx('hurt');
   P.inv = D().inv;
   P.hurtT = 0.15;
   const L = Math.hypot(kx, kz) || 1;
@@ -1619,6 +1768,7 @@ function shoot(dx, dy, dz, a, o) {
 function fireClaw() {
   const t = findTarget(28);
   if (!t) return false;
+  SND.sfx('shoot');
   const n = A.bullets;
   for (let i = 0; i < n; i++) shoot(t.dx, t.dy, t.dz, (i - (n - 1) / 2) * 0.18, { sp: 22, life: 1.5, dmg: A.bulletDmg, pierce: A.pierce });
   return true;
@@ -1627,6 +1777,7 @@ function fireClaw() {
 function fireShotgun() {
   const t = findTarget(A.sgRange + 1.5);
   if (!t) return false;
+  SND.sfx('shotgun');
   const n = A.pellets, spread = 0.75 + 0.04 * (n - 5);
   for (let i = 0; i < n; i++) {
     const a = (i / (n - 1) - 0.5) * spread + (Math.random() - 0.5) * 0.06;
@@ -1684,6 +1835,7 @@ function beamHit(x0, y0, z0, x1, y1, z1, w, dmg, hitMap, gap) {
   }
 }
 function fireBeam(t) {
+  SND.sfx('beam');
   const x0 = P.pos.x, y0 = P.pos.y + R, z0 = P.pos.z;
   const L = rayLen(x0, y0, z0, t.dx, t.dy, t.dz, BASE.beamLen);
   const x1 = x0 + t.dx * L, y1 = y0 + t.dy * L, z1 = z0 + t.dz * L;
@@ -1736,7 +1888,7 @@ function updateLasers(dt) {
 function updateBeamWeapon(dt) {
   const t = findTarget(BASE.beamLen);
   if (!t) { P.beamT = 0; aimMesh.visible = false; return; }
-  if (P.beamT <= 0) P.beamT = A.beamCharge;
+  if (P.beamT <= 0) { P.beamT = A.beamCharge; SND.sfx('charge'); }
   P.beamT -= dt * (S.buff.frenzy > 0 ? 2 : 1);
   const k = 1 - Math.max(0, P.beamT) / A.beamCharge;
   const x0 = P.pos.x, y0 = P.pos.y + R, z0 = P.pos.z;
@@ -1761,6 +1913,7 @@ function clearHostilesNear(x, z, r) {
 }
 function fireUlt() {
   S.charge = 0;
+  SND.sfx('ult');
   if (S.weapon === 'shotgun') { S.ult = { kind: 'shotgun', n: 3, t: 0 }; clearHostilesNear(P.pos.x, P.pos.z, A.ultRange); }
   else if (S.weapon === 'beam') { S.ult = { kind: 'beam', t: 3, ang: Math.atan2(P.face.x, P.face.z), hit: new Map() }; }
   else ultClaw();
@@ -1821,6 +1974,7 @@ function trailColor() {
 /* ---------- 跳躍類晶片 ---------- */
 // 彈跳迴避：第二跳 0.5 秒無敵，並把周圍敵人推開
 function bounceJump() {
+  SND.sfx('jump');
   P.airJumped = true;
   P.bounceCd = A.bounceCd;
   P.vel.y = JUMP_V * 0.9;
@@ -1834,6 +1988,7 @@ function startSlam() {
   P.vel.set(0, -26, 0);
 }
 function slamLand() {
+  SND.sfx('boom');
   P.slamming = false;
   const h = Math.max(0, P.slamY);
   const r = (2.2 + 0.75 * h) * A.slamMul, dmg = (2 + 0.7 * h) * A.slamMul;
@@ -1876,6 +2031,7 @@ function updatePlayer(dt) {
     if (P.dashCd <= 0) P.dashCd = A.dashCd;
     P.dashId++;
     effect(P.pos.x, 0.1, P.pos.z, theme.holo, 1.4, 0.3);
+    SND.sfx('dash');
   }
   if (P.dashT > 0) {
     P.dashT -= dt;
@@ -1895,6 +2051,7 @@ function updatePlayer(dt) {
     if (P.grounded) {
       P.vel.y = JUMP_V; P.grounded = false;
       burst(P.pos.x, P.pos.y + 0.1, P.pos.z, PAL.cat[1], 6);
+      SND.sfx('jump');
     } else if (chipOn('bounce') && !P.airJumped && P.bounceCd <= 0) bounceJump();
     else if (chipOn('slam')) startSlam();
   }
@@ -2188,6 +2345,7 @@ function hitEnemy(e, dmg, dx = 0, dz = 0, kb = 0, isBullet = false) {
     damageText(e.pos.x + (Math.random() - 0.5) * 0.4 * e.size, e.pos.y + R * e.size * 2.4, e.pos.z, '-' + n, '#ffffff');
   }
   burst(e.pos.x, e.pos.y + R * e.size, e.pos.z, 0xffffff, 3);
+  SND.sfx('hit');
   if (e.hp <= 0.001) killEnemy(e);
 }
 function killEnemy(e) {
@@ -2204,7 +2362,7 @@ function killEnemy(e) {
   dying.push({ g: e.group, mats: e.mats, t: 0, dur: e.boss ? 0.7 : 0.3 });
   S.killedW++;
   S.kills++;
-  if (e.boss) { S.bossKills++; S.shake = 0.6; }
+  if (e.boss) { S.bossKills++; S.shake = 0.6; SND.sfx('boom'); }
   const tt = SAVE.totals;
   tt.kills++;
   if (e.boss) tt.bosses++;
@@ -2261,6 +2419,7 @@ function ringShot(e, n, sp, off = 0) {
   }
 }
 function explode(e) {
+  SND.sfx('boom');
   const r = e.elite ? 3.2 : 2.5;
   shockwave(e.pos.x, e.pos.z, r, 2);
   burst(e.pos.x, 0.4, e.pos.z, 0xffaa33, 16, true);
@@ -2882,6 +3041,7 @@ function choosePick(i) {
   if (S.mode !== 'pick' || S.pickLock > 0) return;
   const k = S.choices[i];
   if (!k) return;
+  SND.sfx('level');
   const n = S.pickGold ? 2 : 1;
   T[k] = Math.min(MAX_LV, T[k] + n);
   recalcStats();
@@ -2941,6 +3101,7 @@ function chooseDoor(i) {
   const k = S.doorOpts[i];
   if (!k) return;
   S.route.push(k);
+  SND.sfx('door');
   $('doors').classList.add('hide');
   S.mode = 'play';
   startTransition();
@@ -2964,11 +3125,13 @@ function pauseGame() {
   $('pauseMut').innerHTML = (S.route.length ? '路線：' + S.route.map(k => REGIONS[k].name).join(' → ') + '<br>' : '') +
     `難度：${D().name}` + (S.wave >= D().mut ? '<br>本局敵人進化：' + mutText() : '');
   $('pause').classList.remove('hide');
+  SND.setDuck(0.35);
 }
 function resumeGame() {
   if (S.mode !== 'pause') return;
   S.mode = 'play';
   $('pause').classList.add('hide');
+  SND.setDuck(1);
 }
 
 /* ---------- 開始、重新開始、結算 ---------- */
@@ -3008,6 +3171,7 @@ function clearWorld() {
   scanLine.material.opacity = 0;
 }
 function resetGame() {
+  SND.setDuck(1);
   S.weapon = SAVE.last.weapon;
   S.diff = SAVE.last.diff;
   S.chips = SAVE.last.chips.slice(0, chipSlots());
@@ -3229,6 +3393,8 @@ function chooseWeapon(k) {
 function goMenu() {
   if (S.mode !== 'pause' && S.mode !== 'over') return;
   writeSave();
+  SND.music('menu');
+  SND.setDuck(1);
   clearWorld();
   applyTheme(0);
   Object.assign(S, { mode: 'menu', wave: 1, phase: 'trans', boss: false, final: false, total: 0, spawnedW: 0, time: 0, score: 0, hitstop: 0, charge: 0, shake: 0, buff: { frenzy: 0, rush: 0 }, pickLock: 0, route: [], region: '', stage: null, endless: false, doorLock: 0 });
@@ -3272,6 +3438,8 @@ function endRun(win) {
   tt.maxStage = Math.max(tt.maxStage, S.wave);
   const got = checkAch();
   writeSave();
+  SND.sfx(win ? 'win' : 'lose');
+  SND.music('menu');
   $('overTitle').textContent = S.endless ? '無盡混沌結束' : win ? '任務完成！' : '任務失敗';
   $('endlessBtn').style.display = win && !S.endless ? '' : 'none';
   $('overStats').innerHTML =
@@ -3490,6 +3658,7 @@ function update(rdt) {
   updateHud();
   updateSkills();
   updateCamera(rdt);
+  SND.tick();
 }
 
 /* ---------- 啟動 ---------- */
@@ -3498,6 +3667,20 @@ $('startBtn').addEventListener('click', openLoadout);
 $('goBtn').addEventListener('click', startGame);
 $('backBtn').addEventListener('click', closeLoadout);
 $('shopBtn').addEventListener('click', openShop);
+// 音量設定（主選單、暫停選單共用）；M 鍵切換靜音
+function syncAudioUI() {
+  document.querySelectorAll('[data-aud]').forEach(el => { el.value = Math.round(SAVE.audio[el.dataset.aud] * 100); });
+  document.querySelectorAll('[data-mute]').forEach(el => { el.textContent = SAVE.audio.mute ? '靜音：開' : '靜音：關'; });
+}
+document.querySelectorAll('[data-aud]').forEach(el => el.addEventListener('input', () => {
+  SAVE.audio[el.dataset.aud] = clamp(+el.value / 100, 0, 1);
+  SND.init(); SND.apply(); syncAudioUI(); writeSave();
+  if (el.dataset.aud === 'sfx') SND.sfx('item');
+}));
+function toggleMute() { SAVE.audio.mute = !SAVE.audio.mute; SND.init(); SND.apply(); syncAudioUI(); writeSave(); }
+document.querySelectorAll('[data-mute]').forEach(el => el.addEventListener('click', toggleMute));
+syncAudioUI();
+SND.music('menu');
 $('shopBack').addEventListener('click', closeShop);
 $('gameInfo').innerHTML = `喵球滾滾 Meowroll　${VERSION}　發佈日期 ${RELEASE}<br>by FallCloud &amp; Claude`;
 $('resumeBtn').addEventListener('click', resumeGame);
