@@ -387,13 +387,14 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.19.1', RELEASE = '2026-12-19';
-// 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B
+const VERSION = 'v0.19.2', RELEASE = '2026-12-19';
+// 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
+//  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
   pig:    { name: '豬',   pal: [0xffb3d6, 0xff4f6d], hp: 1,   pts: 10, muts: [['狂衝', '定期加速衝撞'], ['分裂', '倒下時分裂成兩隻小雞']] },
   rabbit: { name: '兔子', pal: [0xf4efe6, 0xff6b6b], hp: 1,   pts: 15, muts: [['散射', '一次射出三發'], ['連射', '連續射出三發']] },
   frog:   { name: '青蛙', pal: [0x8fd86b, 0xff4d4d], hp: 1,   pts: 15, muts: [['巨震', '落地震波範圍變大'], ['連跳', '落地後馬上再跳一次']] },
-  bee:    { name: '蜜蜂', pal: [0xffd23f, 0xff5a3c], hp: 1,   pts: 15, muts: [['連刺', '一次俯衝三回'], ['伴飛', '兩隻一起出現']] },
+  bee:    { name: '蜜蜂', pal: [0xffd23f, 0xff5a3c], hp: 1,   pts: 15, muts: [['連刺', '一次俯衝三回'], ['伴飛', '兩隻一起出現']], fly: true },
   hedge:  { name: '刺蝟', pal: [0x9c7a5a, 0xff3b3b], hp: 1,   pts: 20, muts: [['針爆', '爆炸時向四周射出尖刺'], ['急衝', '跑得更快、引信更短']] },
   chick:  { name: '小雞', pal: [0xfff07a, 0xff8a3d], hp: 0.5, pts: 6,  size: 0.75, muts: [['成群', '一次來五隻'], ['啄擊', '靠近時突然猛衝']] },
   sheep:  { name: '綿羊', pal: [0xf7f3ea, 0xff6b8a], hp: 1.3, pts: 25, muts: [['大治療', '治療範圍與回復量增加'], ['反擊', '治療時射出一圈子彈']] },
@@ -567,6 +568,7 @@ for (const [k, d] of Object.entries(BOSS_DATA)) { BOSS_NAME[k] = d.name; BOSS_PA
 
 /* ---------- 存檔（localStorage，帶版本號，之後接 Firebase 可直接搬） ---------- */
 // v1：紀錄、上次配裝　v2：加上晶核、解鎖、能力樹、外觀、累計數據、成就　v3：紀錄分難度、各難度通關次數　v4：音量設定　v5：圖鑑　v6：角色　v7：每日挑戰紀錄　v8：暱稱與雲端備份碼　v9：改用 Google 帳號同步（upd 最後修改時間）
+const uniq = a => [...new Set(a)];
 const SAVE_KEY = 'meowroll.save', SAVE_VER = 10;
 function defaultSave() {
   return {
@@ -600,20 +602,26 @@ function migrateSave(s) {
   // v2 以前只有一份前三名，搬到「普通」
   if (oldTop) { if (!s.tops.normal.length) s.tops.normal = oldTop.slice(0, 3); delete s.top; }
   if (!DIFFS[s.last.diff] || !diffOpen(s.last.diff, s)) s.last.diff = 'normal';
-  s.own.weapons = s.own.weapons.filter(k => WEAPONS[k]);
+  // 不認得的代號（新版才有的角色、武器、晶片、外觀）一律留在存檔裡，只是這一版不顯示、不使用。
+  // 這樣舊版頁面讀到新版的雲端存檔時，不會把朋友買的東西刪掉再傳回雲端。
+  for (const k of ['weapons', 'chips', 'chars']) s.own[k] = uniq(s.own[k].filter(x => typeof x === 'string'));
   if (!s.own.weapons.includes('claw')) s.own.weapons.unshift('claw');
-  s.own.chips = s.own.chips.filter(k => CHIPS[k]);
-  if (!s.own.weapons.includes(s.last.weapon)) s.last.weapon = 'claw';
-  s.own.chars = s.own.chars.filter(k => CHARS[k]);
   if (!s.own.chars.includes('cat')) s.own.chars.unshift('cat');
-  if (!s.own.chars.includes(s.last.char)) s.last.char = 'cat';
-  s.last.chips = s.last.chips.filter(k => s.own.chips.includes(k));
+  if (typeof s.last.weapon !== 'string') s.last.weapon = 'claw';
+  if (typeof s.last.char !== 'string') s.last.char = 'cat';
+  s.last.chips = uniq(s.last.chips.filter(k => typeof k === 'string' && s.own.chips.includes(k)));
   delete s.cloud.code;   // v0.17 的備份碼已停用，改用 Google 帳號同步
-  if (!COSMETICS.shell[s.look.shell]) s.look.shell = 'cyan';
-  if (!COSMETICS.trail[s.look.trail]) s.look.trail = 'white';
+  if (typeof s.look.shell !== 'string') s.look.shell = 'cyan';
+  if (typeof s.look.trail !== 'string') s.look.trail = 'white';
   s.v = SAVE_VER;
   return s;
 }
+// 這一版實際使用的配裝：存檔裡不認得的代號就換成預設值（不改存檔）
+const useChar = () => CHARS[SAVE.last.char] && SAVE.own.chars.includes(SAVE.last.char) ? SAVE.last.char : 'cat';
+const useWeapon = () => WEAPONS[SAVE.last.weapon] && SAVE.own.weapons.includes(SAVE.last.weapon) ? SAVE.last.weapon : 'claw';
+const useChips = () => SAVE.last.chips.filter(k => CHIPS[k] && SAVE.own.chips.includes(k));
+const useShell = () => COSMETICS.shell[SAVE.look.shell] || COSMETICS.shell.cyan;
+const useTrail = () => COSMETICS.trail[SAVE.look.trail] || COSMETICS.trail.white;
 // 難度是否已解鎖：困難要普通通關一次、惡夢要困難通關一次
 function diffOpen(k, sv = SAVE) { const l = DIFFS[k].lock; return !l || (sv.diffWins[l] || 0) > 0; }
 function loadSave() {
@@ -914,7 +922,6 @@ const CLOUD = (() => {
 })();
 
 /* ---------- 雲端存檔合併：解鎖取聯集、等級與累計取最大、紀錄合併前三名；晶核與設定用比較新的那份 ---------- */
-const uniq = a => [...new Set(a)];
 function mergeTops(a = [], b = []) {
   const m = new Map();
   for (const r of [...a, ...b]) if (r && typeof r.score === 'number') m.set(r.ts, r);
@@ -1368,7 +1375,7 @@ function updateZones(dt) {
   // 輸送帶：站在上面的人與敵人被推著走
   if (P.pos.y < 0.3) { const b = zoneAt(P.pos.x, P.pos.z, 'belt'); if (b) { P.pos.x += b.ux * 3.2 * dt; P.pos.z += b.uz * 3.2 * dt; } }
   for (const e of enemies) {
-    if (e.state !== 'live' || e.boss || e.kind === 'bee' || e.under || e.pos.y > 0.3) continue;
+    if (e.state !== 'live' || e.boss || e.fly || e.under || e.pos.y > 0.3) continue;
     const b = zoneAt(e.pos.x, e.pos.z, 'belt'); if (b) { e.pos.x += b.ux * 3.2 * dt; e.pos.z += b.uz * 3.2 * dt; }
   }
   // 冰原：戰鬥中不時在玩家附近落冰柱
@@ -1393,7 +1400,7 @@ function updateZones(dt) {
     if (sp && P.vel.y <= 0.5) springBounce(P, sp, 15);
   } else P.poisonT = Math.max(0, P.poisonT - dt);
   for (const e of enemies) {
-    if (e.state !== 'live' || e.boss || e.kind === 'bee' || e.under || !e.grounded || e.pos.y > 0.3) continue;
+    if (e.state !== 'live' || e.boss || e.fly || e.under || !e.grounded || e.pos.y > 0.3) continue;
     const sp = zoneAt(e.pos.x, e.pos.z, 'spring');
     if (sp && e.vel.y <= 0.5) springBounce(e, sp, 12);
   }
@@ -2023,7 +2030,7 @@ const S = { tutRun: false,
   kills: 0, bossKills: 0, killsSinceHeal: 0,
   buff: { frenzy: 0, rush: 0 },
   pickGold: false, choices: [], pickLock: 0,
-  weapon: SAVE.last.weapon, chips: SAVE.last.chips.slice(), ult: null, diff: SAVE.last.diff, tempChips: [], evolved: false, char: SAVE.last.char,
+  weapon: 'claw', chips: [], ult: null, diff: SAVE.last.diff, tempChips: [], evolved: false, char: 'cat',
   daily: false, dailyCfg: null,
   fish: 0, evDone: [], challenge: null, evLock: 0, evOpts: [], evMode: '', dmgBy: {}, lastBy: '',
   route: [], region: '', stage: null, endless: false, doorOpts: [], doorLock: 0, glitch: 0
@@ -2690,7 +2697,7 @@ function updateUlt(dt) {
 // 衝刺殘影顏色（外觀）；彩虹會隨時間換色
 const _rb = new THREE.Color();
 function trailColor() {
-  const d = COSMETICS.trail[SAVE.look.trail];
+  const d = useTrail();
   if (d.color >= 0) return d.color;
   return _rb.setHSL(Math.floor((S.time * 1.5) % 1 * 12) / 12, 1, 0.6).getHex();
 }
@@ -2819,7 +2826,7 @@ function updatePlayer(dt) {
   }
 
   // 護盾時外罩變金色
-  P.shellMat.color.setHex(P.shield ? 0xffd54a : COSMETICS.shell[SAVE.look.shell].color);
+  P.shellMat.color.setHex(P.shield ? 0xffd54a : useShell().color);
   P.shellMat.opacity = P.shield ? 0.5 : 0.3;
 
   const px = P.pos.x, pz = P.pos.z;
@@ -2971,6 +2978,7 @@ function spawnEnemy(kind, x, z, elite, opt = {}) {
   const w = S.wave;
   const mut = kind === 'boss' || opt.noMut ? '' : mutOf(kind);
   e.mut = mut;
+  e.fly = !!(ENEMY_DATA[kind] && ENEMY_DATA[kind].fly);
   if (kind !== 'boss') { const c = SAVE.codex.e[kind] || (SAVE.codex.e[kind] = { A: 0, B: 0 }); if (mut) c[mut] = 1; }
   if (kind === 'boss') {
     e.final = S.final;
@@ -2992,11 +3000,11 @@ function spawnEnemy(kind, x, z, elite, opt = {}) {
   e.coreMat.wireframe = true; e.coreMat.transparent = true; e.coreMat.opacity = 0.6;
   e.coreMat.emissive.setHex(theme.holo); e.coreMat.emissiveIntensity = 0.5;
   e.fx = makeEmergeFx(x, z, kind === 'boss' ? 2.5 : elite ? 1.4 : 1);
-  if (kind === 'bee' || kind === 'mole') {
+  if (e.fly || kind === 'mole') {
     e.shadow = new THREE.Mesh(GEO.shadowC, kind === 'mole' ? MAT.dirt : MAT.shadow);
     e.shadow.rotation.x = -Math.PI / 2;
     e.shadow.position.set(x, 0.05, z);
-    e.shadow.visible = kind === 'bee';
+    e.shadow.visible = e.fly;
     scene.add(e.shadow);
     e.dcd = 2 + Math.random();
   }
@@ -3475,7 +3483,7 @@ function updateEnemy(e, dt) {
   if (e.state === 'emerge') { updateEmerge(e, dt); return; }
   curBy = e.boss ? BOSS_NAME[e.look] : KIND_NAME[e.kind];
   // 被震波肉球擊暈：原地不動（被擊退照算）
-  if (e.stun > 0 && !e.under && e.kind !== 'bee') {
+  if (e.stun > 0 && !e.under && !e.fly) {
     e.stun -= dt;
     e.flash = Math.max(0, e.flash - dt);
     e.kb.multiplyScalar(Math.exp(-7 * dt));
@@ -3810,7 +3818,7 @@ function updateBoss(e, dt, ux, uz, d) {
 }
 
 function separateEnemies() {
-  const g = enemies.filter(e => e.state === 'live' && e.kind !== 'bee' && !e.under);
+  const g = enemies.filter(e => e.state === 'live' && !e.fly && !e.under);
   for (let i = 0; i < g.length; i++) {
     const a = g[i];
     for (let j = i + 1; j < g.length; j++) {
@@ -4260,11 +4268,15 @@ function prng(seed) {
 }
 function hashStr(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+// 新內容可以在資料表加 since: 'YYYY-MM-DD'，每日挑戰從那天起才會抽到它，
+// 避免上線當天新舊版玩家的每日挑戰配置不一樣、卻在同一個當日排行比分數
+const inDaily = (d, date) => !d.since || d.since <= date;
+const dailyKeys = (tbl, date) => Object.keys(tbl).filter(k => inDaily(tbl[k], date));
 function dailyCfg(date = todayKey()) {
   const seed = hashStr('meowroll-' + date), r = prng(seed);
   const pick = arr => arr[Math.floor(r() * arr.length)];
   const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  return { date, seed, char: pick(CHAR_KEYS), weapon: pick(WEAPON_KEYS), chips: shuffle(CHIP_KEYS).slice(0, 2), route: shuffle(REGION_KEYS).slice(0, REGION_COUNT) };
+  return { date, seed, char: pick(dailyKeys(CHARS, date)), weapon: pick(dailyKeys(WEAPONS, date)), chips: shuffle(dailyKeys(CHIPS, date)).slice(0, 2), route: shuffle(dailyKeys(REGIONS, date)).slice(0, REGION_COUNT) };
 }
 function dailyText(c) {
   return `${CHARS[c.char].icon}${CHARS[c.char].name}・${WEAPONS[c.weapon].icon}${WEAPONS[c.weapon].name}・${c.chips.map(k => CHIPS[k].icon + CHIPS[k].name).join('、')}<br>路線：${c.route.map(k => REGIONS[k].icon + REGIONS[k].name).join(' → ')}`;
@@ -4323,12 +4335,12 @@ function resetGame() {
   SND.setDuck(1);
   Math.random = _rand;
   const dc = S.daily ? S.dailyCfg : null, tu = S.tutRun;
-  S.char = dc ? dc.char : tu ? 'cat' : SAVE.last.char;
+  S.char = dc ? dc.char : tu ? 'cat' : useChar();
   setPlayerLook(S.char);
   S.tempChips = []; S.evolved = false; S.dmgBy = {}; S.lastBy = '';
-  S.weapon = dc ? dc.weapon : tu ? 'claw' : SAVE.last.weapon;
+  S.weapon = dc ? dc.weapon : tu ? 'claw' : useWeapon();
   S.diff = dc ? 'normal' : tu ? 'easy' : SAVE.last.diff;
-  S.chips = dc ? dc.chips.slice() : tu ? [] : SAVE.last.chips.slice(0, chipSlots());
+  S.chips = dc ? dc.chips.slice() : tu ? [] : useChips().slice(0, chipSlots());
   tutReset();
   clearWorld();
   Object.assign(S, {
@@ -4508,7 +4520,7 @@ function endBoot() {
   BOOT.done = true;
   for (const d of BOOT.demo) { scene.remove(d.e.group); d.e.mats.forEach(m => m.dispose()); }
   BOOT.demo.length = 0;
-  setPlayerLook(SAVE.last.char);
+  setPlayerLook(useChar());
   P.pos.set(0, 0, 0); P.vel.set(0, 0, 0);
   P.group.position.set(0, R, 0);
   camTarget.set(0, 0.5, 0);
@@ -4982,7 +4994,7 @@ function renderChars() {
   CHAR_KEYS.forEach(k => {
     const c = CHARS[k], own = SAVE.own.chars.includes(k);
     const card = document.createElement('div');
-    card.className = 'card' + (SAVE.last.char === k ? ' sel' : '') + (own ? '' : ' lock');
+    card.className = 'card' + (useChar() === k ? ' sel' : '') + (own ? '' : ' lock');
     card.innerHTML = `<div class="ico">${own ? c.icon : '🔒'}</div><b>${c.name}</b><p>${c.passive}</p><p class="ult">預設武器：${WEAPONS[c.weapon].name}</p>` +
       (own ? '' : `<p class="cost">在成長商店解鎖</p>`);
     card.addEventListener('click', () => chooseChar(k));
@@ -5005,7 +5017,7 @@ function renderLoadout() {
     const w = WEAPONS[k];
     const card = document.createElement('div');
     const own = SAVE.own.weapons.includes(k);
-    card.className = 'card' + (SAVE.last.weapon === k ? ' sel' : '') + (own ? '' : ' lock');
+    card.className = 'card' + (useWeapon() === k ? ' sel' : '') + (own ? '' : ' lock');
     card.innerHTML = `<div class="key">${i + 1}</div><div class="ico">${own ? w.icon : '🔒'}</div><b>${w.name}</b>` +
       `<p>${w.desc}</p><p class="ult">大招：${w.ult}</p>` + (own ? '' : `<p class="cost">在成長商店解鎖（${PRICE.weapon[k]} 晶核）</p>`);
     card.addEventListener('click', () => chooseWeapon(k));
@@ -5033,7 +5045,7 @@ const chipSlots = () => SAVE.slot3 ? 3 : 2;
 function renderChips() {
   const box = $('chipCards');
   box.innerHTML = '';
-  const sel = SAVE.last.chips;
+  const sel = useChips();
   $('chipTitle').textContent = `晶片（已裝 ${sel.length} / ${chipSlots()}，點一下裝上或卸下）`;
   CHIP_KEYS.forEach(k => {
     const c = CHIPS[k];
@@ -5050,7 +5062,7 @@ function renderChips() {
 // 裝滿時再點新的晶片，會換掉最早裝上的那片
 function toggleChip(k) {
   if (!SAVE.own.chips.includes(k)) return;
-  const sel = SAVE.last.chips;
+  const sel = SAVE.last.chips = useChips();
   const i = sel.indexOf(k);
   if (i >= 0) sel.splice(i, 1);
   else { sel.push(k); while (sel.length > chipSlots()) sel.shift(); }
