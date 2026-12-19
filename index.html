@@ -387,7 +387,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.19.5', RELEASE = '2026-12-19';
+const VERSION = 'v0.20.0', RELEASE = '2026-12-19';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -436,7 +436,7 @@ const REGIONS = {
   ice:    { icon: '❄️', name: '冰原',     theme: 5, terrain: 'ice',     traps: ['ice', 'icicle'], enemies: ['penguin', 'seal', 'sheep'], boss: 'penguin', tDesc: '滑溜冰面與冰柱', trDesc: '冰面打滑、落冰柱警示圈' },
   lava:   { icon: '🏭', name: '熔岩工廠', theme: 6, terrain: 'factory', traps: ['belt', 'spike', 'vent'], enemies: ['mouse', 'hedge', 'bee'], boss: 'mouse', tDesc: '輸送帶與隔板', trDesc: '地刺週期伸出、火焰噴口' },
   // wip：還在做的區域，一般玩家抽不到；網址加 ?dev 才會出現在選門裡（測試用）
-  river:  { icon: '🏞️', name: '溪谷瀑布', theme: 7, terrain: 'river', traps: ['river', 'splash'], enemies: ['puffer', 'crab', 'frog'], boss: 'beaver', tDesc: '溪流橫越場地，溪中有踏石', trDesc: '水流會推著走、瀑布水花', wip: true }
+  river:  { icon: '🏞️', name: '溪谷瀑布', theme: 7, terrain: 'river', traps: ['river', 'splash'], enemies: ['puffer', 'crab', 'frog'], boss: 'beaver', tDesc: '溪流橫越場地，溪中有踏石', trDesc: '水流會推著走、瀑布水花', since: '2026-12-20' }
 };
 // 測試模式：網址帶 ?dev 時開啟（同一個分頁重新整理後仍保留）
 const DEV = (() => {
@@ -480,7 +480,8 @@ const CHARS = {
   cat:     { icon: '🐱', name: '貓咪', passive: '衝刺冷卻 -10%', weapon: 'claw' },
   shiba:   { icon: '🐕', name: '柴犬', passive: '衝刺撞到敵人後，馬上補回一次衝刺', weapon: 'shotgun' },
   hamster: { icon: '🐹', name: '倉鼠', passive: '道具掉落率 +50%，頭目多掉一個道具', weapon: 'homing' },
-  penguin: { icon: '🐧', name: '企鵝', passive: '不受冰面打滑與流沙減速影響，移速 +5%', weapon: 'beam' }
+  penguin: { icon: '🐧', name: '企鵝', passive: '不受冰面打滑與流沙減速影響，移速 +5%', weapon: 'beam' },
+  kingfisher: { icon: '🐦', name: '翠鳥', passive: '空中衝刺變成俯衝：撞到敵人傷害 ×2，落地濺起水花推開周圍敵人；不受溪流推動', weapon: 'pulse', since: '2026-12-20' }
 };
 const CHAR_KEYS = Object.keys(CHARS);
 // 武器進化：專屬天賦有 3 種升到 Lv3 以上，並且身上帶著指定晶片，三選一就會出現進化
@@ -539,7 +540,7 @@ const CHIP_KEYS = Object.keys(CHIPS);
 const START_CHIPS = ['dash2', 'bounce', 'armor'];
 const PRICE = {
   weapon: { shotgun: 300, beam: 300, yarn: 400, homing: 400, pulse: 400 },
-  char: { shiba: 500, hamster: 500, penguin: 500 },
+  char: { shiba: 500, hamster: 500, penguin: 500, kingfisher: 600 },
   chip: { dash2: 150, longdash: 150, bounce: 150, slam: 200, armor: 150, glass: 200, dashfire: 180, magnet: 150, overclock: 200, regen: 220 },
   chipUp: [0, 200, 400],      // 升到 Lv2、Lv3 的價格
   slot3: 800
@@ -570,7 +571,7 @@ const COSMETICS = {
   }
 };
 // 由資料表衍生的查詢表（程式其他地方沿用這些名字）
-const PAL = { cat: [0xff9b3d, 0x6fe0ff], shiba: [0xe8a35a, 0x6fe0ff], hamster: [0xf2c46b, 0x6fe0ff], boss: ENEMY_DATA.pig.pal, beaver: [0x9a6a42, 0xff4f6d] };
+const PAL = { cat: [0xff9b3d, 0x6fe0ff], shiba: [0xe8a35a, 0x6fe0ff], hamster: [0xf2c46b, 0x6fe0ff], boss: ENEMY_DATA.pig.pal, beaver: [0x9a6a42, 0xff4f6d], kingfisher: [0x1fa2c9, 0x6fe0ff] };
 const MOVE_NAME = { charge: '衝撞', ring: '環形彈幕', slam: '跳躍砸地', volley: '扇形連射', spiral: '旋轉彈幕', icefall: '冰柱雨', laser: '掃射雷射', dam: '築壩', logroll: '滾木' };
 const KSIZE = {}, KIND_NAME = {}, MUTS = {}, HPM = {}, PTS = {};
 for (const [k, d] of Object.entries(ENEMY_DATA)) {
@@ -670,6 +671,7 @@ const ACH = [
   { id: 'bee300', icon: '🐝', name: '蜂巢剋星',   desc: '累計擊殺 300 隻蜜蜂',         prog: () => [TT().kind.bee || 0, 300], reward: { weapon: 'homing' } },
   { id: 'score20',icon: '⭐', name: '高分玩家',   desc: '單局拿到 20,000 分',           prog: () => [Math.min(TT().best, 20000), 20000], reward: { shell: 'star' } },
   { id: 'emperor',icon: '🐧', name: '冰原之王',   desc: '擊敗企鵝皇帝',                 prog: () => [Math.min(1, TT().bossKind.penguin || 0), 1], reward: { char: 'penguin' } },
+  { id: 'beaver', icon: '🦫', name: '溪谷之王',   desc: '擊敗河狸工頭',                 prog: () => [Math.min(1, TT().bossKind.beaver || 0), 1], reward: { char: 'kingfisher' } },
   { id: 'endless',icon: '♾️', name: '混沌行者',   desc: '無盡混沌撐到第 20 關',         prog: () => [Math.min(TT().maxStage, 20), 20], reward: { trail: 'rainbow' } }
 ];
 function rewardText(r) {
@@ -1471,7 +1473,7 @@ function updateZones(dt) {
   }
   // 輸送帶：站在上面的人與敵人被推著走
   const pushAt = (x, z) => zoneAt(x, z, 'belt') || zoneAt(x, z, 'river');
-  if (P.pos.y < 0.3) { const b = pushAt(P.pos.x, P.pos.z); if (b) { const v = PUSH_SPD[b.type] * dt; P.pos.x = clamp(P.pos.x + b.ux * v, -ARENA + R, ARENA - R); P.pos.z = clamp(P.pos.z + b.uz * v, -ARENA + R, ARENA - R); } }
+  if (P.pos.y < 0.3) { const b = pushAt(P.pos.x, P.pos.z); if (b && !(b.type === 'river' && S.char === 'kingfisher')) { const v = PUSH_SPD[b.type] * dt; P.pos.x = clamp(P.pos.x + b.ux * v, -ARENA + R, ARENA - R); P.pos.z = clamp(P.pos.z + b.uz * v, -ARENA + R, ARENA - R); } }
   for (const e of enemies) {
     if (e.state !== 'live' || e.boss || e.fly || e.under || e.pos.y > 0.3) continue;
     const b = pushAt(e.pos.x, e.pos.z); if (b) { const v = PUSH_SPD[b.type] * dt * (e.kind === 'puffer' && e.mut === 'B' ? 2 : 1); e.pos.x = clamp(e.pos.x + b.ux * v, -ARENA + R, ARENA - R); e.pos.z = clamp(e.pos.z + b.uz * v, -ARENA + R, ARENA - R); }
@@ -1627,7 +1629,8 @@ const MAT = {
   beak: new THREE.MeshStandardMaterial({ color: 0xff9a2e, roughness: 0.5 }),
   tshell: new THREE.MeshStandardMaterial({ color: 0x7a5a32, roughness: 0.7 }),
   icicle: new THREE.MeshStandardMaterial({ color: 0xdff6ff, emissive: 0x66d9ff, emissiveIntensity: 0.4, roughness: 0.2 }),
-  lob: new THREE.MeshStandardMaterial({ color: 0xeaf2ff, roughness: 0.6 })
+  lob: new THREE.MeshStandardMaterial({ color: 0xeaf2ff, roughness: 0.6 }),
+  kfBelly: new THREE.MeshStandardMaterial({ color: 0xff8a3d, roughness: 0.55 })
 };
 
 /* ---------- 動物模型 ---------- */
@@ -1724,6 +1727,15 @@ function makeAnimal(kind, elite, look = 'pig') {
     for (const s of [-1, 1]) { const ear = new THREE.Mesh(GEO.puff, coreMat); ear.scale.set(1.3, 1.3, 0.4); ear.position.set(s * RC * 0.6, RC * 0.85, 0); coreG.add(ear); }
     const n = new THREE.Mesh(GEO.nose, MAT.nose); n.position.set(0, -RC * 0.05, RC * 0.98); coreG.add(n);
     const ant = new THREE.Mesh(GEO.spike, MAT.spike); ant.position.set(0, RC * 1.15, 0); coreG.add(ant);
+  } else if (shape === 'kingfisher') {
+    // 翠鳥：橘色肚子、細長的黑色鳥喙、頭頂一撮羽冠、翠藍色翅膀
+    const belly = new THREE.Mesh(GEO.puff, MAT.kfBelly); belly.scale.set(2.0, 2.0, 1); belly.position.set(0, -RC * 0.3, RC * 0.6); coreG.add(belly);
+    const bk = new THREE.Mesh(GEO.beak, MAT.black); bk.rotation.x = Math.PI / 2; bk.scale.set(0.8, 2.4, 0.8); bk.position.set(0, RC * 0.05, RC * 1.45); coreG.add(bk);
+    const crest = new THREE.Mesh(GEO.beak, coreMat); crest.scale.set(0.6, 1.1, 0.6); crest.rotation.x = -0.6; crest.position.set(0, RC * 1.05, -RC * 0.2); coreG.add(crest);
+    for (const s of [-1, 1]) {
+      const w = new THREE.Mesh(GEO.wing, coreMat); w.scale.set(RC * 0.14, RC * 0.55, RC * 0.45); w.position.set(s * RC * 0.95, -RC * 0.05, -RC * 0.1); w.rotation.z = s * 0.35; coreG.add(w);
+      const ch = new THREE.Mesh(GEO.puff, MAT.white); ch.scale.set(0.6, 0.5, 0.4); ch.position.set(s * RC * 0.62, -RC * 0.05, RC * 0.72); coreG.add(ch);
+    }
   } else if (shape === 'beaver') {
     // 河狸：兩顆大門牙、圓耳朵、扁平的尾巴
     for (const s of [-1, 1]) {
@@ -2837,6 +2849,17 @@ function dashEnd() {
     SND.sfx('shotgun');
   }
 }
+// 翠鳥俯衝落地：濺起水花，推開 2.5 格內的敵人
+function diveLand() {
+  P.dive = false;
+  effect(P.pos.x, 0.1, P.pos.z, 0x46d1ff, 2.5, 0.3);
+  burst(P.pos.x, 0.3, P.pos.z, 0xbff0ff, 12, true);
+  for (const e of enemies) {
+    if (!targetable(e) || e.boss || e.fly) continue;
+    const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, d = Math.hypot(dx, dz);
+    if (d < 2.5 + e.hr) { e.kb.x += dx / (d || 1) * 10; e.kb.z += dz / (d || 1) * 10; }
+  }
+}
 /* ---------- 跳躍類晶片 ---------- */
 // 彈跳迴避：第二跳 0.5 秒無敵，並把周圍敵人推開
 function bounceJump() {
@@ -2898,6 +2921,8 @@ function updatePlayer(dt) {
     if (P.dashCd <= 0) P.dashCd = A.dashCd;
     P.dashId++;
     P.dashX = P.pos.x; P.dashZ = P.pos.z;
+    // 翠鳥：在空中衝刺變成斜向往下的俯衝
+    P.dive = S.char === 'kingfisher' && !P.grounded && P.pos.y > 0.4;
     effect(P.pos.x, 0.1, P.pos.z, theme.holo, 1.4, 0.3);
     SND.sfx('dash');
   }
@@ -2906,6 +2931,7 @@ function updatePlayer(dt) {
     if (P.dashT <= 0) dashEnd();
     P.vel.x = P.dashDir.x * DASH_SPEED;
     P.vel.z = P.dashDir.z * DASH_SPEED;
+    if (P.dive) { P.vel.y = Math.min(P.vel.y, -14); trail(P.pos.x, P.pos.y + R, P.pos.z, 0x46d1ff); }
     // 衝刺拖尾粒子
     if (Math.random() < 0.7) burst(P.pos.x, P.pos.y + 0.5, P.pos.z, 0x7fe9ff, 1);
     trail(P.pos.x, P.pos.y + R, P.pos.z, 0x7fe9ff);
@@ -2961,6 +2987,7 @@ function updatePlayer(dt) {
   if (P.slamming) { P.vel.x = 0; P.vel.z = 0; P.vel.y = Math.min(P.vel.y, -26); trail(P.pos.x, P.pos.y + R, P.pos.z, 0xffb74d); }
   physics(P, dt);
   if (P.slamming && P.grounded) slamLand();
+  if (P.dive && P.grounded) diveLand();
   sync(P, dt, px, pz, P.face.x, P.face.z);
   P.group.visible = P.inv <= 0 || Math.floor(P.inv * 14) % 2 === 0;
 }
@@ -4218,7 +4245,7 @@ function playerContacts() {
         S.hitstop = Math.max(S.hitstop, e.boss ? 0.09 : 0.06);
         S.shake = Math.max(S.shake, e.boss ? 0.45 : 0.3);
         e.squash = 0.16;
-        hitEnemy(e, A.dashDmg * (S.buff.rush > 0 ? 2 : 1), dx, dz, 14, false, 'dash');
+        hitEnemy(e, A.dashDmg * (S.buff.rush > 0 ? 2 : 1) * (P.dive ? 2 : 1), dx, dz, 14, false, 'dash');
         burst(e.pos.x, e.pos.y + R * e.size, e.pos.z, 0x7fe9ff, 8);
       }
     } else if (e.kind !== 'hedge') {
@@ -4686,7 +4713,7 @@ function clearWorld() {
   P.hp = A.maxHp;
   P.shield = false;
   P.inv = 0; P.hurtT = 0; P.dashT = 0; P.dashCd = 0; P.atkT = 0;
-  P.dashN = A.dashMax; P.bounceCd = 0; P.airJumped = false; P.slamming = false; P.lagT = 0;
+  P.dashN = A.dashMax; P.bounceCd = 0; P.airJumped = false; P.slamming = false; P.lagT = 0; P.dive = false; P.slowT = 0;
   P.yarnAng = 0; P.yarnR = 0; P.pulseN = 0; P.noHitT = 0; P.poisonT = 0;
   P.face.set(0, 0, 1);
   P.group.visible = true;
