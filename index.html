@@ -68,6 +68,12 @@ body.touch #btns{display:block}
 .tbtn.act{background:rgba(255,255,255,.3)}
 .tbtn span{position:relative;z-index:1}
 .tbtn .cd{position:absolute;inset:0;pointer-events:none}
+.tbtn .cnt{position:absolute;right:8px;top:4px;font-size:12px;color:var(--gold);z-index:2}
+.cards.mini .card{width:150px;min-height:0;padding:10px 8px}
+.cards.mini .card .ico{font-size:30px}
+.cards.mini .card b{font-size:16px;margin:4px 0}
+.cards.mini .card p{font-size:12px}
+.card .cost{color:#ff9a9a}
 .ring{position:absolute;left:0;top:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none;overflow:visible}
 .ring circle{fill:none;stroke:var(--acc);stroke-width:4;stroke-dasharray:194.8;stroke-dashoffset:194.8;transition:stroke-dashoffset .15s;filter:drop-shadow(0 0 4px var(--acc))}
 .full{animation:pulse .8s infinite alternate}
@@ -147,13 +153,13 @@ body:not(.touch) .touchHint{display:none}
 <div id="joyBase"><div id="joyKnob"></div></div>
 <div id="btns">
   <div class="tbtn" id="bUlt" data-ult><svg class="ring" viewBox="0 0 68 68"><circle cx="34" cy="34" r="31"/></svg><span>大招</span></div>
-  <div class="tbtn" id="bDash" data-dash><span>衝刺</span><div class="cd"></div></div>
-  <div class="tbtn" id="bJump"><span>跳躍</span></div>
+  <div class="tbtn" id="bDash" data-dash><span>衝刺</span><div class="cd"></div><b class="cnt"></b></div>
+  <div class="tbtn" id="bJump" data-jump><span>跳躍</span><div class="cd"></div></div>
 </div>
 <div id="deskSkills">
-  <div class="tbtn dsk"><span>跳躍<br>J</span></div>
+  <div class="tbtn dsk" data-jump><span>跳躍<br>J</span><div class="cd"></div></div>
   <div class="tbtn dsk" data-ult><svg class="ring" viewBox="0 0 68 68"><circle cx="34" cy="34" r="31"/></svg><span>大招<br>L</span></div>
-  <div class="tbtn dsk" data-dash><span>衝刺<br>K</span><div class="cd"></div></div>
+  <div class="tbtn dsk" data-dash><span>衝刺<br>K</span><div class="cd"></div><b class="cnt"></b></div>
 </div>
 
 <div id="menu" class="overlay"><div class="panel">
@@ -172,8 +178,10 @@ body:not(.touch) .touchHint{display:none}
   <h1>出發準備</h1>
   <p class="secT">選擇武器（大招跟著武器）</p>
   <div id="wpnCards" class="cards"></div>
+  <p class="secT" id="chipTitle">晶片</p>
+  <div id="chipCards" class="cards mini"></div>
   <div><button class="btn-main" id="goBtn">出發</button><button class="btn-main" id="backBtn">返回</button></div>
-  <p class="pcHint">1 / 2 / 3 選武器　Enter 出發　Esc 返回</p>
+  <p class="pcHint">1 / 2 / 3 選武器　點晶片裝上或卸下　Enter 出發　Esc 返回</p>
 </div></div>
 
 <div id="pause" class="overlay hide"><div class="panel">
@@ -215,7 +223,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.7.0', RELEASE = '2026-12-19';
+const VERSION = 'v0.8.0', RELEASE = '2026-12-19';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B
 const ENEMY_DATA = {
   pig:    { name: '豬',   pal: [0xffb3d6, 0xff4f6d], hp: 1,   pts: 10, muts: [['狂衝', '定期加速衝撞'], ['分裂', '倒下時分裂成兩隻小雞']] },
@@ -269,6 +277,16 @@ const TAL = {
   qcharge: { icon: '⏩', name: '急速蓄力', desc: '蓄力時間 -12%', w: 'beam' },
   burn:    { icon: '♨️', name: '灼燒地面', desc: '光束在地上留下灼燒帶 2 秒，每級傷害更高', w: 'beam' }
 };
+// 晶片：出發前裝上，v = 晶片等級 1~3 時的數值（之後局外升級用），cost 為代價說明
+const CHIPS = {
+  dash2:    { icon: '⏭️', name: '雙段衝刺', desc: '衝刺可以存 2 次', cost: '衝刺冷卻 +20%', v: [0.2, 0.15, 0.1] },
+  longdash: { icon: '🚀', name: '長距衝刺', desc: '衝刺距離 +40%', cost: '無', v: [0.4, 0.5, 0.6] },
+  bounce:   { icon: '🦘', name: '彈跳迴避', desc: '空中可再跳一次：第二跳 0.5 秒無敵，並放出小震波推開周圍敵人', cost: '第二跳冷卻 3 秒', v: [3, 2.6, 2.2] },
+  slam:     { icon: '☄️', name: '重力砸地', desc: '空中按跳躍向下砸，落地放出震波；從越高處砸下震波越大', cost: '落地後 0.4 秒不能移動或衝刺', v: [1, 1.2, 1.4] },
+  armor:    { icon: '🧱', name: '厚裝甲', desc: '最大血量 +4', cost: '移速 -10%', v: [4, 5, 6] },
+  glass:    { icon: '🔮', name: '玻璃砲', desc: '全部傷害 +30%', cost: '最大血量 -3', v: [0.3, 0.35, 0.4] }
+};
+const CHIP_KEYS = Object.keys(CHIPS);
 // 由資料表衍生的查詢表（程式其他地方沿用這些名字）
 const PAL = { cat: [0xff9b3d, 0x6fe0ff], boss: ENEMY_DATA.pig.pal };
 const KSIZE = {}, KIND_NAME = {}, MUTS = {}, HPM = {}, PTS = {};
@@ -283,13 +301,16 @@ for (const [k, d] of Object.entries(BOSS_DATA)) { BOSS_NAME[k] = d.name; BOSS_PA
 /* ---------- 存檔（localStorage，帶版本號，之後接 Firebase 可直接搬） ---------- */
 const SAVE_KEY = 'meowroll.save', SAVE_VER = 1;
 function defaultSave() {
-  return { v: SAVE_VER, top: [], last: { weapon: 'claw' } };
+  return { v: SAVE_VER, top: [], last: { weapon: 'claw', chips: [] }, chipLv: {} };
 }
 function migrateSave(s) {
   const d = defaultSave();
   for (const k of Object.keys(d)) if (s[k] === undefined || s[k] === null) s[k] = d[k];
   if (!Array.isArray(s.top)) s.top = [];
+  if (!s.last || typeof s.last !== 'object') s.last = d.last;
   if (!WEAPONS[s.last.weapon]) s.last.weapon = 'claw';
+  if (!Array.isArray(s.last.chips)) s.last.chips = [];
+  s.last.chips = s.last.chips.filter(k => CHIPS[k]);
   s.v = SAVE_VER;
   return s;
 }
@@ -972,6 +993,10 @@ const BASE = {
   beamCharge: 1.0, beamDmg: 4, beamW: 0.5, beamLen: 26
 };
 const A = {};
+// 晶片是否裝上、裝上時的數值（依晶片等級）
+const chipOn = k => S.chips.includes(k);
+const chipLv = k => chipOn(k) ? clamp(SAVE.chipLv[k] || 1, 1, 3) : 0;
+const chipV = k => chipOn(k) ? CHIPS[k].v[chipLv(k) - 1] : 0;
 function recalcStats() {
   A.fireInt = BASE.fireInt * (1 - 0.12 * T.rapid);
   A.bulletDmg = BASE.bulletDmg + T.power;
@@ -987,10 +1012,15 @@ function recalcStats() {
   A.beamDmg = BASE.beamDmg + T.width;
   A.beamW = BASE.beamW + 0.2 * T.width;
   A.burn = T.burn;
-  A.moveSpeed = BASE.moveSpeed * (1 + 0.08 * T.speed);
-  A.dashCd = BASE.dashCd * (1 - 0.15 * T.dash);
+  A.moveSpeed = BASE.moveSpeed * (1 + 0.08 * T.speed) * (chipOn('armor') ? 0.9 : 1);
+  A.dashCd = BASE.dashCd * (1 - 0.15 * T.dash) * (1 + chipV('dash2'));
+  A.dashMax = chipOn('dash2') ? 2 : 1;
+  A.dashTime = 0.25 * (1 + chipV('longdash'));
   A.dashDmg = BASE.dashDmg + T.dash;
-  A.maxHp = BASE.maxHp + 2 * T.life;
+  A.maxHp = BASE.maxHp + 2 * T.life + chipV('armor') - (chipOn('glass') ? 3 : 0);
+  A.dmgMul = 1 + chipV('glass');
+  A.bounceCd = chipV('bounce');
+  A.slamMul = chipV('slam');
   A.leechN = T.leech > 0 ? 8 - T.leech : 0;
   A.ultNeed = Math.max(5, BASE.ultNeed - T.charge);
   A.ultRange = BASE.ultRange * (1 + 0.15 * T.ult);
@@ -1016,12 +1046,13 @@ const S = {
   kills: 0, bossKills: 0, killsSinceHeal: 0,
   buff: { frenzy: 0, rush: 0 },
   pickGold: false, choices: [], pickLock: 0,
-  weapon: SAVE.last.weapon, ult: null
+  weapon: SAVE.last.weapon, chips: SAVE.last.chips.slice(), ult: null
 };
 
 /* ---------- 玩家 ---------- */
 const P = Object.assign(createEntity('cat', false), {
   inv: 0, hurtT: 0, dashT: 0, dashCd: 0, dashId: 0, atkT: 0, beamT: 0,
+  dashN: 1, bounceCd: 0, airJumped: false, slamming: false, slamY: 0, lagT: 0,
   dashDir: new THREE.Vector3(0, 0, 1), shield: false
 });
 recalcStats();
@@ -1037,7 +1068,7 @@ const bulletMat = matBasic(0x7ff3ff);
 const pelletMat = matBasic(0xffe08a);
 const hbGeo = new THREE.SphereGeometry(0.2, 8, 6);
 const hbMat = matBasic(RED);
-let lastDashCd = 0;
+let lastDashN = 1;
 
 /* ---------- 輸入：鍵盤 ---------- */
 const keys = new Set();
@@ -1435,23 +1466,62 @@ function updateUlt(dt) {
     if (u.t <= 0) S.ult = null;
   }
 }
+/* ---------- 跳躍類晶片 ---------- */
+// 彈跳迴避：第二跳 0.5 秒無敵，並把周圍敵人推開
+function bounceJump() {
+  P.airJumped = true;
+  P.bounceCd = A.bounceCd;
+  P.vel.y = JUMP_V * 0.9;
+  P.inv = Math.max(P.inv, 0.5);
+  pushWave(P.pos.x, P.pos.z, 2.8, 1, 12, 0x6fe0ff);
+}
+// 重力砸地：直直往下砸，記下起砸的高度
+function startSlam() {
+  P.slamming = true;
+  P.slamY = P.pos.y;
+  P.vel.set(0, -26, 0);
+}
+function slamLand() {
+  P.slamming = false;
+  const h = Math.max(0, P.slamY);
+  const r = (2.2 + 0.75 * h) * A.slamMul, dmg = (2 + 0.7 * h) * A.slamMul;
+  pushWave(P.pos.x, P.pos.z, r, dmg, 10 + 2 * h, 0xffb74d);
+  S.shake = Math.max(S.shake, 0.2 + 0.06 * h);
+  P.lagT = 0.4;
+}
+// 以玩家為中心的震波：傷害＋擊退（只打地面附近的敵人）
+function pushWave(x, z, r, dmg, kb, color) {
+  for (const e of enemies.slice()) {
+    if (!targetable(e) || e.pos.y > 2.2) continue;
+    const dx = e.pos.x - x, dz = e.pos.z - z;
+    if (Math.hypot(dx, dz) <= r + e.hr) hitEnemy(e, dmg, dx, dz, kb);
+  }
+  effect(x, 0.1, z, color, r, 0.35);
+  burst(x, P.pos.y + 0.3, z, color, 14, true);
+}
 function updatePlayer(dt) {
   const inp = readInput();
   P.inv = Math.max(0, P.inv - dt);
   P.hurtT = Math.max(0, P.hurtT - dt);
   S.buff.frenzy = Math.max(0, S.buff.frenzy - dt);
   S.buff.rush = Math.max(0, S.buff.rush - dt);
+  // 衝刺次數：冷卻跑完補回 1 次（雙段衝刺最多存 2 次）
   P.dashCd = Math.max(0, P.dashCd - dt);
-  if (S.buff.rush > 0) P.dashCd = 0;
+  if (P.dashN < A.dashMax && P.dashCd <= 0) { P.dashN++; if (P.dashN < A.dashMax) P.dashCd = A.dashCd; }
+  if (S.buff.rush > 0) { P.dashN = A.dashMax; P.dashCd = 0; }
+  P.bounceCd = Math.max(0, P.bounceCd - dt);
+  P.lagT = Math.max(0, P.lagT - dt);
   P.coreMat.emissive.setRGB(P.hurtT > 0 ? 0.7 : 0, 0, 0);
 
-  const mx = inp.mx, mz = inp.mz;
-  if (inp.m > 0.05) P.face.set(mx, 0, mz).normalize();
+  const lag = P.lagT > 0 || P.slamming;
+  const mx = lag ? 0 : inp.mx, mz = lag ? 0 : inp.mz;
+  if (inp.m > 0.05) P.face.set(inp.mx, 0, inp.mz).normalize();
 
-  if (takePress('dash') && P.dashCd <= 0 && P.dashT <= 0) {
+  if (takePress('dash') && P.dashN > 0 && P.dashT <= 0 && !lag) {
     P.dashDir.copy(P.face);
-    P.dashT = 0.25;
-    P.dashCd = A.dashCd;
+    P.dashT = A.dashTime;
+    P.dashN--;
+    if (P.dashCd <= 0) P.dashCd = A.dashCd;
     P.dashId++;
     effect(P.pos.x, 0.1, P.pos.z, theme.holo, 1.4, 0.3);
   }
@@ -1468,9 +1538,13 @@ function updatePlayer(dt) {
     P.vel.x += (mx * A.moveSpeed - P.vel.x) * k;
     P.vel.z += (mz * A.moveSpeed - P.vel.z) * k;
   }
-  if (takePress('jump') && P.grounded && P.dashT <= 0) {
-    P.vel.y = JUMP_V; P.grounded = false;
-    burst(P.pos.x, P.pos.y + 0.1, P.pos.z, PAL.cat[1], 6);
+  if (P.grounded) P.airJumped = false;
+  if (takePress('jump') && P.dashT <= 0 && !lag) {
+    if (P.grounded) {
+      P.vel.y = JUMP_V; P.grounded = false;
+      burst(P.pos.x, P.pos.y + 0.1, P.pos.z, PAL.cat[1], 6);
+    } else if (chipOn('bounce') && !P.airJumped && P.bounceCd <= 0) bounceJump();
+    else if (chipOn('slam')) startSlam();
   }
   if (takePress('ult') && S.charge >= A.ultNeed && !S.ult) fireUlt();
   updateUlt(dt);
@@ -1490,7 +1564,9 @@ function updatePlayer(dt) {
   P.shellMat.opacity = P.shield ? 0.5 : 0.3;
 
   const px = P.pos.x, pz = P.pos.z;
+  if (P.slamming) { P.vel.x = 0; P.vel.z = 0; P.vel.y = Math.min(P.vel.y, -26); trail(P.pos.x, P.pos.y + R, P.pos.z, 0xffb74d); }
   physics(P, dt);
+  if (P.slamming && P.grounded) slamLand();
   sync(P, dt, px, pz, P.face.x, P.face.z);
   P.group.visible = P.inv <= 0 || Math.floor(P.inv * 14) % 2 === 0;
 }
@@ -1723,6 +1799,7 @@ function bossBulletDamage(e, dmg) {
 }
 function hitEnemy(e, dmg, dx = 0, dz = 0, kb = 0, isBullet = false) {
   if (!targetable(e)) return;
+  dmg *= A.dmgMul;
   const dealt = e.boss && isBullet ? bossBulletDamage(e, dmg) : dmg;
   e.hp -= dealt;
   e.flash = 0.12;
@@ -2346,7 +2423,7 @@ function topHTML(meRank = 0) {
   const list = loadTop();
   if (!list.length) return '尚無紀錄';
   return list.map((r, i) =>
-    `<div class="${i + 1 === meRank ? 'me' : ''}">${i + 1}. ${r.score.toLocaleString()} 分　${fmtDate(r.ts)}${r.win ? '　🏆' : ''}${r.weapon && WEAPONS[r.weapon] ? '　' + WEAPONS[r.weapon].icon : ''}</div>`
+    `<div class="${i + 1 === meRank ? 'me' : ''}">${i + 1}. ${r.score.toLocaleString()} 分　${fmtDate(r.ts)}${r.win ? '　🏆' : ''}${r.weapon && WEAPONS[r.weapon] ? '　' + WEAPONS[r.weapon].icon : ''}${(r.chips || []).map(k => CHIPS[k] ? CHIPS[k].icon : '').join('')}</div>`
   ).join('');
 }
 
@@ -2355,7 +2432,8 @@ function topHTML(meRank = 0) {
 const talentAvail = k => !TAL[k].w || TAL[k].w === S.weapon;
 function weaponChip() {
   const w = WEAPONS[S.weapon];
-  return `<span class="chip" style="border-color:var(--gold)" title="${w.name}">${w.icon} ${w.name}</span>`;
+  return `<span class="chip" style="border-color:var(--gold)" title="${w.name}">${w.icon} ${w.name}</span>` +
+    S.chips.map(k => `<span class="chip" style="border-color:var(--gold)" title="${CHIPS[k].name}：${CHIPS[k].desc}">${CHIPS[k].icon} ${CHIPS[k].name}</span>`).join('');
 }
 function chipsHTML() {
   return TAL_KEYS.filter(k => T[k] > 0)
@@ -2477,6 +2555,7 @@ function clearWorld() {
   P.hp = A.maxHp;
   P.shield = false;
   P.inv = 0; P.hurtT = 0; P.dashT = 0; P.dashCd = 0; P.atkT = 0;
+  P.dashN = A.dashMax; P.bounceCd = 0; P.airJumped = false; P.slamming = false; P.lagT = 0;
   P.face.set(0, 0, 1);
   P.group.visible = true;
   camTarget.set(0, 0.5, 0);
@@ -2485,6 +2564,7 @@ function clearWorld() {
 }
 function resetGame() {
   S.weapon = SAVE.last.weapon;
+  S.chips = SAVE.last.chips.slice(0, chipSlots());
   clearWorld();
   Object.assign(S, {
     mode: 'play', wave: 1, phase: 'trans', tt: 0, solid: false,
@@ -2531,6 +2611,31 @@ function renderLoadout() {
     card.addEventListener('click', () => chooseWeapon(k));
     box.appendChild(card);
   });
+  renderChips();
+}
+const chipSlots = () => 2;
+function renderChips() {
+  const box = $('chipCards');
+  box.innerHTML = '';
+  const sel = SAVE.last.chips;
+  $('chipTitle').textContent = `晶片（已裝 ${sel.length} / ${chipSlots()}，點一下裝上或卸下）`;
+  CHIP_KEYS.forEach(k => {
+    const c = CHIPS[k];
+    const card = document.createElement('div');
+    card.className = 'card' + (sel.includes(k) ? ' sel' : '');
+    card.innerHTML = `<div class="ico">${c.icon}</div><b>${c.name}</b><p>${c.desc}</p><p class="cost">代價：${c.cost}</p>`;
+    card.addEventListener('click', () => toggleChip(k));
+    box.appendChild(card);
+  });
+}
+// 裝滿時再點新的晶片，會換掉最早裝上的那片
+function toggleChip(k) {
+  const sel = SAVE.last.chips;
+  const i = sel.indexOf(k);
+  if (i >= 0) sel.splice(i, 1);
+  else { sel.push(k); while (sel.length > chipSlots()) sel.shift(); }
+  writeSave();
+  renderChips();
 }
 function chooseWeapon(k) {
   if (!WEAPONS[k]) return;
@@ -2566,7 +2671,7 @@ function endRun(win) {
     S.score += bonus;
   }
   const cleared = win ? S.wave : Math.max(0, S.wave - 1);
-  const rank = saveTop({ score: S.score, ts: Date.now(), wave: cleared, win, weapon: S.weapon });
+  const rank = saveTop({ score: S.score, ts: Date.now(), wave: cleared, win, weapon: S.weapon, chips: S.chips.slice() });
   $('overTitle').textContent = win ? '任務完成！' : '任務失敗';
   $('overStats').innerHTML =
     `<b style="font-size:26px;color:var(--gold)">${S.score.toLocaleString()} 分</b>${rank ? `　<span style="color:var(--gold)">第 ${rank} 名！</span>` : ''}<br>` +
@@ -2681,21 +2786,31 @@ function updateSkills() {
     const c = el.querySelector('.ring circle');
     if (c) c.style.strokeDashoffset = (194.8 * (1 - prog)).toFixed(1);
   });
-  const cooling = P.dashCd > 0;
-  const deg = cooling ? (P.dashCd / A.dashCd) * 360 : 0;
-  const justReady = lastDashCd > 0 && P.dashCd <= 0;
+  // 衝刺：沒有次數時變灰；冷卻中顯示補充進度；雙段衝刺顯示剩幾次
+  const cooling = P.dashN <= 0;
+  const deg = P.dashCd > 0 ? (P.dashCd / A.dashCd) * 360 : 0;
+  const justReady = lastDashN < P.dashN;
+  const cnt = A.dashMax > 1 ? String(P.dashN) : '';
   document.querySelectorAll('[data-dash]').forEach(el => {
     el.classList.toggle('cool', cooling);
     const cd = el.querySelector('.cd');
-    if (cd) cd.style.background = cooling
+    if (cd) cd.style.background = deg > 0
       ? `conic-gradient(rgba(0,0,0,.55) ${deg}deg, transparent ${deg}deg)`
       : 'none';
+    const n = el.querySelector('.cnt');
+    if (n && n.textContent !== cnt) n.textContent = cnt;
     if (justReady) {
       el.classList.add('flash');
       setTimeout(() => el.classList.remove('flash'), 500);
     }
   });
-  lastDashCd = P.dashCd;
+  lastDashN = P.dashN;
+  // 跳躍鍵：彈跳迴避冷卻中顯示進度
+  const jdeg = chipOn('bounce') && P.bounceCd > 0 ? (P.bounceCd / A.bounceCd) * 360 : 0;
+  document.querySelectorAll('[data-jump]').forEach(el => {
+    const cd = el.querySelector('.cd');
+    if (cd) cd.style.background = jdeg > 0 ? `conic-gradient(rgba(0,0,0,.45) ${jdeg}deg, transparent ${jdeg}deg)` : 'none';
+  });
 }
 
 /* ---------- 鏡頭（約 45 度俯視，直向螢幕時拉遠，最多 1.8 倍） ---------- */
