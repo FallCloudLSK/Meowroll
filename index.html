@@ -209,6 +209,8 @@ body:not(.touch) .touchHint{display:none}
 
 <div id="loadout" class="overlay hide"><div class="panel">
   <h1>出發準備</h1>
+  <p class="secT">角色</p>
+  <div id="charCards" class="cards mini"></div>
   <p class="secT">選擇武器（大招跟著武器）</p>
   <div id="wpnCards" class="cards"></div>
   <p class="secT">難度</p>
@@ -283,7 +285,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.14.0', RELEASE = '2026-12-19';
+const VERSION = 'v0.15.0', RELEASE = '2026-12-19';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B
 const ENEMY_DATA = {
   pig:    { name: '豬',   pal: [0xffb3d6, 0xff4f6d], hp: 1,   pts: 10, muts: [['狂衝', '定期加速衝撞'], ['分裂', '倒下時分裂成兩隻小雞']] },
@@ -355,6 +357,14 @@ const WEAPONS = {
   homing:  { icon: '🐟', name: '追蹤飛魚', desc: '慢慢射出會追蹤的飛魚，命中後爆炸', ult: '全場鎖定齊射：每隻敵人各一條', talents: ['fishN', 'blast', 'splitf'] },
   pulse:   { icon: '💢', name: '震波肉球', desc: '每秒一次身邊範圍脈衝，擊退周圍敵人', ult: '跳起砸地放出大震波，擊暈敵人', talents: ['pulseR', 'pulseF', 'stun'] }
 };
+// 角色：外型＋一個專屬被動＋預設武器（選角色時會換成預設武器，之後仍可自己換）
+const CHARS = {
+  cat:     { icon: '🐱', name: '貓咪', passive: '衝刺冷卻 -10%', weapon: 'claw' },
+  shiba:   { icon: '🐕', name: '柴犬', passive: '衝刺撞到敵人後，馬上補回一次衝刺', weapon: 'shotgun' },
+  hamster: { icon: '🐹', name: '倉鼠', passive: '道具掉落率 +50%，頭目多掉一個道具', weapon: 'homing' },
+  penguin: { icon: '🐧', name: '企鵝', passive: '不受冰面打滑與流沙減速影響，移速 +5%', weapon: 'beam' }
+};
+const CHAR_KEYS = Object.keys(CHARS);
 // 武器進化：專屬天賦有 3 種升到 Lv3 以上，並且身上帶著指定晶片，三選一就會出現進化
 const EVOS = {
   claw:    { chip: 'overclock', icon: '⚡', name: '連鎖雷爪', desc: '子彈命中後，電流再跳到附近 2 隻敵人（傷害 50%）' },
@@ -411,6 +421,7 @@ const CHIP_KEYS = Object.keys(CHIPS);
 const START_CHIPS = ['dash2', 'bounce', 'armor'];
 const PRICE = {
   weapon: { shotgun: 300, beam: 300, yarn: 400, homing: 400, pulse: 400 },
+  char: { shiba: 500, hamster: 500, penguin: 500 },
   chip: { dash2: 150, longdash: 150, bounce: 150, slam: 200, armor: 150, glass: 200, dashfire: 180, magnet: 150, overclock: 200, regen: 220 },
   chipUp: [0, 200, 400],      // 升到 Lv2、Lv3 的價格
   slot3: 800
@@ -441,7 +452,7 @@ const COSMETICS = {
   }
 };
 // 由資料表衍生的查詢表（程式其他地方沿用這些名字）
-const PAL = { cat: [0xff9b3d, 0x6fe0ff], boss: ENEMY_DATA.pig.pal };
+const PAL = { cat: [0xff9b3d, 0x6fe0ff], shiba: [0xe8a35a, 0x6fe0ff], hamster: [0xf2c46b, 0x6fe0ff], boss: ENEMY_DATA.pig.pal };
 const MOVE_NAME = { charge: '衝撞', ring: '環形彈幕', slam: '跳躍砸地', volley: '扇形連射', spiral: '旋轉彈幕', icefall: '冰柱雨', laser: '掃射雷射' };
 const KSIZE = {}, KIND_NAME = {}, MUTS = {}, HPM = {}, PTS = {};
 for (const [k, d] of Object.entries(ENEMY_DATA)) {
@@ -453,16 +464,16 @@ const BOSS_NAME = {}, BOSS_PATS = {};
 for (const [k, d] of Object.entries(BOSS_DATA)) { BOSS_NAME[k] = d.name; BOSS_PATS[k] = d.pats; }
 
 /* ---------- 存檔（localStorage，帶版本號，之後接 Firebase 可直接搬） ---------- */
-// v1：紀錄、上次配裝　v2：加上晶核、解鎖、能力樹、外觀、累計數據、成就　v3：紀錄分難度、各難度通關次數　v4：音量設定　v5：圖鑑
-const SAVE_KEY = 'meowroll.save', SAVE_VER = 5;
+// v1：紀錄、上次配裝　v2：加上晶核、解鎖、能力樹、外觀、累計數據、成就　v3：紀錄分難度、各難度通關次數　v4：音量設定　v5：圖鑑　v6：角色
+const SAVE_KEY = 'meowroll.save', SAVE_VER = 6;
 function defaultSave() {
   return {
-    v: SAVE_VER, tops: { easy: [], normal: [], hard: [], nightmare: [] }, last: { weapon: 'claw', chips: [], diff: 'normal' }, chipLv: {},
+    v: SAVE_VER, tops: { easy: [], normal: [], hard: [], nightmare: [] }, last: { weapon: 'claw', chips: [], diff: 'normal', char: 'cat' }, chipLv: {},
     diffWins: { easy: 0, normal: 0, hard: 0, nightmare: 0 },
-    cores: 0, own: { weapons: ['claw'], chips: START_CHIPS.slice() }, slot3: false,
+    cores: 0, own: { weapons: ['claw'], chips: START_CHIPS.slice(), chars: ['cat'] }, slot3: false,
     stats: { hp: 0, move: 0, dashcd: 0, start: 0, dmg: 0 },
     look: { shell: 'cyan', trail: 'white', owned: ['cyan', 'white'] },
-    totals: { runs: 0, wins: 0, kills: 0, bosses: 0, best: 0, maxStage: 0, kind: {} },
+    totals: { runs: 0, wins: 0, kills: 0, bosses: 0, best: 0, maxStage: 0, kind: {}, bossKind: {} },
     ach: {},
     audio: { music: 0.6, sfx: 0.8, mute: false },
     codex: { e: {}, b: {} }
@@ -485,6 +496,9 @@ function migrateSave(s) {
   if (!s.own.weapons.includes('claw')) s.own.weapons.unshift('claw');
   s.own.chips = s.own.chips.filter(k => CHIPS[k]);
   if (!s.own.weapons.includes(s.last.weapon)) s.last.weapon = 'claw';
+  s.own.chars = s.own.chars.filter(k => CHARS[k]);
+  if (!s.own.chars.includes('cat')) s.own.chars.unshift('cat');
+  if (!s.own.chars.includes(s.last.char)) s.last.char = 'cat';
   s.last.chips = s.last.chips.filter(k => s.own.chips.includes(k));
   if (!COSMETICS.shell[s.look.shell]) s.look.shell = 'cyan';
   if (!COSMETICS.trail[s.look.trail]) s.look.trail = 'white';
@@ -522,6 +536,7 @@ const ACH = [
   { id: 'win',    icon: '🏆', name: '貓咪英雄',   desc: '擊敗最終魔王一次',             prog: () => [TT().wins, 1],        reward: { cores: 300 } },
   { id: 'bee300', icon: '🐝', name: '蜂巢剋星',   desc: '累計擊殺 300 隻蜜蜂',         prog: () => [TT().kind.bee || 0, 300], reward: { weapon: 'homing' } },
   { id: 'score20',icon: '⭐', name: '高分玩家',   desc: '單局拿到 20,000 分',           prog: () => [Math.min(TT().best, 20000), 20000], reward: { shell: 'star' } },
+  { id: 'emperor',icon: '🐧', name: '冰原之王',   desc: '擊敗企鵝皇帝',                 prog: () => [Math.min(1, TT().bossKind.penguin || 0), 1], reward: { char: 'penguin' } },
   { id: 'endless',icon: '♾️', name: '混沌行者',   desc: '無盡混沌撐到第 20 關',         prog: () => [Math.min(TT().maxStage, 20), 20], reward: { trail: 'rainbow' } }
 ];
 function rewardText(r) {
@@ -530,12 +545,14 @@ function rewardText(r) {
   if (r.weapon) return `武器「${WEAPONS[r.weapon].name}」`;
   if (r.shell) return `球殼「${COSMETICS.shell[r.shell].name}」`;
   if (r.trail) return `殘影「${COSMETICS.trail[r.trail].name}」`;
+  if (r.char) return `角色「${CHARS[r.char].name}」`;
   return '';
 }
 function giveReward(r) {
   if (r.cores) SAVE.cores += r.cores;
   else if (r.chip) { if (SAVE.own.chips.includes(r.chip)) SAVE.cores += 100; else SAVE.own.chips.push(r.chip); }
   else if (r.weapon) { if (SAVE.own.weapons.includes(r.weapon)) SAVE.cores += 100; else SAVE.own.weapons.push(r.weapon); }
+  else if (r.char) { if (SAVE.own.chars.includes(r.char)) SAVE.cores += 100; else SAVE.own.chars.push(r.char); }
   else if (r.shell || r.trail) { const k = r.shell || r.trail; if (!SAVE.look.owned.includes(k)) SAVE.look.owned.push(k); }
 }
 // 檢查成就，回傳這次新達成的
@@ -1117,6 +1134,8 @@ function springBounce(ent, zn, v) {
 }
 // 流沙減速倍率（沙漠菁英不吃減速）
 const sandMul = (x, z, y, elite = false) => y < 0.3 && !elite && zoneAt(x, z, 'sand') ? 0.5 : 1;
+// 玩家用：企鵝角色不吃流沙減速
+const pSandMul = () => S.char === 'penguin' ? 1 : sandMul(P.pos.x, P.pos.z, P.pos.y);
 
 function startTransition() {
   const info = stageInfo();
@@ -1249,7 +1268,7 @@ function makeAnimal(kind, elite, look = 'pig') {
   const core = new THREE.Mesh(GEO.core, coreMat);
   core.castShadow = true;
   coreG.add(core);
-  const hasEars = ['cat', 'pig', 'rabbit', 'sheep'].includes(shape);
+  const hasEars = ['cat', 'pig', 'rabbit', 'sheep', 'shiba'].includes(shape);
   for (const s of [-1, 1]) {
     if (hasEars) {
       const ear = new THREE.Mesh(GEO.ear, coreMat);
@@ -1298,6 +1317,16 @@ function makeAnimal(kind, elite, look = 'pig') {
       w.position.set(s * RC * 0.45, RC * 0.85, -RC * 0.2);
       coreG.add(w); wings.push(w);
     }
+  } else if (shape === 'shiba') {
+    const sn = new THREE.Mesh(GEO.snout, MAT.white); sn.rotation.x = Math.PI / 2; sn.position.set(0, -RC * 0.15, RC * 0.95); coreG.add(sn);
+    const n = new THREE.Mesh(GEO.nose, MAT.black); n.position.set(0, -RC * 0.05, RC * 1.08); coreG.add(n);
+    const tail = new THREE.Mesh(GEO.puff, coreMat); tail.position.set(0, RC * 0.3, -RC * 1.0); tail.scale.set(0.8, 0.8, 1.2); coreG.add(tail);
+  } else if (shape === 'hamster') {
+    for (const s of [-1, 1]) {
+      const ear = new THREE.Mesh(GEO.puff, coreMat); ear.scale.set(0.9, 0.9, 0.4); ear.position.set(s * RC * 0.55, RC * 0.85, 0); coreG.add(ear);
+      const ch = new THREE.Mesh(GEO.puff, MAT.white); ch.scale.set(1.1, 0.9, 0.8); ch.position.set(s * RC * 0.6, -RC * 0.25, RC * 0.6); coreG.add(ch);
+    }
+    const n = new THREE.Mesh(GEO.nose, MAT.nose); n.position.set(0, -RC * 0.02, RC * 0.98); coreG.add(n);
   } else if (shape === 'penguin') {
     const belly = new THREE.Mesh(GEO.puff, MAT.white); belly.scale.set(2.1, 2.3, 1); belly.position.set(0, -RC * 0.25, RC * 0.62); coreG.add(belly);
     const bk = new THREE.Mesh(GEO.beak, MAT.beak); bk.rotation.x = Math.PI / 2; bk.position.set(0, RC * 0.02, RC * 1.05); coreG.add(bk);
@@ -1576,10 +1605,10 @@ function removeItem(i) {
 // 由 killEnemy 呼叫：一般敵人 8%、精英 100%、頭目 3 個
 function rollDrop(e) {
   if (e.kind === 'boss') {
-    for (let i = 0; i < 3; i++) dropItem(e.pos.x + (Math.random() - 0.5) * 3, e.pos.z + (Math.random() - 0.5) * 3, randItemKind());
+    for (let i = 0; i < (S.char === 'hamster' ? 4 : 3); i++) dropItem(e.pos.x + (Math.random() - 0.5) * 3, e.pos.z + (Math.random() - 0.5) * 3, randItemKind());
     return;
   }
-  if (e.elite || Math.random() < 0.08) dropItem(e.pos.x, e.pos.z, randItemKind());
+  if (e.elite || Math.random() < (S.char === 'hamster' ? 0.12 : 0.08)) dropItem(e.pos.x, e.pos.z, randItemKind());
 }
 function applyItem(kind) {
   SND.sfx('item');
@@ -1691,6 +1720,9 @@ function recalcStats() {
   A.ultDmg = BASE.ultDmg + T.ult - (chipOn('overclock') ? 1 : 0);
   // 局外能力樹
   const st = SAVE.stats;
+  // 角色被動
+  if (S.char === 'cat') A.dashCd *= 0.9;
+  if (S.char === 'penguin') A.moveSpeed *= 1.05;
   A.maxHp += st.hp;
   A.moveSpeed *= 1 + 0.02 * st.move;
   A.dashCd *= 1 - 0.03 * st.dashcd;
@@ -1714,7 +1746,7 @@ const S = {
   kills: 0, bossKills: 0, killsSinceHeal: 0,
   buff: { frenzy: 0, rush: 0 },
   pickGold: false, choices: [], pickLock: 0,
-  weapon: SAVE.last.weapon, chips: SAVE.last.chips.slice(), ult: null, diff: SAVE.last.diff, tempChips: [], evolved: false,
+  weapon: SAVE.last.weapon, chips: SAVE.last.chips.slice(), ult: null, diff: SAVE.last.diff, tempChips: [], evolved: false, char: SAVE.last.char,
   fish: 0, evDone: [], challenge: null, evLock: 0, evOpts: [], evMode: '', dmgBy: {}, lastBy: '',
   route: [], region: '', stage: null, endless: false, doorOpts: [], doorLock: 0, glitch: 0
 };
@@ -1729,6 +1761,17 @@ const P = Object.assign(createEntity('cat', false), {
 recalcStats();
 P.hp = A.maxHp;
 P.group.position.set(0, R, 0);
+P.look = 'cat';
+// 換角色外型：重做模型，其他狀態不變
+function setPlayerLook(shape) {
+  if (P.look === shape) return;
+  const a = makeAnimal(shape, false, shape);
+  scene.remove(P.group);
+  P.mats.forEach(m => m.dispose());
+  Object.assign(P, { group: a.group, shellG: a.shellG, coreG: a.coreG, coreMat: a.coreMat, shellMat: a.shellMat, ringMat: a.ringMat, wings: a.wings, mats: a.mats, look: shape });
+  scene.add(a.group);
+  P.group.position.set(P.pos.x, P.pos.y + R, P.pos.z);
+}
 
 /* ---------- 共用容器 ---------- */
 let curBy = '';   // 目前在行動的敵人名稱（記錄「死於哪種敵人」）
@@ -2445,8 +2488,8 @@ function updatePlayer(dt) {
     trail(P.pos.x, P.pos.y + R, P.pos.z, S.buff.rush > 0 ? 0x33e5ff : trailColor());
   } else {
     // 冰面：加減速都很慢（會打滑）
-    const icy = P.pos.y < 0.3 && zoneAt(P.pos.x, P.pos.z, 'ice');
-    const k = 1 - Math.exp(-(icy ? 2.2 : 14) * dt), ms = A.moveSpeed * sandMul(P.pos.x, P.pos.z, P.pos.y) * (icy ? 1.15 : 1);
+    const icy = S.char !== 'penguin' && P.pos.y < 0.3 && zoneAt(P.pos.x, P.pos.z, 'ice');
+    const k = 1 - Math.exp(-(icy ? 2.2 : 14) * dt), ms = A.moveSpeed * pSandMul() * (icy ? 1.15 : 1);
     P.vel.x += (mx * ms - P.vel.x) * k;
     P.vel.z += (mz * ms - P.vel.z) * k;
   }
@@ -2791,7 +2834,7 @@ function killEnemy(e) {
   if (e.boss) { S.bossKills++; S.shake = 0.6; SND.sfx('boom'); }
   const tt = SAVE.totals;
   tt.kills++;
-  if (e.boss) tt.bosses++;
+  if (e.boss) { tt.bosses++; tt.bossKind[e.look] = (tt.bossKind[e.look] || 0) + 1; }
   else tt.kind[e.kind] = (tt.kind[e.kind] || 0) + 1;
   addScore(e);
   // 機械鼠「自爆」：倒下時爆炸（玩家靠太近會受傷）
@@ -3508,6 +3551,8 @@ function playerContacts() {
     if (P.dashT > 0) {
       if (e.dashHit !== P.dashId) {
         e.dashHit = P.dashId;
+        // 柴犬：每次衝刺第一次撞到敵人，補回一次衝刺
+        if (S.char === 'shiba' && P.shibaId !== P.dashId) { P.shibaId = P.dashId; P.dashN = Math.min(A.dashMax, P.dashN + 1); if (P.dashN >= A.dashMax) P.dashCd = 0; }
         // 衝刺命中：白光爆開、星形碎片、短暫停格、畫面震動、敵人壓扁
         const hx = (e.pos.x + P.pos.x) / 2, hy = (e.pos.y + R * e.size + P.pos.y + R) / 2, hz = (e.pos.z + P.pos.z) / 2;
         impactFx(hx, hy, hz, e.boss ? 1.6 : 1);
@@ -3587,7 +3632,7 @@ function topHTML(meRank = 0, d = S.diff) {
   const list = loadTop(d);
   if (!list.length) return '尚無紀錄';
   return list.map((r, i) =>
-    `<div class="${i + 1 === meRank ? 'me' : ''}">${i + 1}. ${r.score.toLocaleString()} 分　${fmtDate(r.ts)}${r.win ? '　🏆' : ''}${r.endless ? '∞' : ''}${r.weapon && WEAPONS[r.weapon] ? '　' + WEAPONS[r.weapon].icon : ''}${(r.chips || []).map(k => CHIPS[k] ? CHIPS[k].icon : '').join('')}</div>`
+    `<div class="${i + 1 === meRank ? 'me' : ''}">${i + 1}. ${r.score.toLocaleString()} 分　${fmtDate(r.ts)}${r.win ? '　🏆' : ''}${r.endless ? '∞' : ''}　${r.char && CHARS[r.char] ? CHARS[r.char].icon : ''}${r.weapon && WEAPONS[r.weapon] ? WEAPONS[r.weapon].icon : ''}${(r.chips || []).map(k => CHIPS[k] ? CHIPS[k].icon : '').join('')}</div>`
   ).join('');
 }
 
@@ -3601,9 +3646,10 @@ function canEvolve() {
 // 通用天賦＋目前武器的專屬天賦才會出現在三選一
 const talentAvail = k => !TAL[k].w || TAL[k].w === S.weapon;
 function weaponChip() {
-  const w = WEAPONS[S.weapon];
+  const w = WEAPONS[S.weapon], ch = CHARS[S.char];
   const name = S.evolved ? '★' + EVOS[S.weapon].name : w.name;
-  return `<span class="chip" style="border-color:var(--gold)" title="${w.name}">${w.icon} ${name}</span>` +
+  return `<span class="chip" style="border-color:var(--gold)" title="${ch.passive}">${ch.icon} ${ch.name}</span>` +
+    `<span class="chip" style="border-color:var(--gold)" title="${w.name}">${w.icon} ${name}</span>` +
     S.tempChips.map(k => `<span class="chip" title="臨時晶片">${CHIPS[k].icon} ${CHIPS[k].name}（臨時）</span>`).join('') +
     S.chips.map(k => `<span class="chip" style="border-color:var(--gold)" title="${CHIPS[k].name}：${CHIPS[k].desc}">${CHIPS[k].icon} ${CHIPS[k].name}</span>`).join('');
 }
@@ -3944,6 +3990,8 @@ function clearWorld() {
 }
 function resetGame() {
   SND.setDuck(1);
+  S.char = SAVE.last.char;
+  setPlayerLook(S.char);
   S.tempChips = []; S.evolved = false; S.dmgBy = {}; S.lastBy = '';
   S.weapon = SAVE.last.weapon;
   S.diff = SAVE.last.diff;
@@ -3973,7 +4021,7 @@ function resetGame() {
 function startGame() { if (S.mode === 'loadout') $('loadout').classList.add('hide'); resetGame(); }
 /* ---------- 成長商店 ---------- */
 let shopTab = 'weapon';
-const SHOP_TABS = [['weapon', '武器'], ['chip', '晶片'], ['stat', '能力'], ['look', '外觀'], ['ach', '成就'], ['codex', '圖鑑']];
+const SHOP_TABS = [['char', '角色'], ['weapon', '武器'], ['chip', '晶片'], ['stat', '能力'], ['look', '外觀'], ['ach', '成就'], ['codex', '圖鑑']];
 function refreshMenu() {
   $('topMenuT').textContent = `最高分（${DIFFS[SAVE.last.diff].name}）`;
   $('topMenu').innerHTML = topHTML(0, SAVE.last.diff);
@@ -4004,7 +4052,15 @@ function srow(icon, name, desc, btn, act, cls = '', dis = false) {
 }
 function shopRows() {
   const rows = [];
-  if (shopTab === 'weapon') {
+  if (shopTab === 'char') {
+    for (const k of CHAR_KEYS) {
+      const c = CHARS[k], own = SAVE.own.chars.includes(k), price = PRICE.char[k];
+      const a = ACH.find(x => x.reward.char === k && !SAVE.ach[x.id]);
+      const desc = `被動：${c.passive}　預設武器：${WEAPONS[c.weapon].name}` + (a ? `　也可由成就「${a.name}」取得` : '');
+      rows.push(own ? srow(c.icon, c.name, desc, '已擁有', null, 'own', true)
+        : srow(c.icon, c.name, desc, `🌿 ${price}`, () => { if (spend(price)) SAVE.own.chars.push(k); }, '', SAVE.cores < price));
+    }
+  } else if (shopTab === 'weapon') {
     for (const k of WEAPON_KEYS) {
       const w = WEAPONS[k], own = SAVE.own.weapons.includes(k);
       rows.push(own ? srow(w.icon, w.name, w.desc, '已擁有', null, 'own', true)
@@ -4112,7 +4168,29 @@ function closeLoadout() {
   $('loadout').classList.add('hide');
   $('menu').classList.remove('hide');
 }
+function renderChars() {
+  const box = $('charCards');
+  box.innerHTML = '';
+  CHAR_KEYS.forEach(k => {
+    const c = CHARS[k], own = SAVE.own.chars.includes(k);
+    const card = document.createElement('div');
+    card.className = 'card' + (SAVE.last.char === k ? ' sel' : '') + (own ? '' : ' lock');
+    card.innerHTML = `<div class="ico">${own ? c.icon : '🔒'}</div><b>${c.name}</b><p>${c.passive}</p><p class="ult">預設武器：${WEAPONS[c.weapon].name}</p>` +
+      (own ? '' : `<p class="cost">在成長商店解鎖</p>`);
+    card.addEventListener('click', () => chooseChar(k));
+    box.appendChild(card);
+  });
+}
+// 選角色時順便換成該角色的預設武器（沒有那把武器就維持原本的）
+function chooseChar(k) {
+  if (!SAVE.own.chars.includes(k)) return;
+  SAVE.last.char = k;
+  if (SAVE.own.weapons.includes(CHARS[k].weapon)) SAVE.last.weapon = CHARS[k].weapon;
+  writeSave();
+  renderLoadout();
+}
 function renderLoadout() {
+  renderChars();
   const box = $('wpnCards');
   box.innerHTML = '';
   WEAPON_KEYS.forEach((k, i) => {
@@ -4210,7 +4288,7 @@ function endRun(win) {
   }
   const cleared = win ? S.wave : Math.max(0, S.wave - 1);
   // 無盡混沌沿用通關時那一筆紀錄（同一局只佔一個名次）
-  const rec = { score: S.score, ts: S.endless && S.runTs ? S.runTs : Date.now(), wave: cleared, win: win || S.endless, endless: S.endless, weapon: S.weapon, chips: S.chips.slice() };
+  const rec = { score: S.score, ts: S.endless && S.runTs ? S.runTs : Date.now(), wave: cleared, win: win || S.endless, endless: S.endless, weapon: S.weapon, chips: S.chips.slice(), char: S.char };
   S.runTs = rec.ts;
   const rank = saveTop(rec);
   // 分數換成貓薄荷晶核（無盡混沌只換通關之後多拿的分數）
@@ -4293,7 +4371,7 @@ function updateHud() {
   $('hpFill').style.width = Math.max(0, P.hp / A.maxHp * 100) + '%';
   $('hpLabel').textContent = hudNarrow
     ? `HP ${Math.max(0, Math.ceil(P.hp))}/${A.maxHp}`
-    : `貓咪 HP ${Math.max(0, Math.ceil(P.hp))} / ${A.maxHp}`;
+    : `${CHARS[S.char].name} HP ${Math.max(0, Math.ceil(P.hp))} / ${A.maxHp}`;
 
   const remain = enemies.length + Math.max(0, S.total - S.spawnedW);
   // 直向時區域名換到第二行（\n 在橫向的 nowrap 下只會顯示成空白）
