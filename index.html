@@ -98,6 +98,13 @@ body.touch .card .key,body.touch .pcHint{display:none}
 body:not(.touch) .touchHint{display:none}
 #pick .panel{max-width:min(96vw,680px)}
 #loadout .panel{max-width:min(96vw,720px)}
+#doors .panel{max-width:min(96vw,640px)}
+#doorCards .card{width:250px;text-align:left}
+#doorCards .card .ico,#doorCards .card b{text-align:center}
+.lockBar{width:60%;height:3px;margin:12px auto 0;background:rgba(255,255,255,.12);overflow:hidden;transition:opacity .3s}
+.lockBar i{display:block;height:100%;width:0;background:var(--acc);box-shadow:0 0 6px var(--acc)}
+.dl{font-size:13px;line-height:1.55;margin:4px 0 0}
+.dl span{opacity:.7}
 .secT{font-size:15px!important;margin:10px 0 2px!important;color:var(--acc);text-align:left}
 .card.sel{border-color:var(--gold);box-shadow:0 0 18px var(--gold),inset 0 0 10px rgba(255,213,74,.35);color:#fff3c4}
 .card .ult{font-size:12px;opacity:.85;color:var(--gold)}
@@ -126,6 +133,9 @@ body:not(.touch) .touchHint{display:none}
   .card .lv{grid-column:3;grid-row:1;font-size:13px}
   .card p{grid-column:2/4;margin:2px 0 0;font-size:13px;line-height:1.4}
   .card .ult{grid-column:2/4}
+  #doorCards .card{width:100%;display:block;text-align:left}
+  #doorCards .card .ico{font-size:28px;display:inline;margin-right:6px}
+  #doorCards .card b{display:inline;font-size:18px}
   .card:hover,.card:active{transform:none}
 }
 @media (orientation:landscape) and (max-height:520px){
@@ -166,7 +176,7 @@ body:not(.touch) .touchHint{display:none}
   <h1>喵球滾滾</h1>
   <p class="enName">Meowroll</p>
   <p>貓咪守護者 vs 無人機軍團</p>
-  <p>自動攻擊・撐過 5 分鐘後擊敗最終魔王即通關</p>
+  <p>自動攻擊・穿越四個區域與混沌地帶，擊敗最終魔王即通關</p>
   <p class="pcHint">電腦：WASD 移動　J / 空白鍵 跳躍　K 衝刺　L 大招　Esc / P 暫停</p>
   <p class="touchHint">手機：左半邊拖曳搖桿移動；右下按鈕跳躍、衝刺、大招</p>
   <div><b>最高分</b><br><div id="topMenu" class="topList"></div></div>
@@ -201,11 +211,19 @@ body:not(.touch) .touchHint{display:none}
   <p class="pcHint">按 1/2/3 或 J/K/L 選擇</p>
 </div></div>
 
+<div id="doors" class="overlay hide"><div class="panel">
+  <h1 id="doorTitle">選擇區域</h1>
+  <div id="doorCards" class="cards"></div>
+  <div id="doorLockBar" class="lockBar"><i></i></div>
+  <p class="pcHint">按 1 / 2 或 J / K 選擇</p>
+</div></div>
+
 <div id="over" class="overlay hide"><div class="panel">
   <h1 id="overTitle"></h1>
   <p id="overStats"></p>
   <div id="overTalents" class="row"></div>
   <div><div id="topOver" class="topList"></div></div>
+  <button class="btn-main" id="endlessBtn">挑戰無盡混沌</button>
   <button class="btn-main" id="retryBtn">再玩一次</button>
   <button class="btn-main" id="menuBtn3">回主選單</button>
 </div></div>
@@ -223,7 +241,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.8.0', RELEASE = '2026-12-19';
+const VERSION = 'v0.9.0', RELEASE = '2026-12-19';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B
 const ENEMY_DATA = {
   pig:    { name: '豬',   pal: [0xffb3d6, 0xff4f6d], hp: 1,   pts: 10, muts: [['狂衝', '定期加速衝撞'], ['分裂', '倒下時分裂成兩隻小雞']] },
@@ -251,6 +269,17 @@ const THEMES = [
   { name: '沼澤', sky: 0x8fd9c8, g1: 0x6fb9a0, g2: 0x5ea88f, plat: 0x2f6e66, holo: 0x9bff6e },
   { name: '夜色', sky: 0x2a3556, g1: 0x4c5b7a, g2: 0x3f4d6b, plat: 0x9aa8c7, holo: 0x7fffd4 }
 ];
+// 區域：三關一組（兩關小兵＋一關頭目）。theme 為 THEMES 的索引；terrain 地形；traps 陷阱；enemies 特色敵人；boss 頭目
+const REGIONS = {
+  meadow: { icon: '🌾', name: '草原牧場', theme: 0, terrain: 'open',    traps: [],         enemies: ['pig', 'sheep', 'chick'],   boss: 'pig',    tDesc: '平坦開闊，少量矮平台', trDesc: '無，新手區' },
+  desert: { icon: '🏜️', name: '沙漠峽谷', theme: 1, terrain: 'pillars', traps: ['sand'],   enemies: ['hedge', 'mole', 'rabbit'], boss: 'hedge',  tDesc: '跳不上去的高柱與隔板，會擋子彈', trDesc: '流沙減速區' },
+  garden: { icon: '🌸', name: '夢幻花園', theme: 2, terrain: 'multi',   traps: ['spring'], enemies: ['bee', 'rabbit', 'chick'],  boss: 'rabbit', tDesc: '大量高低平台，多層移動', trDesc: '彈跳花（踩到彈高，敵我皆可）' },
+  swamp:  { icon: '🪷', name: '沼澤池塘', theme: 3, terrain: 'lily',    traps: ['poison'], enemies: ['frog', 'turtle', 'mole'],  boss: 'frog',   tDesc: '低矮的浮葉平台', trDesc: '毒沼（站在上面持續扣血）' }
+};
+const REGION_KEYS = Object.keys(REGIONS);
+const CHAOS = { icon: '🌀', name: '混沌地帶', theme: 4, terrain: 'chaos', traps: ['sand', 'poison', 'spring'] };
+// 一局的長度：四個區域（各 3 關）→ 混沌地帶 2 關 → 第 15 關最終魔王
+const REGION_STAGES = 3, REGION_COUNT = 4, FINAL_STAGE = 15, MUT_STAGE = 10;
 // 武器：大招綁在武器上；talents 為該武器的專屬天賦
 const WEAPONS = {
   claw:    { icon: '🐾', name: '標準爪砲', desc: '朝最近的敵人單發射擊，射程遠', ult: '全向衝擊波：推開周圍敵人並清除敵方子彈', talents: ['rapid', 'power', 'split', 'pierce'] },
@@ -378,9 +407,7 @@ function checker(a, b) {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
-function applyTheme() {
-  let i;
-  do { i = Math.floor(Math.random() * THEMES.length); } while (i === lastTheme);
+function applyTheme(i = 0) {
   lastTheme = i;
   theme = THEMES[i];
   scene.background = new THREE.Color(theme.sky);
@@ -465,32 +492,72 @@ function physics(e, dt) {
   e.lastN = n;
 }
 
+/* ---------- 區域與關卡 ---------- */
+// 第 w 關屬於哪個區域、是區域裡的第幾關、是不是頭目關
+function stageInfo(w = S.wave) {
+  const ri = Math.floor((w - 1) / REGION_STAGES);
+  if (ri < REGION_COUNT) {
+    const key = S.route[ri];
+    return { key, reg: REGIONS[key] || CHAOS, ri, sub: (w - 1) % REGION_STAGES + 1, boss: (w - 1) % REGION_STAGES === REGION_STAGES - 1, final: false };
+  }
+  if (w < FINAL_STAGE) return { key: 'chaos', reg: CHAOS, ri, sub: w - REGION_COUNT * REGION_STAGES, boss: false, final: false };
+  if (w === FINAL_STAGE) return { key: 'chaos', reg: CHAOS, ri, sub: 0, boss: true, final: true };
+  // 通關後的無盡混沌：每 3 關一隻頭目
+  return { key: 'chaos', reg: CHAOS, ri, sub: 0, boss: (w - FINAL_STAGE) % 3 === 0, final: false, endless: true };
+}
+// 每個區域開頭（第 1、4、7、10 關）先選門
+const needDoor = w => w <= REGION_COUNT * REGION_STAGES && (w - 1) % REGION_STAGES === 0 && S.route.length < Math.floor((w - 1) / REGION_STAGES) + 1;
+
 /* ---------- 平台生成與轉場 ---------- */
-function genLayout() {
-  const res = [], target = 5 + Math.floor(Math.random() * 4);
-  for (let tries = 0; tries < 400 && res.length < target; tries++) {
-    const sx = 2 + Math.random() * 2, sz = 2 + Math.random() * 2;
+// 地形種類：open 開闊少量矮平台、pillars 跳不上去的高柱與隔板、multi 多層平台、lily 低矮浮葉、chaos 混合
+function placeBoxes(res, n, sizeFn, h, gap, tries = 300) {
+  for (let k = 0, got = 0; k < tries && got < n; k++) {
+    const [sx, sz] = sizeFn();
     const cx = (Math.random() * 2 - 1) * (ARENA - 3 - sx / 2);
     const cz = (Math.random() * 2 - 1) * (ARENA - 3 - sz / 2);
-    const b = mkBox(cx, cz, sx, sz, 1.5);
+    const b = mkBox(cx, cz, sx, sz, h);
     if (Math.hypot(clamp(0, b.min.x, b.max.x), clamp(0, b.min.z, b.max.z)) <= 3) continue;
     let ok = true;
     for (const o of res) {
       const gx = Math.abs(cx - o.cx) - (sx + o.sx) / 2, gz = Math.abs(cz - o.cz) - (sz + o.sz) / 2;
-      if (Math.max(gx, gz) < 3) { ok = false; break; }
+      if (Math.max(gx, gz) < gap) { ok = false; break; }
     }
-    if (ok) res.push({ cx, cz, sx, sz, box: b });
+    if (ok) { res.push({ cx, cz, sx, sz, h, box: b }); got++; }
+  }
+}
+const rnd = (a, b) => a + Math.random() * (b - a);
+const rndi = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function genLayout(terrain = 'open') {
+  const res = [];
+  const low = () => [rnd(2, 4), rnd(2, 4)];
+  const pillar = () => { const r = Math.random(); return r < 0.45 ? [rnd(1.3, 1.8), rnd(1.3, 1.8)] : r < 0.72 ? [1, rnd(4, 6)] : [rnd(4, 6), 1]; };
+  if (terrain === 'open') placeBoxes(res, rndi(3, 5), low, 1.5, 3);
+  else if (terrain === 'pillars') { placeBoxes(res, rndi(6, 8), pillar, 4.5, 2.6); placeBoxes(res, rndi(1, 2), low, 1.5, 2.6); }
+  else if (terrain === 'lily') placeBoxes(res, rndi(7, 9), () => [rnd(1.8, 2.8), rnd(1.8, 2.8)], 0.6, 2.4);
+  else if (terrain === 'multi') {
+    placeBoxes(res, rndi(7, 9), () => [rnd(2.4, 3.6), rnd(2.4, 3.6)], 1.5, 2.4);
+    // 部分平台上再疊一層高台（要先跳上矮平台才上得去）
+    for (const o of res.slice(0, 3)) {
+      const sx = Math.min(1.6, o.sx * 0.6), sz = Math.min(1.6, o.sz * 0.6);
+      const cx = o.cx + (o.sx - sx) / 2 * (Math.random() < 0.5 ? -1 : 1), cz = o.cz + (o.sz - sz) / 2 * (Math.random() < 0.5 ? -1 : 1);
+      res.push({ cx, cz, sx, sz, h: 3, box: mkBox(cx, cz, sx, sz, 3), top: true });
+    }
+  } else { // 混沌：高柱＋矮平台混合
+    placeBoxes(res, rndi(3, 4), pillar, 4.5, 2.6);
+    placeBoxes(res, rndi(3, 4), low, 1.5, 2.6);
   }
   return res;
 }
 function makePlat(l) {
-  const mat = new THREE.MeshStandardMaterial({ color: theme.plat, roughness: 0.8, wireframe: true, transparent: true, opacity: 0.95, emissive: theme.holo, emissiveIntensity: 0.5 });
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(l.sx, 1.5, l.sz), mat);
+  const tall = l.h > 3.5;
+  const col = tall ? new THREE.Color(theme.plat).multiplyScalar(0.75) : l.h < 1 ? new THREE.Color(theme.g2).lerp(new THREE.Color(0x3fae5a), 0.5) : new THREE.Color(theme.plat);
+  const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.8, wireframe: true, transparent: true, opacity: 0.95, emissive: theme.holo, emissiveIntensity: 0.5 });
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(l.sx, l.h, l.sz), mat);
   mesh.position.set(l.cx, 0, l.cz);
   mesh.scale.y = 0.001;
   mesh.castShadow = mesh.receiveShadow = true;
   scene.add(mesh);
-  return { box: l.box, mesh, mat, solid: false };
+  return { box: l.box, mesh, mat, solid: false, h: l.h };
 }
 function disposePlat(p) { scene.remove(p.mesh); p.mesh.geometry.dispose(); p.mat.dispose(); }
 function clearPlats() {
@@ -498,6 +565,7 @@ function clearPlats() {
   for (const p of S.oldPlats) disposePlat(p);
   plats.length = 0;
   S.oldPlats = []; S.newPlats = [];
+  clearZones(zones);
   rebuild();
 }
 function relocatePlayer() {
@@ -510,27 +578,141 @@ function relocatePlayer() {
     }
   }
 }
+
+/* ---------- 陷阱區域：流沙（減速）、毒沼（扣血）、彈跳花（彈高） ---------- */
+const zones = [];
+const ZONE_DEF = {
+  sand:   { color: 0xc99a4a, r: [2.4, 3.2], n: [2, 3] },
+  poison: { color: 0x8a3cff, r: [2.0, 2.8], n: [2, 3] },
+  spring: { color: 0xff7ad9, r: [0.9, 0.9], n: [3, 3] }
+};
+function makeZoneMesh(type, r) {
+  const g = new THREE.Group();
+  const col = ZONE_DEF[type].color;
+  const disc = new THREE.Mesh(GEO.zoneC, matBasic(col, { transparent: true, opacity: 0, depthWrite: false }));
+  disc.rotation.x = -Math.PI / 2; disc.position.y = 0.04; disc.scale.setScalar(r);
+  const rim = new THREE.Mesh(GEO.ringU, matBasic(col, { transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
+  rim.rotation.x = -Math.PI / 2; rim.position.y = 0.05; rim.scale.setScalar(r);
+  g.add(disc, rim);
+  const mats = [disc.material, rim.material];
+  if (type === 'spring') {
+    const pm = new THREE.MeshStandardMaterial({ color: 0xff9ad9, emissive: 0xff4fbf, emissiveIntensity: 0.3, transparent: true, opacity: 0 });
+    const cm = new THREE.MeshStandardMaterial({ color: 0xffe14d, transparent: true, opacity: 0 });
+    for (let i = 0; i < 5; i++) {
+      const pet = new THREE.Mesh(GEO.puff, pm);
+      const a = i / 5 * Math.PI * 2;
+      pet.position.set(Math.cos(a) * 0.45, 0.18, Math.sin(a) * 0.45);
+      pet.scale.set(1.3, 0.5, 1.3);
+      g.add(pet);
+    }
+    const c = new THREE.Mesh(GEO.puff, cm); c.position.y = 0.25; g.add(c);
+    mats.push(pm, cm);
+  }
+  scene.add(g);
+  return { g, mats };
+}
+function makeZones(reg) {
+  const list = [];
+  for (const type of reg.traps) {
+    const d = ZONE_DEF[type];
+    const n = reg.terrain === 'chaos' ? (type === 'spring' ? 2 : 1) : rndi(d.n[0], d.n[1]);
+    for (let k = 0, got = 0; k < 80 && got < n; k++) {
+      const r = rnd(d.r[0], d.r[1]);
+      const x = rnd(-16, 16), z = rnd(-16, 16);
+      if (Math.hypot(x, z) < 4) continue;
+      if (S.newPlats.some(p => x + r > p.box.min.x - 0.6 && x - r < p.box.max.x + 0.6 && z + r > p.box.min.z - 0.6 && z - r < p.box.max.z + 0.6)) continue;
+      if (list.some(o => Math.hypot(o.x - x, o.z - z) < o.r + r + 1.5)) continue;
+      const m = makeZoneMesh(type, r);
+      m.g.position.set(x, 0, z);
+      list.push({ type, x, z, r, ...m, on: false });
+      got++;
+    }
+  }
+  return list;
+}
+function clearZones(list) {
+  for (const zn of list) { scene.remove(zn.g); zn.mats.forEach(m => m.dispose()); }
+  list.length = 0;
+}
+// (x,z) 是否站在某種陷阱上（只算已生效的）
+function zoneAt(x, z, type) {
+  for (const zn of zones) if (zn.on && zn.type === type && Math.hypot(x - zn.x, z - zn.z) < zn.r) return zn;
+  return null;
+}
+function setZoneAlpha(k) {
+  for (const zn of zones) {
+    zn.mats[0].opacity = 0.45 * k; zn.mats[1].opacity = 0.8 * k;
+    for (let i = 2; i < zn.mats.length; i++) zn.mats[i].opacity = k;
+  }
+}
+function updateZones(dt) {
+  const t = S.time;
+  for (const zn of zones) {
+    if (!zn.on) continue;
+    if (zn.type === 'poison') {
+      zn.mats[0].opacity = 0.4 + 0.12 * Math.sin(t * 3 + zn.x);
+      if (Math.random() < dt * 4) burst(zn.x + rnd(-zn.r, zn.r) * 0.7, 0.1, zn.z + rnd(-zn.r, zn.r) * 0.7, 0xb36bff, 1);
+    } else if (zn.type === 'sand') {
+      zn.g.rotation.y += dt * 0.4;
+    } else if (zn.type === 'spring') {
+      zn.g.scale.y = 1 + 0.15 * Math.sin(t * 6 + zn.z);
+    }
+  }
+  // 玩家：毒沼每 1.2 秒扣 1 血；彈跳花把人彈高
+  if (P.pos.y < 0.3 && P.dashT <= 0) {
+    if (zoneAt(P.pos.x, P.pos.z, 'poison')) {
+      P.poisonT += dt;
+      if (P.poisonT >= 1.2) { P.poisonT = 0; hurtPlayer(1, 0, 0); }
+    } else P.poisonT = Math.max(0, P.poisonT - dt);
+    const sp = P.grounded && zoneAt(P.pos.x, P.pos.z, 'spring');
+    if (sp && P.vel.y <= 0.5) springBounce(P, sp, 15);
+  } else P.poisonT = Math.max(0, P.poisonT - dt);
+  for (const e of enemies) {
+    if (e.state !== 'live' || e.boss || e.kind === 'bee' || e.under || !e.grounded || e.pos.y > 0.3) continue;
+    const sp = zoneAt(e.pos.x, e.pos.z, 'spring');
+    if (sp && e.vel.y <= 0.5) springBounce(e, sp, 12);
+  }
+}
+function springBounce(ent, zn, v) {
+  ent.vel.y = v; ent.grounded = false;
+  if (ent === P) { P.airJumped = false; }
+  effect(zn.x, 0.1, zn.z, 0xff7ad9, 1.6, 0.3);
+  burst(zn.x, 0.4, zn.z, 0xff9ad9, 6);
+  zn.g.scale.y = 0.4;
+}
+// 流沙減速倍率（沙漠菁英不吃減速）
+const sandMul = (x, z, y, elite = false) => y < 0.3 && !elite && zoneAt(x, z, 'sand') ? 0.5 : 1;
+
 function startTransition() {
-  applyTheme();
+  const info = stageInfo();
+  S.stage = info;
+  S.region = info.key;
+  applyTheme(info.reg.theme);
   S.oldPlats = plats.splice(0);
   for (const p of S.oldPlats) { p.solid = false; p.mat.wireframe = true; p.mat.transparent = true; }
+  clearZones(zones);
   rebuild();
-  S.newPlats = genLayout().map(l => { const p = makePlat(l); plats.push(p); return p; });
-  // 撐滿 FINAL_TIME 後的下一波改為最終魔王
-  S.final = S.time >= FINAL_TIME;
-  S.boss = S.final || S.wave % 5 === 0;
+  S.newPlats = genLayout(info.reg.terrain).map(l => { const p = makePlat(l); plats.push(p); return p; });
+  zones.push(...makeZones(info.reg));
+  setZoneAlpha(0);
+  S.final = info.final;
+  S.boss = info.boss;
   S.total = S.boss ? 1 : 5 + 2 * (S.wave - 1);
   S.killedW = 0; S.spawnedW = 0; S.spawnT = 0.6;
   S.phase = 'trans'; S.tt = 0; S.solid = false;
-  const evolve = S.wave === MUT_WAVE && !S.boss;
-  showBanner(S.final ? `第 ${S.wave} 波　最終魔王` : S.boss ? `第 ${S.wave} 波　頭目來襲` : evolve ? `第 ${S.wave} 波　敵人進化！` : `第 ${S.wave} 波`);
+  // 本區的特色敵人加入名單（混沌地帶用全部見過的）
+  if (REGIONS[info.key]) for (const k of REGIONS[info.key].enemies) RUN.seen.add(k);
+  const evolve = S.wave === MUT_STAGE && !S.boss;
+  const head = `第 ${S.wave} 關`;
+  showBanner(S.final ? `${head}　最終魔王` : S.boss ? `${head}　頭目來襲` : evolve ? `${head}　敵人進化！` :
+    info.sub === 1 ? `${head}　${info.reg.name}` : head);
 }
 function updateTrans(dt) {
   S.tt += dt;
   const t = S.tt;
   if (t < 0.8) {
     const k = Math.max(0.001, 1 - t / 0.8);
-    for (const p of S.oldPlats) { p.mesh.scale.y = k; p.mesh.position.y = 1.5 - 0.75 * k; p.mat.opacity = k; }
+    for (const p of S.oldPlats) { p.mesh.scale.y = k; p.mesh.position.y = p.h - p.h / 2 * k; p.mat.opacity = k; }
   } else if (S.oldPlats.length) {
     for (const p of S.oldPlats) disposePlat(p);
     S.oldPlats = [];
@@ -540,15 +722,18 @@ function updateTrans(dt) {
   if (sweeping) scanLine.position.x = -20 + (t - 0.8) / 0.8 * 40;
   if (t >= 1.6) {
     const k = Math.max(0.001, Math.min(1, (t - 1.6) / 0.8));
-    for (const p of S.newPlats) { p.mesh.scale.y = k; p.mesh.position.y = 0.75 * k; }
+    for (const p of S.newPlats) { p.mesh.scale.y = k; p.mesh.position.y = p.h / 2 * k; }
+    setZoneAlpha(k);
   }
   if (t >= 2.4 && !S.solid) {
     S.solid = true;
     for (const p of S.newPlats) {
       p.solid = true;
       p.mat.wireframe = false; p.mat.transparent = false; p.mat.opacity = 1; p.mat.emissiveIntensity = 0;
-      p.mesh.scale.y = 1; p.mesh.position.y = 0.75;
+      p.mesh.scale.y = 1; p.mesh.position.y = p.h / 2;
     }
+    for (const zn of zones) zn.on = true;
+    setZoneAlpha(1);
     rebuild();
     relocatePlayer();
   }
@@ -575,6 +760,7 @@ const GEO = {
   shadowC: new THREE.CircleGeometry(0.6, 20),
   path: new THREE.PlaneGeometry(1.2, 20),
   ringU: new THREE.RingGeometry(0.85, 1, 48),
+  zoneC: new THREE.CircleGeometry(1, 32),
   item: new THREE.SphereGeometry(0.32, 14, 12),
   itemRing: new THREE.TorusGeometry(0.46, 0.03, 6, 24),
   beak: new THREE.ConeGeometry(RC * 0.2, RC * 0.5, 8),
@@ -1035,8 +1221,6 @@ const BOSS_BULLET_RATE = 0.11;  // 頭目每秒最多吃下的子彈傷害（佔
 const BOSS_BULLET_BURST = 0.08; // 子彈傷害預算池上限（佔最大血量比例）
 const BOSS_OVERFLOW = 0.02;     // 預算用完後，超出的子彈傷害仍計入的比例
 const FINAL_BULLET_RATE = 0.075; // 最終魔王的子彈傷害回復速度（比一般頭目更耐打）
-const FINAL_TIME = 300;         // 撐滿 5 分鐘後，該波結束改進最終魔王
-const MUT_WAVE = 11;            // 第 10 波之後敵人開始進化
 const S = {
   mode: 'menu', wave: 1, phase: 'trans', tt: 0, solid: false,
   time: 0, final: false, score: 0, hitstop: 0, won: false, lastLook: '',
@@ -1046,13 +1230,14 @@ const S = {
   kills: 0, bossKills: 0, killsSinceHeal: 0,
   buff: { frenzy: 0, rush: 0 },
   pickGold: false, choices: [], pickLock: 0,
-  weapon: SAVE.last.weapon, chips: SAVE.last.chips.slice(), ult: null
+  weapon: SAVE.last.weapon, chips: SAVE.last.chips.slice(), ult: null,
+  route: [], region: '', stage: null, endless: false, doorOpts: [], doorLock: 0, glitch: 0
 };
 
 /* ---------- 玩家 ---------- */
 const P = Object.assign(createEntity('cat', false), {
   inv: 0, hurtT: 0, dashT: 0, dashCd: 0, dashId: 0, atkT: 0, beamT: 0,
-  dashN: 1, bounceCd: 0, airJumped: false, slamming: false, slamY: 0, lagT: 0,
+  dashN: 1, bounceCd: 0, airJumped: false, slamming: false, slamY: 0, lagT: 0, poisonT: 0,
   dashDir: new THREE.Vector3(0, 0, 1), shield: false
 });
 recalcStats();
@@ -1095,6 +1280,13 @@ window.addEventListener('keydown', e => {
   if (c === 'Escape' || c === 'KeyP') {
     if (S.mode === 'play') pauseGame();
     else if (S.mode === 'pause') resumeGame();
+    return;
+  }
+  if (S.mode === 'doors') {
+    keys.add(c);
+    if (e.repeat || S.doorLock > 0) return;
+    const map = { Digit1: 0, KeyJ: 0, Digit2: 1, KeyK: 1 };
+    if (c in map) chooseDoor(map[c]);
     return;
   }
   if (S.mode === 'pick') {
@@ -1534,9 +1726,9 @@ function updatePlayer(dt) {
     trail(P.pos.x, P.pos.y + R, P.pos.z, 0x7fe9ff);
     trail(P.pos.x, P.pos.y + R, P.pos.z, S.buff.rush > 0 ? 0x33e5ff : 0xffffff);
   } else {
-    const k = 1 - Math.exp(-14 * dt);
-    P.vel.x += (mx * A.moveSpeed - P.vel.x) * k;
-    P.vel.z += (mz * A.moveSpeed - P.vel.z) * k;
+    const k = 1 - Math.exp(-14 * dt), ms = A.moveSpeed * sandMul(P.pos.x, P.pos.z, P.pos.y);
+    P.vel.x += (mx * ms - P.vel.x) * k;
+    P.vel.z += (mz * ms - P.vel.z) * k;
   }
   if (P.grounded) P.airJumped = false;
   if (takePress('jump') && P.dashT <= 0 && !lag) {
@@ -1644,29 +1836,43 @@ function shockwave(x, z, r, dmg) {
 }
 
 /* ---------- 本局敵人組成與進化 ---------- */
-// 每局：豬固定登場，其餘 8 種隨機抽 6 種、依隨機順序在第 2、3、4、6、7、8 波陸續加入
-// 第 11 波起每種敵人各自隨機走 A 或 B 一條強化路線，所以每局遇到的敵人與行為都不太一樣
-const RUN = { unlock: {}, mut: {} };
+// 敵人種類由區域決定（混沌地帶用本局見過的全部）；
+// 第 10 關起每種敵人各自固定走 A 或 B 一條強化路線，混沌地帶 A、B 兩型同時出現
+const RUN = { mut: {}, seen: new Set(), bosses: [] };
 function newRun() {
-  const others = ['rabbit', 'frog', 'bee', 'hedge', 'chick', 'sheep', 'mole', 'turtle'].sort(() => Math.random() - 0.5).slice(0, 6);
-  RUN.unlock = { pig: 1 };
-  [2, 3, 4, 6, 7, 8].forEach((w, i) => { RUN.unlock[others[i]] = w; });
   RUN.mut = {};
   for (const k of Object.keys(MUTS)) RUN.mut[k] = Math.random() < 0.5 ? 'A' : 'B';
+  RUN.seen = new Set();
+  RUN.bosses = [];
 }
 newRun();
-const mutOf = kind => (S.wave >= MUT_WAVE && MUTS[kind]) ? RUN.mut[kind] : '';
+const mutOf = kind => {
+  if (!MUTS[kind] || S.wave < MUT_STAGE) return '';
+  if (S.region === 'chaos') return Math.random() < 0.5 ? 'A' : 'B';
+  return RUN.mut[kind];
+};
 function mutText() {
-  return Object.keys(RUN.unlock).filter(k => RUN.unlock[k] <= S.wave)
-    .map(k => `${KIND_NAME[k]}・${MUTS[k][RUN.mut[k] === 'A' ? 0 : 1][0]}`).join('　');
+  if (S.region === 'chaos') return '混沌地帶裡 A、B 兩型都會出現';
+  return [...RUN.seen].map(k => `${KIND_NAME[k]}・${MUTS[k][RUN.mut[k] === 'A' ? 0 : 1][0]}`).join('　');
 }
 
 /* ---------- 敵人生成 ---------- */
 function pickType() {
-  const p = Object.keys(RUN.unlock).filter(k => RUN.unlock[k] <= S.wave);
+  const reg = REGIONS[S.region];
+  // 區域裡第一種敵人是主力（一半機率），其餘平分
+  if (reg) return Math.random() < 0.5 ? reg.enemies[0] : reg.enemies[1 + Math.floor(Math.random() * (reg.enemies.length - 1))];
+  const p = [...RUN.seen];
+  if (!p.length) return 'pig';
   return p[Math.floor(Math.random() * p.length)];
 }
-function bossLevel() { return Math.max(1, Math.floor(S.wave / 5)); }
+// 頭目等級依第幾個區域；最終魔王 5 級；無盡混沌每 3 關再 +1
+function bossLevel() {
+  if (S.final) return 5;
+  if (S.wave > FINAL_STAGE) return 5 + Math.floor((S.wave - FINAL_STAGE) / 3);
+  return Math.min(4, Math.floor((S.wave - 1) / REGION_STAGES) + 1);
+}
+// 頭目的拿手招式：最終魔王會混入本局打過的其他頭目的拿手招
+const hasLook = (e, k) => e.look === k || (e.mix && e.mix.includes(k));
 function edgePoint() {
   let x = 0, z = 0;
   for (let k = 0; k < 15; k++) {
@@ -1683,8 +1889,12 @@ function spawnEnemy(kind, x, z, elite, opt = {}) {
   if (x === undefined) ({ x, z } = edgePoint());
   let look = 'pig';
   if (kind === 'boss') {
-    const pool = BOSS_LOOKS.filter(l => l !== S.lastLook);
-    look = pool[Math.floor(Math.random() * pool.length)];
+    const reg = REGIONS[S.region];
+    if (reg) look = reg.boss;
+    else {
+      const pool = RUN.bosses.length ? RUN.bosses : BOSS_LOOKS;
+      look = pool[Math.floor(Math.random() * pool.length)];
+    }
     S.lastLook = look;
   }
   const e = createEntity(kind, !!elite, look);
@@ -1693,7 +1903,7 @@ function spawnEnemy(kind, x, z, elite, opt = {}) {
   e.mut = mut;
   if (kind === 'boss') {
     e.final = S.final;
-    e.maxHp = e.hp = (30 + w * 3) * (e.final ? 2 : 1);
+    e.maxHp = e.hp = (30 + w * 3) * (e.final ? 2 : 1) * (w > FINAL_STAGE ? 1.5 : 1);
   } else {
     e.maxHp = e.hp = Math.max(1, Math.ceil((2 + w * 0.6) * (elite ? 3 : 1) * HPM[kind] * (mut ? 1.25 : 1)));
   }
@@ -1730,7 +1940,9 @@ function spawnEnemy(kind, x, z, elite, opt = {}) {
   if (kind === 'chick') e.pcd = 1 + Math.random();
   if (mut) { e.ringMat.emissive.setHex(0xb36bff); e.ringMat.emissiveIntensity = 1.2; }
   if (kind === 'boss') {
-    e.lv = bossLevel() * (e.final ? 2 : 1);
+    e.lv = bossLevel();
+    if (e.final || S.wave > FINAL_STAGE) e.mix = RUN.bosses.filter(k => k !== look);
+    if (!e.final && S.wave <= FINAL_STAGE && !RUN.bosses.includes(look)) RUN.bosses.push(look);
     e.cd = 1.5;
     e.rate = e.final ? FINAL_BULLET_RATE : BOSS_BULLET_RATE;
     e.budgetMax = e.maxHp * BOSS_BULLET_BURST;
@@ -1920,7 +2132,8 @@ function updateMole(e, dt, ux, uz, d, px, pz, dx, dz) {
   e.mt -= dt;
   const popR = e.mut === 'B' ? 2.6 : 1.6;
   if (e.ms === 'up') {
-    e.vel.x = ux * e.speed + e.kb.x; e.vel.z = uz * e.speed + e.kb.z;
+    const ms = e.speed * sandMul(e.pos.x, e.pos.z, e.pos.y);
+    e.vel.x = ux * ms + e.kb.x; e.vel.z = uz * ms + e.kb.z;
     e.coreMat.emissive.setScalar(e.flash > 0 ? 0.9 : 0); e.coreMat.emissiveIntensity = 1;
     physics(e, dt);
     sync(e, dt, px, pz, dx / d, dz / d);
@@ -1976,7 +2189,8 @@ function updateTurtle(e, dt, ux, uz, d, px, pz, dx, dz) {
       const nl = Math.hypot(e.lastN.x, e.lastN.z);
       if (nl > 0.1) { const nx = e.lastN.x / nl, nz = e.lastN.z / nl, dot = mx * nx + mz * nz; if (dot < 0) { mx -= nx * dot; mz -= nz * dot; } }
     }
-    e.vel.x = mx * e.speed + e.kb.x; e.vel.z = mz * e.speed + e.kb.z;
+    const ts = e.speed * sandMul(e.pos.x, e.pos.z, e.pos.y);
+    e.vel.x = mx * ts + e.kb.x; e.vel.z = mz * ts + e.kb.z;
     if (e.cd <= 0 && e.grounded) { e.ts = 'wind'; e.t2 = 0.7; e.cdir = { x: ux, z: uz }; makePath(e); updatePath(e); }
   } else if (e.ts === 'wind') {
     glow = true;
@@ -2022,7 +2236,7 @@ function updateTurtle(e, dt, ux, uz, d, px, pz, dx, dz) {
 function sheepHeal(e) {
   const r = e.mut === 'A' ? 9 : 6, amt = e.mut === 'A' ? 4 : 2;
   for (const o of enemies) {
-    if (o === e || o.boss || !targetable(o) || o.hp >= o.maxHp) continue;
+    if (o === e || o.boss || o.kind === 'sheep' || !targetable(o) || o.hp >= o.maxHp) continue;
     if (Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z) > r) continue;
     o.hp = Math.min(o.maxHp, o.hp + amt);
     damageText(o.pos.x, o.pos.y + R * o.size * 2.2, o.pos.z, '+' + amt, '#66ff88');
@@ -2058,7 +2272,7 @@ function updateEnemy(e, dt) {
   if (e.kind === 'turtle') { updateTurtle(e, dt, ux, uz, d, px, pz, dx, dz); return; }
   if (e.kind === 'boss') { updateBoss(e, dt, ux, uz, d); physics(e, dt); sync(e, dt, px, pz, dx, dz); return; }
 
-  let spd = e.speed, mv = true, hop = false, emR = false, emC = RED;
+  let spd = e.speed * sandMul(e.pos.x, e.pos.z, e.pos.y, e.elite && S.region === 'desert'), mv = true, hop = false, emR = false, emC = RED;
   if (e.kind === 'pig') {
     if (e.elite || e.mut === 'A') {
       e.dcd -= dt;
@@ -2193,7 +2407,7 @@ function startBossAttack(e, ux, uz) {
     e.reps = 2 + extra;
   } else if (a === 'slam') {
     e.st = 'slamWind'; e.t2 = 0.4;
-    e.reps = (e.lv >= 3 ? 1 : 0) + extra + (e.look === 'frog' ? 1 : 0);
+    e.reps = (e.lv >= 3 ? 1 : 0) + extra + (hasLook(e, 'frog') ? 1 : 0);
     bossSlamTarget(e);
   } else {
     e.st = 'spiral'; e.t2 = 2 + 0.3 * e.lv; e.t3 = 0; e.spin = Math.random() * 6.28;
@@ -2227,7 +2441,7 @@ function updateBoss(e, dt, ux, uz, d) {
       if (e.t2 <= 0) { e.st = 'rush'; e.t2 = 0.6; removePath(e); }
       break;
     case 'rush': {
-      const sp = (e.look === 'pig' ? 19 : 16) * (e.angry ? 1.15 : 1);
+      const sp = (hasLook(e, 'pig') ? 19 : 16) * (e.angry ? 1.15 : 1);
       e.vel.x = e.cdir.x * sp; e.vel.z = e.cdir.z * sp;
       e.t2 -= dt;
       if (Math.random() < 0.6) burst(e.pos.x, 0.3, e.pos.z, RED, 1);
@@ -2263,7 +2477,7 @@ function updateBoss(e, dt, ux, uz, d) {
       e.vel.x *= 0.9; e.vel.z *= 0.9;
       e.t2 -= dt;
       if (e.t2 <= 0) {
-        const n = (e.lv >= 4 ? 7 : 5) + (e.look === 'rabbit' ? 2 : 0), base = Math.atan2(uz, ux);
+        const n = (e.lv >= 4 ? 7 : 5) + (hasLook(e, 'rabbit') ? 2 : 0), base = Math.atan2(uz, ux);
         for (let i = 0; i < n; i++) {
           const an = base + (i - (n - 1) / 2) * 0.18;
           fireHostile(e.pos.x, cy, e.pos.z, Math.cos(an) * 9, Math.sin(an) * 9);
@@ -2304,7 +2518,7 @@ function updateBoss(e, dt, ux, uz, d) {
       e.spin += dt * 2.6;
       if (e.t3 <= 0) {
         e.t3 = 0.09;
-        const arms = (e.lv >= 4 ? 3 : 2) + (e.look === 'hedge' ? 1 : 0);
+        const arms = (e.lv >= 4 ? 3 : 2) + (hasLook(e, 'hedge') ? 1 : 0);
         for (let k = 0; k < arms; k++) {
           const an = e.spin + k * Math.PI * 2 / arms;
           fireHostile(e.pos.x, cy, e.pos.z, Math.cos(an) * 6.5, Math.sin(an) * 6.5);
@@ -2406,7 +2620,7 @@ function loadTop() {
 }
 // 加入本局成績，回傳名次（1～3），沒進前三回傳 0
 function saveTop(rec) {
-  const list = loadTop();
+  const list = loadTop().filter(r => r.ts !== rec.ts);
   list.push(rec);
   list.sort((a, b) => b.score - a.score || a.ts - b.ts);
   SAVE.top = list.slice(0, 3);
@@ -2423,7 +2637,7 @@ function topHTML(meRank = 0) {
   const list = loadTop();
   if (!list.length) return '尚無紀錄';
   return list.map((r, i) =>
-    `<div class="${i + 1 === meRank ? 'me' : ''}">${i + 1}. ${r.score.toLocaleString()} 分　${fmtDate(r.ts)}${r.win ? '　🏆' : ''}${r.weapon && WEAPONS[r.weapon] ? '　' + WEAPONS[r.weapon].icon : ''}${(r.chips || []).map(k => CHIPS[k] ? CHIPS[k].icon : '').join('')}</div>`
+    `<div class="${i + 1 === meRank ? 'me' : ''}">${i + 1}. ${r.score.toLocaleString()} 分　${fmtDate(r.ts)}${r.win ? '　🏆' : ''}${r.endless ? '∞' : ''}${r.weapon && WEAPONS[r.weapon] ? '　' + WEAPONS[r.weapon].icon : ''}${(r.chips || []).map(k => CHIPS[k] ? CHIPS[k].icon : '').join('')}</div>`
   ).join('');
 }
 
@@ -2508,8 +2722,65 @@ function choosePick(i) {
 }
 function advanceWave() {
   S.wave++;
+  if (needDoor(S.wave)) { openDoors(); return; }
   S.mode = 'play';
   startTransition();
+}
+
+/* ---------- 選門（每個區域開頭，兩扇門二選一） ---------- */
+const DOOR_LOCK = 0.6;
+function openDoors() {
+  S.mode = 'doors';
+  S.doorLock = DOOR_LOCK;
+  keys.clear();
+  press.dash = press.ult = press.jump = false;
+  const left = REGION_KEYS.filter(k => !S.route.includes(k)).sort(() => Math.random() - 0.5);
+  S.doorOpts = left.slice(0, 2);
+  const n = S.route.length + 1;
+  $('doorTitle').textContent = n === 1 ? '選擇出發的區域' : `第 ${n} 個區域：選一扇門`;
+  const box = $('doorCards');
+  box.innerHTML = '';
+  box.classList.add('locked');
+  S.doorOpts.forEach((k, i) => {
+    const r = REGIONS[k];
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `<div class="key">${i + 1} / ${'JK'[i]}</div><div class="ico">${r.icon}</div><b>${r.name}</b>` +
+      `<p class="dl"><span>地形</span>　${r.tDesc}</p>` +
+      `<p class="dl"><span>陷阱</span>　${r.trDesc}</p>` +
+      `<p class="dl"><span>敵人</span>　${r.enemies.map(e => KIND_NAME[e]).join('、')}</p>` +
+      `<p class="dl"><span>頭目</span>　${BOSS_NAME[r.boss]}</p>`;
+    card.addEventListener('click', () => chooseDoor(i));
+    box.appendChild(card);
+  });
+  const bar = $('doorLockBar');
+  bar.style.opacity = '1';
+  bar.firstChild.style.width = '0%';
+  $('doors').classList.remove('hide');
+  $('doors').scrollTop = 0;
+}
+function updateDoorLock(dt) {
+  if (S.doorLock <= 0) return;
+  S.doorLock = Math.max(0, S.doorLock - dt);
+  $('doorLockBar').firstChild.style.width = ((1 - S.doorLock / DOOR_LOCK) * 100) + '%';
+  if (S.doorLock <= 0) { $('doorCards').classList.remove('locked'); $('doorLockBar').style.opacity = '0'; }
+}
+function chooseDoor(i) {
+  if (S.mode !== 'doors' || S.doorLock > 0) return;
+  const k = S.doorOpts[i];
+  if (!k) return;
+  S.route.push(k);
+  $('doors').classList.add('hide');
+  S.mode = 'play';
+  startTransition();
+}
+// 擊敗最終魔王後可以繼續挑戰無盡混沌（先拿一次金色天賦）
+function continueEndless() {
+  if (S.mode !== 'over' || !S.won || S.endless) return;
+  S.endless = true;
+  $('over').classList.add('hide');
+  S.mode = 'play';
+  openPick(true);
 }
 
 /* ---------- 暫停 ---------- */
@@ -2519,7 +2790,8 @@ function pauseGame() {
   keys.clear();
   press.dash = press.ult = press.jump = false;
   $('pauseTalents').innerHTML = weaponChip() + (chipsHTML() || '<span class="chip">尚未取得天賦</span>');
-  $('pauseMut').innerHTML = S.wave >= MUT_WAVE ? '本局敵人進化：' + mutText() : '';
+  $('pauseMut').innerHTML = (S.route.length ? '路線：' + S.route.map(k => REGIONS[k].name).join(' → ') + '<br>' : '') +
+    (S.wave >= MUT_STAGE ? '本局敵人進化：' + mutText() : '');
   $('pause').classList.remove('hide');
 }
 function resumeGame() {
@@ -2574,14 +2846,16 @@ function resetGame() {
     oldPlats: [], newPlats: [],
     kills: 0, bossKills: 0, killsSinceHeal: 0,
     buff: { frenzy: 0, rush: 0 },
-    pickGold: false, choices: [], pickLock: 0
+    pickGold: false, choices: [], pickLock: 0,
+    route: [], region: '', stage: null, endless: false, doorOpts: [], doorLock: 0, glitch: 0, runTs: 0
   });
   keys.clear();
   press.dash = press.ult = press.jump = false;
-  for (const id of ['menu', 'loadout', 'pause', 'pick', 'over']) $(id).classList.add('hide');
+  for (const id of ['menu', 'loadout', 'pause', 'pick', 'doors', 'over']) $(id).classList.add('hide');
   $('bossBar').classList.remove('show');
   lastBuffs = ''; lastTalents = ''; lastScore = ''; lastWave = '';
-  startTransition();
+  applyTheme(0);
+  openDoors();
 }
 function startGame() { if (S.mode === 'loadout') $('loadout').classList.add('hide'); resetGame(); }
 /* ---------- 出發準備（配裝） ---------- */
@@ -2647,10 +2921,11 @@ function chooseWeapon(k) {
 function goMenu() {
   if (S.mode !== 'pause' && S.mode !== 'over') return;
   clearWorld();
-  Object.assign(S, { mode: 'menu', wave: 1, phase: 'trans', boss: false, final: false, total: 0, spawnedW: 0, time: 0, score: 0, hitstop: 0, charge: 0, shake: 0, buff: { frenzy: 0, rush: 0 }, pickLock: 0 });
+  applyTheme(0);
+  Object.assign(S, { mode: 'menu', wave: 1, phase: 'trans', boss: false, final: false, total: 0, spawnedW: 0, time: 0, score: 0, hitstop: 0, charge: 0, shake: 0, buff: { frenzy: 0, rush: 0 }, pickLock: 0, route: [], region: '', stage: null, endless: false, doorLock: 0 });
   keys.clear();
   press.dash = press.ult = press.jump = false;
-  for (const id of ['pause', 'pick', 'over']) $(id).classList.add('hide');
+  for (const id of ['pause', 'pick', 'doors', 'over']) $(id).classList.add('hide');
   $('bossBar').classList.remove('show');
   lastBuffs = ''; lastTalents = ''; lastScore = ''; lastWave = '';
   $('topMenu').innerHTML = topHTML();
@@ -2671,12 +2946,17 @@ function endRun(win) {
     S.score += bonus;
   }
   const cleared = win ? S.wave : Math.max(0, S.wave - 1);
-  const rank = saveTop({ score: S.score, ts: Date.now(), wave: cleared, win, weapon: S.weapon, chips: S.chips.slice() });
-  $('overTitle').textContent = win ? '任務完成！' : '任務失敗';
+  // 無盡混沌沿用通關時那一筆紀錄（同一局只佔一個名次）
+  const rec = { score: S.score, ts: S.endless && S.runTs ? S.runTs : Date.now(), wave: cleared, win: win || S.endless, endless: S.endless, weapon: S.weapon, chips: S.chips.slice() };
+  S.runTs = rec.ts;
+  const rank = saveTop(rec);
+  $('overTitle').textContent = S.endless ? '無盡混沌結束' : win ? '任務完成！' : '任務失敗';
+  $('endlessBtn').style.display = win && !S.endless ? '' : 'none';
   $('overStats').innerHTML =
     `<b style="font-size:26px;color:var(--gold)">${S.score.toLocaleString()} 分</b>${rank ? `　<span style="color:var(--gold)">第 ${rank} 名！</span>` : ''}<br>` +
     (win ? `通關獎勵 +${bonus.toLocaleString()}（含剩餘血量）<br>` : '') +
-    `${win ? '通關' : '撐過'} ${cleared} 波　時間 ${fmtTime(S.time)}　擊殺 ${S.kills}　頭目 ${S.bossKills}`;
+    `${win ? '通關' : '撐過'} ${cleared} 關　時間 ${fmtTime(S.time)}　擊殺 ${S.kills}　頭目 ${S.bossKills}` +
+    (S.route.length ? `<br>路線：${S.route.map(k => REGIONS[k].icon + REGIONS[k].name).join(' → ')}` : '');
   $('overTalents').innerHTML = weaponChip() + (chipsHTML() || '<span class="chip">尚未取得天賦</span>');
   $('topOver').innerHTML = '<b>最高分</b><br>' + topHTML(rank);
   $('topMenu').innerHTML = topHTML();
@@ -2722,12 +3002,13 @@ function updateHud() {
     : `貓咪 HP ${Math.max(0, Math.ceil(P.hp))} / ${A.maxHp}`;
 
   const remain = enemies.length + Math.max(0, S.total - S.spawnedW);
-  const left = FINAL_TIME - S.time;
-  // 直向時計時換到第二行（\n 在橫向的 nowrap 下只會顯示成空白）
-  const clock = S.final ? '' : left > 0 ? `\n⏱ ${fmtTime(S.time)} / ${fmtTime(FINAL_TIME)}` : '\n⏱ 本波後最終魔王';
+  // 直向時區域名換到第二行（\n 在橫向的 nowrap 下只會顯示成空白）
+  const info = S.stage;
+  const where = !info ? '' : info.final ? '\n混沌地帶　最終魔王' : info.endless ? '\n無盡混沌' :
+    info.key === 'chaos' ? `\n混沌地帶 ${info.sub}/2` : `\n${info.reg.name} ${info.sub}/${REGION_STAGES}`;
   const wt = S.phase === 'trans'
-    ? `第 ${S.wave} 波${clock}`
-    : `第 ${S.wave} 波${S.final ? '　最終魔王' : S.boss ? '　頭目' : '　剩餘 ' + remain}${clock}`;
+    ? `第 ${S.wave} 關${where}`
+    : `第 ${S.wave} 關${S.boss ? '　頭目' : '　剩餘 ' + remain}${where}`;
   if (wt !== lastWave) { $('waveHud').textContent = wt; lastWave = wt; }
   const sc = S.score.toLocaleString();
   if (sc !== lastScore) { $('scoreHud').firstChild.textContent = sc; lastScore = sc; }
@@ -2834,6 +3115,20 @@ function updateCamera(dt) {
   sun.position.set(camTarget.x + 10, 24, camTarget.z + 8);
 }
 
+/* ---------- 混沌地帶：天空不時閃一下別的顏色 ---------- */
+function updateGlitch(dt) {
+  if (S.region !== 'chaos') return;
+  S.glitch -= dt;
+  if (S.glitch <= 0) {
+    if (S.glitchOn) { scene.background.setHex(theme.sky); S.glitchOn = false; S.glitch = rnd(1.5, 3.5); }
+    else {
+      scene.background.setHex(THEMES[rndi(0, 3)].sky);
+      S.glitchOn = true; S.glitch = 0.12;
+      if (Math.random() < 0.5) scanLine.material.opacity = 0.5, scanLine.position.x = rnd(-18, 18);
+    }
+  } else if (!S.glitchOn && S.phase === 'fight') scanLine.material.opacity = Math.max(0, scanLine.material.opacity - dt * 3);
+}
+
 /* ---------- 主更新 ---------- */
 // 轉場期間玩家照常移動、射擊（只是不生成敵人）
 function update(rdt) {
@@ -2843,12 +3138,15 @@ function update(rdt) {
   if (live && S.hitstop > 0) { S.hitstop = Math.max(0, S.hitstop - rdt); dt = rdt * 0.08; }
   const dtE = live ? dt : 0;
   if (S.mode === 'pick') updatePickLock(rdt);
+  if (S.mode === 'doors') updateDoorLock(rdt);
   if (live) {
     S.time += rdt;
     updatePlayer(dt);
     updateEnemies(dt);
     updateBullets(dt);
     updateBurns(dt);
+    updateZones(dt);
+    updateGlitch(rdt);
     updateHostiles(dt);
     playerContacts();
     if (S.mode === 'play') {
@@ -2878,6 +3176,7 @@ $('gameInfo').innerHTML = `喵球滾滾 Meowroll　${VERSION}　發佈日期 ${R
 $('resumeBtn').addEventListener('click', resumeGame);
 $('restartBtn2').addEventListener('click', resetGame);
 $('retryBtn').addEventListener('click', resetGame);
+$('endlessBtn').addEventListener('click', continueEndless);
 $('menuBtn2').addEventListener('click', goMenu);
 $('menuBtn3').addEventListener('click', goMenu);
 
