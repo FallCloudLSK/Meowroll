@@ -387,7 +387,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.19.2', RELEASE = '2026-12-19';
+const VERSION = 'v0.19.3', RELEASE = '2026-12-19';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -421,7 +421,8 @@ const THEMES = [
   { name: '沼澤', sky: 0x8fd9c8, g1: 0x6fb9a0, g2: 0x5ea88f, plat: 0x2f6e66, holo: 0x9bff6e },
   { name: '夜色', sky: 0x2a3556, g1: 0x4c5b7a, g2: 0x3f4d6b, plat: 0x9aa8c7, holo: 0x7fffd4 },
   { name: '冰原', sky: 0xd8f2ff, g1: 0xeaf8ff, g2: 0xcfe9f7, plat: 0x8fc8e6, holo: 0x3fb8ff },
-  { name: '熔岩', sky: 0x3a1f1f, g1: 0x5a2e22, g2: 0x4a261c, plat: 0x8a5a3a, holo: 0xff7a1a }
+  { name: '熔岩', sky: 0x3a1f1f, g1: 0x5a2e22, g2: 0x4a261c, plat: 0x8a5a3a, holo: 0xff7a1a },
+  { name: '溪谷', sky: 0xbfe8ff, g1: 0x9ccf7a, g2: 0x8cc36a, plat: 0x8a8f99, holo: 0x46d1ff }
 ];
 // 區域：三關一組（兩關小兵＋一關頭目）。theme 為 THEMES 的索引；terrain 地形；traps 陷阱；enemies 特色敵人；boss 頭目
 const REGIONS = {
@@ -430,8 +431,19 @@ const REGIONS = {
   garden: { icon: '🌸', name: '夢幻花園', theme: 2, terrain: 'multi',   traps: ['spring'], enemies: ['bee', 'rabbit', 'chick'],  boss: 'rabbit', tDesc: '大量高低平台，多層移動', trDesc: '彈跳花（踩到彈高，敵我皆可）' },
   swamp:  { icon: '🪷', name: '沼澤池塘', theme: 3, terrain: 'lily',    traps: ['poison'], enemies: ['frog', 'turtle', 'mole'],  boss: 'frog',   tDesc: '低矮的浮葉平台', trDesc: '毒沼（站在上面持續扣血）' },
   ice:    { icon: '❄️', name: '冰原',     theme: 5, terrain: 'ice',     traps: ['ice', 'icicle'], enemies: ['penguin', 'seal', 'sheep'], boss: 'penguin', tDesc: '滑溜冰面與冰柱', trDesc: '冰面打滑、落冰柱警示圈' },
-  lava:   { icon: '🏭', name: '熔岩工廠', theme: 6, terrain: 'factory', traps: ['belt', 'spike', 'vent'], enemies: ['mouse', 'hedge', 'bee'], boss: 'mouse', tDesc: '輸送帶與隔板', trDesc: '地刺週期伸出、火焰噴口' }
+  lava:   { icon: '🏭', name: '熔岩工廠', theme: 6, terrain: 'factory', traps: ['belt', 'spike', 'vent'], enemies: ['mouse', 'hedge', 'bee'], boss: 'mouse', tDesc: '輸送帶與隔板', trDesc: '地刺週期伸出、火焰噴口' },
+  // wip：還在做的區域，一般玩家抽不到；網址加 ?dev 才會出現在選門裡（測試用）
+  river:  { icon: '🏞️', name: '溪谷瀑布', theme: 7, terrain: 'river', traps: ['river', 'splash'], enemies: ['frog', 'turtle', 'mole'], boss: 'frog', tDesc: '溪流橫越場地，溪中有踏石', trDesc: '水流會推著走、瀑布水花', wip: true }
 };
+// 測試模式：網址帶 ?dev 時開啟（同一個分頁重新整理後仍保留）
+const DEV = (() => {
+  if (globalThis.__DEV) return true;
+  try {
+    if (typeof location !== 'undefined' && /[?&]dev(=|&|$)/.test(location.search)) { sessionStorage.setItem('meowroll.dev', '1'); return true; }
+    return typeof sessionStorage !== 'undefined' && sessionStorage.getItem('meowroll.dev') === '1';
+  } catch (e) { return false; }
+})();
+const regionOpen = k => DEV || !REGIONS[k].wip;
 const REGION_KEYS = Object.keys(REGIONS);
 const CHAOS = { icon: '🌀', name: '混沌地帶', theme: 4, terrain: 'chaos', traps: ['sand', 'poison', 'spring'] };
 // 一局的長度：四個區域（各 3 關）→ 混沌地帶 2 關 → 第 15 關最終魔王
@@ -712,6 +724,9 @@ const TRACKS = {
   lava:   { bpm: 124, root: 57, scale: [0, 1, 3, 5, 6, 8, 10], lead: 'square', bassW: 'sawtooth', cut: 1800, drive: true,
             mel: [0,-1,0,1, 0,-1,3,-1, 4,-1,3,1, 0,-1,-1,-1, 0,-1,0,1, 0,-1,5,-1, 6,5,4,3, 1,-1,0,-1], bass: [0,0,0,0,1,1,5,5],
             k: 'x..x..x.x..x..x.', sn: '....x.......x...', h: '..x...x...x...x.' },
+  river:  { bpm: 108, root: 62, scale: [0, 2, 4, 7, 9, 12, 14], lead: 'triangle', bassW: 'triangle', cut: 3600,
+            mel: [0,2,4,-1, 4,5,4,2, 1,-1,2,-1, 0,-1,-1,-1, 2,4,5,-1, 6,-1,5,4, 2,-1,4,2, 0,-1,-1,-1], bass: [0,0,3,3,4,4,1,1],
+            k: 'x.......x.x.....', sn: '....x.......x...', h: '..x...x...x.x.x.' },
   chaos:  { bpm: 132, root: 64, scale: [0, 1, 4, 5, 7, 8, 11], lead: 'square', bassW: 'sawtooth', cut: 2400, drive: true,
             mel: [0,1,0,4, 0,5,4,1, 0,1,0,4, 7,5,4,1, 0,1,0,4, 0,5,4,1, 7,8,7,5, 4,1,0,-1], bass: [0,0,0,0,5,5,1,1],
             k: 'x...x...x...x...', sn: '....x.......x.x.', h: 'xxxxxxxxxxxxxxxx' },
@@ -1177,6 +1192,24 @@ function genLayout(terrain = 'open') {
   } else if (terrain === 'factory') {
     placeBoxes(res, rndi(4, 5), () => Math.random() < 0.5 ? [1, rnd(4, 6)] : [rnd(4, 6), 1], 4.5, 3);
     placeBoxes(res, rndi(1, 2), low, 1.5, 3);
+  } else if (terrain === 'river') {
+    // 溪流：寬 7 的長條橫越整個場地（避開出生點），溪中放踏石，兩岸放少量矮平台
+    const hor = Math.random() < 0.5, c = (Math.random() < 0.5 ? -1 : 1) * rnd(5, 9), w = 7;
+    S.river = { hor, c, w, dir: Math.random() < 0.5 ? 1 : -1 };
+    const n = rndi(4, 6);
+    for (let i = 0, k = 0; i < n && k < 200; k++) {
+      const along = rnd(-16, 16), across = c + rnd(-w / 2 + 1.2, w / 2 - 1.2);
+      const sx = rnd(1.6, 2.2), sz = rnd(1.6, 2.2), cx = hor ? along : across, cz = hor ? across : along;
+      if (res.some(o => Math.abs(o.cx - cx) < (o.sx + sx) / 2 + 2.2 && Math.abs(o.cz - cz) < (o.sz + sz) / 2 + 2.2)) continue;
+      res.push({ cx, cz, sx, sz, h: 0.6, box: mkBox(cx, cz, sx, sz, 0.6), stone: true });
+      i++;
+    }
+    const before = res.length;
+    placeBoxes(res, rndi(2, 3), low, 1.5, 3);
+    for (let i = res.length - 1; i >= before; i--) {
+      const o = res[i], m = hor ? o.cz : o.cx, half = (hor ? o.sz : o.sx) / 2;
+      if (m + half > c - w / 2 - 1 && m - half < c + w / 2 + 1) res.splice(i, 1);
+    }
   } else { // 混沌：高柱＋矮平台混合
     placeBoxes(res, rndi(3, 4), pillar, 4.5, 2.6);
     placeBoxes(res, rndi(3, 4), low, 1.5, 2.6);
@@ -1185,7 +1218,7 @@ function genLayout(terrain = 'open') {
 }
 function makePlat(l) {
   const tall = l.h > 3.5;
-  const col = tall ? new THREE.Color(theme.plat).multiplyScalar(0.75) : l.h < 1 ? new THREE.Color(theme.g2).lerp(new THREE.Color(0x3fae5a), 0.5) : new THREE.Color(theme.plat);
+  const col = tall ? new THREE.Color(theme.plat).multiplyScalar(0.75) : l.stone ? new THREE.Color(theme.plat) : l.h < 1 ? new THREE.Color(theme.g2).lerp(new THREE.Color(0x3fae5a), 0.5) : new THREE.Color(theme.plat);
   const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.8, wireframe: true, transparent: true, opacity: 0.95, emissive: theme.holo, emissiveIntensity: 0.5 });
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(l.sx, l.h, l.sz), mat);
   mesh.position.set(l.cx, 0, l.cz);
@@ -1223,10 +1256,15 @@ const ZONE_DEF = {
   ice:    { color: 0xbfeaff, r: [3.0, 4.5], n: [3, 4] },
   spike:  { color: 0xff5a3c, r: [1.1, 1.3], n: [3, 4] },
   vent:   { color: 0xff9a1a, r: [1.3, 1.6], n: [2, 3] },
-  belt:   { color: 0x6b6f7a, r: [0, 0], n: [2, 2] }
+  belt:   { color: 0x6b6f7a, r: [0, 0], n: [2, 2] },
+  river:  { color: 0x3fa9e0, r: [0, 0], n: [1, 1] },
+  splash: { color: 0x7fd8ff, r: [1.2, 1.4], n: [3, 4] }
 };
+// 長條區域（輸送帶、溪流）：站在上面會被往箭頭方向推，spd 為推動速度
+const PUSH_SPD = { belt: 3.2, river: 3.0 };
 // 週期陷阱的節奏：idle 待機 → warn 亮紅色預警 → hot 造成傷害
-const CYCLE = { spike: [2.2, 0.9, 0.7], vent: [3.0, 1.0, 1.0] };
+const CYCLE = { spike: [2.2, 0.9, 0.7], vent: [3.0, 1.0, 1.0], splash: [3.4, 1.0, 0.5] };
+const CYCLE_FX = { vent: [0xff9a1a, 0xff7a1a, '火焰噴口', 3], splash: [0x9be4ff, 0xbff0ff, '瀑布水花', 1.6] };
 function makeZoneMesh(type, r) {
   const g = new THREE.Group();
   const col = ZONE_DEF[type].color;
@@ -1245,8 +1283,8 @@ function makeZoneMesh(type, r) {
       g.add(sp);
     }
     mats.push(sm);
-  } else if (type === 'vent') {
-    const fm = matBasic(0xff7a1a, { transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  } else if (type === 'vent' || type === 'splash') {
+    const fm = matBasic(CYCLE_FX[type][1], { transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
     const col = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.7, r * 0.9, 3, 16, 1, true), fm);
     col.position.y = 1.5; col.scale.y = 0.01; g.add(col);
     mats.push(fm);
@@ -1294,9 +1332,47 @@ function makeBelt(list) {
     if (list.filter(o => o.type === 'belt').length >= 2) return;
   }
 }
+// 溪流：依 genLayout 決定的位置，做一條橫越場地的長條，上面有流動的箭頭
+function makeRiver(list) {
+  const rv = S.river; if (!rv) return;
+  const len = ARENA * 2, sx = rv.hor ? len : rv.w, sz = rv.hor ? rv.w : len;
+  const x = rv.hor ? 0 : rv.c, z = rv.hor ? rv.c : 0, ux = rv.hor ? rv.dir : 0, uz = rv.hor ? 0 : rv.dir;
+  const g = new THREE.Group();
+  const mat = matBasic(ZONE_DEF.river.color, { transparent: true, opacity: 0, depthWrite: false });
+  const pl = new THREE.Mesh(GEO.burnP, mat); pl.rotation.x = -Math.PI / 2; pl.scale.set(sx, sz, 1); pl.position.y = 0.035; g.add(pl);
+  const am = matBasic(0xe8f8ff, { transparent: true, opacity: 0, depthWrite: false });
+  const arrows = [];
+  for (let lane = -1; lane <= 1; lane++) for (let i = 0; i < 6; i++) {
+    const ar = new THREE.Mesh(GEO.beak, am);
+    ar.rotation.set(Math.PI / 2, 0, 0); ar.rotation.order = 'YXZ'; ar.rotation.y = Math.atan2(ux, uz);
+    ar.scale.setScalar(2); ar.position.y = 0.09; ar.userData = { lat: lane * rv.w * 0.3, ph: i / 6 + lane * 0.08 };
+    g.add(ar); arrows.push(ar);
+  }
+  g.position.set(x, 0, z);
+  scene.add(g);
+  list.push({ type: 'river', x, z, r: 0, sx, sz, ux, uz, len, g, mats: [mat, am], arrows, on: false });
+}
+// 瀑布水花：沿著溪的兩岸，週期噴起水柱
+function makeSplash(list) {
+  const rv = S.river; if (!rv) return;
+  const d = ZONE_DEF.splash, n = rndi(d.n[0], d.n[1]);
+  for (let k = 0, got = 0; k < 80 && got < n; k++) {
+    const r = rnd(d.r[0], d.r[1]), along = rnd(-16, 16), across = rv.c + (Math.random() < 0.5 ? -1 : 1) * rv.w / 2;
+    const x = rv.hor ? along : across, z = rv.hor ? across : along;
+    if (Math.hypot(x, z) < 4) continue;
+    if (list.some(o => o.type === 'splash' && Math.hypot(o.x - x, o.z - z) < o.r + r + 3)) continue;
+    const m = makeZoneMesh('splash', r);
+    m.g.position.set(x, 0, z);
+    list.push({ type: 'splash', x, z, r, ...m, on: false });
+    got++;
+  }
+}
 function makeZones(reg) {
   const list = [];
-  const traps = reg.traps.filter(t => t !== 'icicle');
+  if (reg.terrain !== 'river') S.river = null;
+  if (reg.traps.includes('river')) makeRiver(list);
+  if (reg.traps.includes('splash')) makeSplash(list);
+  const traps = reg.traps.filter(t => t !== 'icicle' && t !== 'river' && t !== 'splash');
   if (traps.includes('belt')) { traps.splice(traps.indexOf('belt'), 1); makeBelt(list); }
   // 困難以上：每個區域多一種陷阱（同一區固定同一種）
   if (D().trap && reg !== CHAOS) {
@@ -1312,7 +1388,7 @@ function makeZones(reg) {
       const x = rnd(-16, 16), z = rnd(-16, 16);
       if (Math.hypot(x, z) < 4) continue;
       if (S.newPlats.some(p => x + r > p.box.min.x - 0.6 && x - r < p.box.max.x + 0.6 && z + r > p.box.min.z - 0.6 && z - r < p.box.max.z + 0.6)) continue;
-      if (list.some(o => Math.hypot(o.x - x, o.z - z) < o.r + r + 1.5)) continue;
+      if (list.some(o => o.sx ? Math.abs(o.x - x) < o.sx / 2 + r + 1 && Math.abs(o.z - z) < o.sz / 2 + r + 1 : Math.hypot(o.x - x, o.z - z) < o.r + r + 1.5)) continue;
       const m = makeZoneMesh(type, r);
       m.g.position.set(x, 0, z);
       list.push({ type, x, z, r, ...m, on: false });
@@ -1329,13 +1405,13 @@ function clearZones(list) {
 function zoneAt(x, z, type) {
   for (const zn of zones) {
     if (!zn.on || zn.type !== type) continue;
-    if (type === 'belt' ? Math.abs(x - zn.x) < zn.sx / 2 && Math.abs(z - zn.z) < zn.sz / 2 : Math.hypot(x - zn.x, z - zn.z) < zn.r) return zn;
+    if (zn.sx ? Math.abs(x - zn.x) < zn.sx / 2 && Math.abs(z - zn.z) < zn.sz / 2 : Math.hypot(x - zn.x, z - zn.z) < zn.r) return zn;
   }
   return null;
 }
 function setZoneAlpha(k) {
   for (const zn of zones) {
-    if (zn.type === 'belt') { zn.mats[0].opacity = 0.55 * k; zn.mats[1].opacity = 0.9 * k; continue; }
+    if (zn.sx) { zn.mats[0].opacity = (zn.type === 'river' ? 0.5 : 0.55) * k; zn.mats[1].opacity = (zn.type === 'river' ? 0.7 : 0.9) * k; continue; }
     zn.mats[0].opacity = 0.45 * k; zn.mats[1].opacity = 0.8 * k;
     for (let i = 2; i < zn.mats.length; i++) zn.mats[i].opacity = k;
   }
@@ -1344,9 +1420,17 @@ function updateZones(dt) {
   const t = S.time;
   for (const zn of zones) {
     if (!zn.on) continue;
-    if (zn.type === 'belt') {
-      zn.mats[0].opacity = 0.55;
-      zn.arrows.forEach((ar, i) => { const f = ((t * 0.6 + i / 4) % 1) - 0.5; ar.position.x = zn.ux * f * zn.len; ar.position.z = zn.uz * f * zn.len; });
+    if (zn.sx) {
+      zn.mats[0].opacity = zn.type === 'river' ? 0.5 : 0.55;
+      const sp = zn.type === 'river' ? 3 / zn.len : 0.6;
+      zn.arrows.forEach((ar, i) => {
+        const u = ar.userData, f = ((t * sp + (u.ph ?? i / 4)) % 1) - 0.5, lat = u.lat || 0;
+        ar.position.x = zn.ux * f * zn.len + Math.abs(zn.uz) * lat; ar.position.z = zn.uz * f * zn.len + Math.abs(zn.ux) * lat;
+      });
+      if (zn.type === 'river' && Math.random() < dt * 6) {
+        const a = rnd(-0.5, 0.5) * zn.len, b = rnd(-0.45, 0.45) * (zn.ux ? zn.sz : zn.sx);
+        burst(zn.x + (zn.ux ? a : b), 0.1, zn.z + (zn.ux ? b : a), 0xcff4ff, 1);
+      }
       continue;
     }
     if (CYCLE[zn.type]) {
@@ -1356,10 +1440,18 @@ function updateZones(dt) {
       if (ph === 'warn') zn.mats[0].opacity = 0.3 + 0.35 * Math.abs(Math.sin(t * 14));
       else zn.mats[0].opacity = ph === 'hot' ? 0.75 : 0.25;
       if (zn.type === 'spike') zn.g.children.slice(2).forEach(sp => { sp.position.y = ph === 'hot' ? 0.35 : ph === 'warn' ? -0.15 : -0.4; });
-      else { const col = zn.g.children[2]; col.scale.y = ph === 'hot' ? 1 : 0.01; zn.mats[2].opacity = ph === 'hot' ? 0.55 + 0.2 * Math.sin(t * 30) : 0; if (ph === 'hot' && Math.random() < 0.5) burst(zn.x, 0.5 + Math.random() * 2, zn.z, 0xff9a1a, 1); }
-      if (ph !== 'hot') zn.hitDone = false;
-      else if (!zn.hitDone && Math.hypot(P.pos.x - zn.x, P.pos.z - zn.z) < zn.r && P.pos.y < (zn.type === 'vent' ? 3 : 0.6)) {
-        zn.hitDone = true; curBy = zn.type === 'spike' ? '地刺' : '火焰噴口'; hurtPlayer(1, P.pos.x - zn.x, P.pos.z - zn.z);
+      else { const fx = CYCLE_FX[zn.type], col = zn.g.children[2]; col.scale.y = ph === 'hot' ? 1 : 0.01; zn.mats[2].opacity = ph === 'hot' ? 0.55 + 0.2 * Math.sin(t * 30) : 0; if (ph === 'hot' && Math.random() < 0.5) burst(zn.x, 0.5 + Math.random() * 2, zn.z, fx[0], 1); }
+      if (ph !== 'hot') { zn.hitDone = false; zn.liftDone = false; }
+      else {
+        if (!zn.hitDone && Math.hypot(P.pos.x - zn.x, P.pos.z - zn.z) < zn.r && P.pos.y < (zn.type === 'spike' ? 0.6 : CYCLE_FX[zn.type][3])) {
+          zn.hitDone = true; curBy = zn.type === 'spike' ? '地刺' : CYCLE_FX[zn.type][2]; hurtPlayer(1, P.pos.x - zn.x, P.pos.z - zn.z);
+          // 水花把人往上沖
+          if (zn.type === 'splash') { P.vel.y = Math.max(P.vel.y, 11); P.grounded = false; }
+        }
+        if (zn.type === 'splash' && !zn.liftDone) {
+          zn.liftDone = true;
+          for (const e of enemies) if (e.state === 'live' && !e.boss && !e.fly && !e.under && e.pos.y < 0.6 && Math.hypot(e.pos.x - zn.x, e.pos.z - zn.z) < zn.r) { e.vel.y = 10; e.grounded = false; }
+        }
       }
       continue;
     }
@@ -1373,10 +1465,11 @@ function updateZones(dt) {
     }
   }
   // 輸送帶：站在上面的人與敵人被推著走
-  if (P.pos.y < 0.3) { const b = zoneAt(P.pos.x, P.pos.z, 'belt'); if (b) { P.pos.x += b.ux * 3.2 * dt; P.pos.z += b.uz * 3.2 * dt; } }
+  const pushAt = (x, z) => zoneAt(x, z, 'belt') || zoneAt(x, z, 'river');
+  if (P.pos.y < 0.3) { const b = pushAt(P.pos.x, P.pos.z); if (b) { const v = PUSH_SPD[b.type] * dt; P.pos.x = clamp(P.pos.x + b.ux * v, -ARENA + R, ARENA - R); P.pos.z = clamp(P.pos.z + b.uz * v, -ARENA + R, ARENA - R); } }
   for (const e of enemies) {
     if (e.state !== 'live' || e.boss || e.fly || e.under || e.pos.y > 0.3) continue;
-    const b = zoneAt(e.pos.x, e.pos.z, 'belt'); if (b) { e.pos.x += b.ux * 3.2 * dt; e.pos.z += b.uz * 3.2 * dt; }
+    const b = pushAt(e.pos.x, e.pos.z); if (b) { const v = PUSH_SPD[b.type] * dt; e.pos.x = clamp(e.pos.x + b.ux * v, -ARENA + R, ARENA - R); e.pos.z = clamp(e.pos.z + b.uz * v, -ARENA + R, ARENA - R); }
   }
   // 冰原：戰鬥中不時在玩家附近落冰柱
   const reg = REGIONS[S.region];
@@ -4191,7 +4284,7 @@ function openDoors() {
   S.doorLock = DOOR_LOCK;
   keys.clear();
   press.dash = press.ult = press.jump = false;
-  const left = REGION_KEYS.filter(k => !S.route.includes(k)).sort(() => Math.random() - 0.5);
+  const left = REGION_KEYS.filter(k => !S.route.includes(k) && regionOpen(k)).sort(() => Math.random() - 0.5);
   S.doorOpts = left.slice(0, 2);
   const n = S.route.length + 1;
   $('doorTitle').textContent = n === 1 ? '選擇出發的區域' : `第 ${n} 個區域：選一扇門`;
@@ -4271,7 +4364,7 @@ const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${pad2
 // 新內容可以在資料表加 since: 'YYYY-MM-DD'，每日挑戰從那天起才會抽到它，
 // 避免上線當天新舊版玩家的每日挑戰配置不一樣、卻在同一個當日排行比分數
 const inDaily = (d, date) => !d.since || d.since <= date;
-const dailyKeys = (tbl, date) => Object.keys(tbl).filter(k => inDaily(tbl[k], date));
+const dailyKeys = (tbl, date) => Object.keys(tbl).filter(k => inDaily(tbl[k], date) && !tbl[k].wip);
 function dailyCfg(date = todayKey()) {
   const seed = hashStr('meowroll-' + date), r = prng(seed);
   const pick = arr => arr[Math.floor(r() * arr.length)];
