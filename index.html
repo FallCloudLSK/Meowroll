@@ -116,6 +116,7 @@ body:not(.touch) .touchHint{display:none}
 .sbtn:disabled{opacity:.45;cursor:default}
 .sbtn.own{border-color:#9bff6e;color:#9bff6e}
 .srow.done{opacity:.75}
+.tab.lockT{opacity:.45;cursor:default}
 .card.lock{opacity:.45;filter:grayscale(.8);cursor:default}
 .card.lock:hover,.card.lock:active{transform:none}
 .lockBar{width:60%;height:3px;margin:12px auto 0;background:rgba(255,255,255,.12);overflow:hidden;transition:opacity .3s}
@@ -196,7 +197,7 @@ body:not(.touch) .touchHint{display:none}
   <p>自動攻擊・穿越四個區域與混沌地帶，擊敗最終魔王即通關</p>
   <p class="pcHint">電腦：WASD 移動　J / 空白鍵 跳躍　K 衝刺　L 大招　Esc / P 暫停</p>
   <p class="touchHint">手機：左半邊拖曳搖桿移動；右下按鈕跳躍、衝刺、大招</p>
-  <div><b>最高分</b><br><div id="topMenu" class="topList"></div></div>
+  <div><b id="topMenuT">最高分</b><br><div id="topMenu" class="topList"></div></div>
   <p id="coreMenu" class="coreLine"></p>
   <div><button class="btn-main" id="startBtn">開始遊戲</button><button class="btn-main" id="shopBtn">成長商店</button><button class="btn-main fsBtn" data-fs>全螢幕</button></div>
   <div class="gameInfo" id="gameInfo"></div>
@@ -206,6 +207,9 @@ body:not(.touch) .touchHint{display:none}
   <h1>出發準備</h1>
   <p class="secT">選擇武器（大招跟著武器）</p>
   <div id="wpnCards" class="cards"></div>
+  <p class="secT">難度</p>
+  <div id="diffTabs" class="tabs"></div>
+  <p id="diffDesc" class="dl"></p>
   <p class="secT" id="chipTitle">晶片</p>
   <div id="chipCards" class="cards mini"></div>
   <div><button class="btn-main" id="goBtn">出發</button><button class="btn-main" id="backBtn">返回</button></div>
@@ -267,7 +271,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.10.0', RELEASE = '2026-12-19';
+const VERSION = 'v0.11.0', RELEASE = '2026-12-19';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B
 const ENEMY_DATA = {
   pig:    { name: '豬',   pal: [0xffb3d6, 0xff4f6d], hp: 1,   pts: 10, muts: [['狂衝', '定期加速衝撞'], ['分裂', '倒下時分裂成兩隻小雞']] },
@@ -306,6 +310,21 @@ const REGION_KEYS = Object.keys(REGIONS);
 const CHAOS = { icon: '🌀', name: '混沌地帶', theme: 4, terrain: 'chaos', traps: ['sand', 'poison', 'spring'] };
 // 一局的長度：四個區域（各 3 關）→ 混沌地帶 2 關 → 第 15 關最終魔王
 const REGION_STAGES = 3, REGION_COUNT = 4, FINAL_STAGE = 15, MUT_STAGE = 10;
+// 難度：每級打包「行為型 Buff」，分數倍率越高（晶核由分數換算，所以一起變多）
+//  hp/dmg 敵人血量與傷害、bossInt 頭目招式間隔、elite 菁英機率倍率、bspd 敵方子彈速度、mut 第幾關開始進化、
+//  trap 每區多一種陷阱、bossLv 頭目多幾級、inv 受傷後無敵秒數、deathShot 敵人死亡留下慢速子彈
+const DIFFS = {
+  easy:      { name: '輕鬆', mul: 0.7, hp: 0.75, dmg: 0.75, bossInt: 1.35, elite: 1, bspd: 1,   mut: 10, trap: false, bossLv: 0, inv: 0.8, deathShot: false,
+               desc: '敵人血量與傷害 -25%，頭目出招比較慢', lock: null },
+  normal:    { name: '普通', mul: 1,   hp: 1,    dmg: 1,    bossInt: 1,    elite: 1, bspd: 1,   mut: 10, trap: false, bossLv: 0, inv: 0.8, deathShot: false,
+               desc: '原本的平衡', lock: null },
+  hard:      { name: '困難', mul: 1.5, hp: 1,    dmg: 1,    bossInt: 1,    elite: 2, bspd: 1.2, mut: 7,  trap: true,  bossLv: 0, inv: 0.8, deathShot: false,
+               desc: '菁英機率加倍、敵方子彈 +20% 速度、第 7 關起進化、每區多一種陷阱', lock: 'normal' },
+  nightmare: { name: '惡夢', mul: 2,   hp: 1,    dmg: 1,    bossInt: 1,    elite: 2, bspd: 1.2, mut: 1,  trap: true,  bossLv: 1, inv: 0.5, deathShot: true,
+               desc: '困難的全部＋第 1 關就進化、頭目多一招、受傷後無敵時間縮短、敵人倒下會留下一顆慢速子彈', lock: 'hard' }
+};
+const DIFF_KEYS = Object.keys(DIFFS);
+const D = () => DIFFS[S.diff] || DIFFS.normal;
 // 武器：大招綁在武器上；talents 為該武器的專屬天賦
 const WEAPONS = {
   claw:    { icon: '🐾', name: '標準爪砲', desc: '朝最近的敵人單發射擊，射程遠', ult: '全向衝擊波：推開周圍敵人並清除敵方子彈', talents: ['rapid', 'power', 'split', 'pierce'] },
@@ -387,11 +406,12 @@ const BOSS_NAME = {}, BOSS_PATS = {};
 for (const [k, d] of Object.entries(BOSS_DATA)) { BOSS_NAME[k] = d.name; BOSS_PATS[k] = d.pats; }
 
 /* ---------- 存檔（localStorage，帶版本號，之後接 Firebase 可直接搬） ---------- */
-// v1：紀錄、上次配裝　v2：加上晶核、解鎖、能力樹、外觀、累計數據、成就
-const SAVE_KEY = 'meowroll.save', SAVE_VER = 2;
+// v1：紀錄、上次配裝　v2：加上晶核、解鎖、能力樹、外觀、累計數據、成就　v3：紀錄分難度、各難度通關次數
+const SAVE_KEY = 'meowroll.save', SAVE_VER = 3;
 function defaultSave() {
   return {
-    v: SAVE_VER, top: [], last: { weapon: 'claw', chips: [] }, chipLv: {},
+    v: SAVE_VER, tops: { easy: [], normal: [], hard: [], nightmare: [] }, last: { weapon: 'claw', chips: [], diff: 'normal' }, chipLv: {},
+    diffWins: { easy: 0, normal: 0, hard: 0, nightmare: 0 },
     cores: 0, own: { weapons: ['claw'], chips: START_CHIPS.slice() }, slot3: false,
     stats: { hp: 0, move: 0, dashcd: 0, start: 0, dmg: 0 },
     look: { shell: 'cyan', trail: 'white', owned: ['cyan', 'white'] },
@@ -407,7 +427,11 @@ function fillDefaults(o, d) {
   }
 }
 function migrateSave(s) {
+  const oldTop = Array.isArray(s.top) ? s.top : null;
   fillDefaults(s, defaultSave());
+  // v2 以前只有一份前三名，搬到「普通」
+  if (oldTop) { if (!s.tops.normal.length) s.tops.normal = oldTop.slice(0, 3); delete s.top; }
+  if (!DIFFS[s.last.diff] || !diffOpen(s.last.diff, s)) s.last.diff = 'normal';
   s.own.weapons = s.own.weapons.filter(k => WEAPONS[k]);
   if (!s.own.weapons.includes('claw')) s.own.weapons.unshift('claw');
   s.own.chips = s.own.chips.filter(k => CHIPS[k]);
@@ -418,15 +442,17 @@ function migrateSave(s) {
   s.v = SAVE_VER;
   return s;
 }
+// 難度是否已解鎖：困難要普通通關一次、惡夢要困難通關一次
+function diffOpen(k, sv = SAVE) { const l = DIFFS[k].lock; return !l || (sv.diffWins[l] || 0) > 0; }
 function loadSave() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { s = null; }
   if (!s || typeof s !== 'object') {
     s = defaultSave();
-    // 舊版（v0.6 以前）的前三名紀錄搬進新存檔
+    // 舊版（v0.6 以前）的前三名紀錄搬進新存檔（算在「普通」）
     try {
       const old = JSON.parse(localStorage.getItem('animalDroneTop3') || '[]');
-      if (Array.isArray(old)) s.top = old.filter(r => r && typeof r.score === 'number').slice(0, 3);
+      if (Array.isArray(old)) s.tops.normal = old.filter(r => r && typeof r.score === 'number').slice(0, 3);
     } catch (e) { /* 舊紀錄壞掉就略過 */ }
   }
   return migrateSave(s);
@@ -725,7 +751,14 @@ function makeZoneMesh(type, r) {
 }
 function makeZones(reg) {
   const list = [];
-  for (const type of reg.traps) {
+  const traps = reg.traps.slice();
+  // 困難以上：每個區域多一種陷阱（同一區固定同一種）
+  if (D().trap && reg !== CHAOS) {
+    const key = S.region;
+    if (!RUN.extraTrap[key]) { const pool = ['sand', 'poison', 'spring'].filter(t => !traps.includes(t)); RUN.extraTrap[key] = pool[Math.floor(Math.random() * pool.length)]; }
+    traps.push(RUN.extraTrap[key]);
+  }
+  for (const type of traps) {
     const d = ZONE_DEF[type];
     const n = reg.terrain === 'chaos' ? (type === 'spring' ? 2 : 1) : rndi(d.n[0], d.n[1]);
     for (let k = 0, got = 0; k < 80 && got < n; k++) {
@@ -814,7 +847,7 @@ function startTransition() {
   S.phase = 'trans'; S.tt = 0; S.solid = false;
   // 本區的特色敵人加入名單（混沌地帶用全部見過的）
   if (REGIONS[info.key]) for (const k of REGIONS[info.key].enemies) RUN.seen.add(k);
-  const evolve = S.wave === MUT_STAGE && !S.boss;
+  const evolve = S.wave === D().mut && S.wave > 1 && !S.boss;
   const head = `第 ${S.wave} 關`;
   showBanner(S.final ? `${head}　最終魔王` : S.boss ? `${head}　頭目來襲` : evolve ? `${head}　敵人進化！` :
     info.sub === 1 ? `${head}　${info.reg.name}` : head);
@@ -1348,7 +1381,7 @@ const S = {
   kills: 0, bossKills: 0, killsSinceHeal: 0,
   buff: { frenzy: 0, rush: 0 },
   pickGold: false, choices: [], pickLock: 0,
-  weapon: SAVE.last.weapon, chips: SAVE.last.chips.slice(), ult: null,
+  weapon: SAVE.last.weapon, chips: SAVE.last.chips.slice(), ult: null, diff: SAVE.last.diff,
   route: [], region: '', stage: null, endless: false, doorOpts: [], doorLock: 0, glitch: 0
 };
 
@@ -1516,6 +1549,7 @@ function readInput() {
 // kx,kz 為擊退方向（從傷害來源指向玩家）
 function hurtPlayer(n, kx, kz) {
   if (S.mode !== 'play' || P.inv > 0 || P.dashT > 0 || P.hp <= 0) return;
+  n *= D().dmg;
   if (P.shield) {
     P.shield = false;
     P.inv = 0.6;
@@ -1526,13 +1560,13 @@ function hurtPlayer(n, kx, kz) {
     return;
   }
   P.hp = Math.max(0, P.hp - n);
-  P.inv = 0.8;
+  P.inv = D().inv;
   P.hurtT = 0.15;
   const L = Math.hypot(kx, kz) || 1;
   P.vel.x += kx / L * 6; P.vel.z += kz / L * 6;
   if (P.grounded) P.vel.y = 4;
   S.shake = 0.35;
-  damageText(P.pos.x, P.pos.y + R * 2.4, P.pos.z, '-' + n, '#ff6060');
+  damageText(P.pos.x, P.pos.y + R * 2.4, P.pos.z, '-' + Math.round(n * 10) / 10, '#ff6060');
   burst(P.pos.x, P.pos.y + R, P.pos.z, 0xff6060, 6);
   if (P.hp <= 0) gameOver();
 }
@@ -1915,6 +1949,7 @@ function updateBullets(dt) {
 
 /* ---------- 敵方子彈 / 預警 / 路徑 ---------- */
 function fireHostile(x, y, z, vx, vz, dmg = 1) {
+  vx *= D().bspd; vz *= D().bspd;
   const m = new THREE.Mesh(hbGeo, hbMat);
   m.position.set(x, y, z);
   scene.add(m);
@@ -1964,16 +1999,17 @@ function shockwave(x, z, r, dmg) {
 /* ---------- 本局敵人組成與進化 ---------- */
 // 敵人種類由區域決定（混沌地帶用本局見過的全部）；
 // 第 10 關起每種敵人各自固定走 A 或 B 一條強化路線，混沌地帶 A、B 兩型同時出現
-const RUN = { mut: {}, seen: new Set(), bosses: [] };
+const RUN = { mut: {}, seen: new Set(), bosses: [], extraTrap: {} };
 function newRun() {
   RUN.mut = {};
   for (const k of Object.keys(MUTS)) RUN.mut[k] = Math.random() < 0.5 ? 'A' : 'B';
   RUN.seen = new Set();
   RUN.bosses = [];
+  RUN.extraTrap = {};
 }
 newRun();
 const mutOf = kind => {
-  if (!MUTS[kind] || S.wave < MUT_STAGE) return '';
+  if (!MUTS[kind] || S.wave < D().mut) return '';
   if (S.region === 'chaos') return Math.random() < 0.5 ? 'A' : 'B';
   return RUN.mut[kind];
 };
@@ -2029,9 +2065,9 @@ function spawnEnemy(kind, x, z, elite, opt = {}) {
   e.mut = mut;
   if (kind === 'boss') {
     e.final = S.final;
-    e.maxHp = e.hp = (30 + w * 3) * (e.final ? 2 : 1) * (w > FINAL_STAGE ? 1.5 : 1);
+    e.maxHp = e.hp = (30 + w * 3) * (e.final ? 2 : 1) * (w > FINAL_STAGE ? 1.5 : 1) * D().hp;
   } else {
-    e.maxHp = e.hp = Math.max(1, Math.ceil((2 + w * 0.6) * (elite ? 3 : 1) * HPM[kind] * (mut ? 1.25 : 1)));
+    e.maxHp = e.hp = Math.max(1, Math.ceil((2 + w * 0.6) * (elite ? 3 : 1) * HPM[kind] * (mut ? 1.25 : 1) * D().hp));
   }
   const base = Math.min(4.4, 1.8 + w * 0.12);
   e.speed = { hedge: 5.5, bee: 3, boss: 1.2, chick: Math.min(5.6, 3 + w * 0.12), sheep: base * 0.9, turtle: 1.4, mole: base * 0.7 }[kind] ?? base;
@@ -2066,7 +2102,7 @@ function spawnEnemy(kind, x, z, elite, opt = {}) {
   if (kind === 'chick') e.pcd = 1 + Math.random();
   if (mut) { e.ringMat.emissive.setHex(0xb36bff); e.ringMat.emissiveIntensity = 1.2; }
   if (kind === 'boss') {
-    e.lv = bossLevel();
+    e.lv = bossLevel() + D().bossLv;
     if (e.final || S.wave > FINAL_STAGE) e.mix = RUN.bosses.filter(k => k !== look);
     if (!e.final && S.wave <= FINAL_STAGE && !RUN.bosses.includes(look)) RUN.bosses.push(look);
     e.cd = 1.5;
@@ -2088,7 +2124,7 @@ function spawnEnemy(kind, x, z, elite, opt = {}) {
 // 一般波次生成：小雞成群、伴飛蜜蜂成對；回傳這次算進本波的隻數
 function spawnWaveEnemy() {
   const kind = pickType();
-  const elite = S.wave >= 3 && Math.random() < 0.15;
+  const elite = S.wave >= 3 && Math.random() < 0.15 * D().elite;
   const left = S.total - S.spawnedW, room = MAX_ALIVE - enemies.length;
   let n = 1;
   if (kind === 'chick') n = mutOf('chick') === 'A' ? 5 : 3;
@@ -2181,6 +2217,11 @@ function killEnemy(e) {
       c.et = 0.35;
     }
   }
+  // 惡夢：敵人倒下時朝玩家留下一顆慢速子彈
+  if (D().deathShot && !e.boss) {
+    const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, L = Math.hypot(dx, dz) || 1;
+    fireHostile(e.pos.x, e.pos.y + R, e.pos.z, dx / L * 3.2, dz / L * 3.2);
+  }
   if (A.leechN > 0) {
     S.killsSinceHeal++;
     if (S.killsSinceHeal >= A.leechN) {
@@ -2199,7 +2240,7 @@ function addScore(e) {
   let pts;
   if (e.boss) pts = (e.final ? 1500 : 300) * e.lv;
   else pts = (PTS[e.kind] || 10) * (e.elite ? 3 : 1) * (e.mut ? 1.5 : 1);
-  pts = Math.round(pts * (1 + 0.1 * (S.wave - 1)));
+  pts = Math.round(pts * (1 + 0.1 * (S.wave - 1)) * D().mul);
   S.score += pts;
   if (e.boss || e.elite) damageText(e.pos.x, e.pos.y + R * e.size * 2 + 0.8, e.pos.z, '+' + pts, '#ffd54a');
 }
@@ -2512,7 +2553,7 @@ function bossPatterns(e) {
   if (e.lv >= 3) p.push(d[2]);
   return p;
 }
-function bossInterval(e) { return Math.max(1.0, 3 - 0.45 * (e.lv - 1)) * (e.angry ? 0.55 : 1); }
+function bossInterval(e) { return Math.max(1.0, 3 - 0.45 * (e.lv - 1)) * (e.angry ? 0.55 : 1) * D().bossInt; }
 function bossEnd(e) { e.st = 'idle'; e.cd = bossInterval(e); }
 function bossSlamTarget(e) {
   e.tx = clamp(P.pos.x, -17, 17); e.tz = clamp(P.pos.z, -17, 17);
@@ -2745,17 +2786,17 @@ function clearCombat() {
 }
 
 /* ---------- 分數排行（存在 SAVE.top，保留前三名） ---------- */
-function loadTop() {
-  return SAVE.top.filter(r => r && typeof r.score === 'number').slice(0, 3);
+function loadTop(d = S.diff) {
+  return (SAVE.tops[d] || []).filter(r => r && typeof r.score === 'number').slice(0, 3);
 }
 // 加入本局成績，回傳名次（1～3），沒進前三回傳 0
 function saveTop(rec) {
   const list = loadTop().filter(r => r.ts !== rec.ts);
   list.push(rec);
   list.sort((a, b) => b.score - a.score || a.ts - b.ts);
-  SAVE.top = list.slice(0, 3);
+  SAVE.tops[S.diff] = list.slice(0, 3);
   writeSave();
-  return SAVE.top.indexOf(rec) + 1;
+  return SAVE.tops[S.diff].indexOf(rec) + 1;
 }
 const pad2 = n => String(n).padStart(2, '0');
 function fmtDate(ts) {
@@ -2763,8 +2804,8 @@ function fmtDate(ts) {
   return `${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
 const fmtTime = t => `${pad2(Math.floor(t / 60))}:${pad2(Math.floor(t % 60))}`;
-function topHTML(meRank = 0) {
-  const list = loadTop();
+function topHTML(meRank = 0, d = S.diff) {
+  const list = loadTop(d);
   if (!list.length) return '尚無紀錄';
   return list.map((r, i) =>
     `<div class="${i + 1 === meRank ? 'me' : ''}">${i + 1}. ${r.score.toLocaleString()} 分　${fmtDate(r.ts)}${r.win ? '　🏆' : ''}${r.endless ? '∞' : ''}${r.weapon && WEAPONS[r.weapon] ? '　' + WEAPONS[r.weapon].icon : ''}${(r.chips || []).map(k => CHIPS[k] ? CHIPS[k].icon : '').join('')}</div>`
@@ -2921,7 +2962,7 @@ function pauseGame() {
   press.dash = press.ult = press.jump = false;
   $('pauseTalents').innerHTML = weaponChip() + (chipsHTML() || '<span class="chip">尚未取得天賦</span>');
   $('pauseMut').innerHTML = (S.route.length ? '路線：' + S.route.map(k => REGIONS[k].name).join(' → ') + '<br>' : '') +
-    (S.wave >= MUT_STAGE ? '本局敵人進化：' + mutText() : '');
+    `難度：${D().name}` + (S.wave >= D().mut ? '<br>本局敵人進化：' + mutText() : '');
   $('pause').classList.remove('hide');
 }
 function resumeGame() {
@@ -2968,6 +3009,7 @@ function clearWorld() {
 }
 function resetGame() {
   S.weapon = SAVE.last.weapon;
+  S.diff = SAVE.last.diff;
   S.chips = SAVE.last.chips.slice(0, chipSlots());
   clearWorld();
   Object.assign(S, {
@@ -2996,7 +3038,8 @@ function startGame() { if (S.mode === 'loadout') $('loadout').classList.add('hid
 let shopTab = 'weapon';
 const SHOP_TABS = [['weapon', '武器'], ['chip', '晶片'], ['stat', '能力'], ['look', '外觀'], ['ach', '成就']];
 function refreshMenu() {
-  $('topMenu').innerHTML = topHTML();
+  $('topMenuT').textContent = `最高分（${DIFFS[SAVE.last.diff].name}）`;
+  $('topMenu').innerHTML = topHTML(0, SAVE.last.diff);
   $('coreMenu').textContent = `🌿 貓薄荷晶核：${SAVE.cores}`;
 }
 function openShop() {
@@ -3130,7 +3173,23 @@ function renderLoadout() {
     card.addEventListener('click', () => chooseWeapon(k));
     box.appendChild(card);
   });
+  renderDiff();
   renderChips();
+}
+function renderDiff() {
+  const box = $('diffTabs');
+  box.innerHTML = '';
+  for (const k of DIFF_KEYS) {
+    const d = DIFFS[k], open = diffOpen(k);
+    const t = document.createElement('div');
+    t.className = 'tab' + (SAVE.last.diff === k ? ' on' : '') + (open ? '' : ' lockT');
+    t.textContent = (open ? '' : '🔒') + d.name + ` ×${d.mul}`;
+    t.addEventListener('click', () => { if (diffOpen(k)) { SAVE.last.diff = k; writeSave(); renderDiff(); } });
+    box.appendChild(t);
+  }
+  const d = DIFFS[SAVE.last.diff];
+  $('diffDesc').textContent = `${d.name}：${d.desc}（分數與晶核 ×${d.mul}）` +
+    DIFF_KEYS.filter(k => !diffOpen(k)).map(k => `　${DIFFS[k].name}：${DIFFS[DIFFS[k].lock].name}通關一次後解鎖`).join('');
 }
 const chipSlots = () => SAVE.slot3 ? 3 : 2;
 function renderChips() {
@@ -3192,7 +3251,7 @@ function endRun(win) {
   P.group.visible = true;
   let bonus = 0;
   if (win) {
-    bonus = 2000 + Math.ceil(P.hp) * 100;
+    bonus = Math.round((2000 + Math.ceil(P.hp) * 100) * D().mul);
     S.score += bonus;
   }
   const cleared = win ? S.wave : Math.max(0, S.wave - 1);
@@ -3206,7 +3265,9 @@ function endRun(win) {
   SAVE.cores += earned;
   const tt = SAVE.totals;
   if (!S.counted) { tt.runs++; S.counted = true; }
-  if (win) tt.wins++;
+  const wasOpen = DIFF_KEYS.filter(k => diffOpen(k));
+  if (win) { tt.wins++; SAVE.diffWins[S.diff] = (SAVE.diffWins[S.diff] || 0) + 1; }
+  const newDiff = DIFF_KEYS.filter(k => diffOpen(k) && !wasOpen.includes(k));
   tt.best = Math.max(tt.best, S.score);
   tt.maxStage = Math.max(tt.maxStage, S.wave);
   const got = checkAch();
@@ -3218,11 +3279,12 @@ function endRun(win) {
     (win ? `通關獎勵 +${bonus.toLocaleString()}（含剩餘血量）<br>` : '') +
     `${win ? '通關' : '撐過'} ${cleared} 關　時間 ${fmtTime(S.time)}　擊殺 ${S.kills}　頭目 ${S.bossKills}` +
     (S.route.length ? `<br>路線：${S.route.map(k => REGIONS[k].icon + REGIONS[k].name).join(' → ')}` : '') +
-    `<br><span style="color:#9bff6e">🌿 獲得 ${earned} 貓薄荷晶核（共 ${SAVE.cores}）</span>` +
+    `<br>難度：${D().name}　<span style="color:#9bff6e">🌿 獲得 ${earned} 貓薄荷晶核（共 ${SAVE.cores}）</span>` +
+    newDiff.map(k => `<br><span style="color:var(--gold)">🔓 解鎖難度「${DIFFS[k].name}」</span>`).join('') +
     got.map(a => `<br><span style="color:var(--gold)">${a.icon} 達成成就「${a.name}」：獲得${rewardText(a.reward)}</span>`).join('');
   $('overTalents').innerHTML = weaponChip() + (chipsHTML() || '<span class="chip">尚未取得天賦</span>');
-  $('topOver').innerHTML = '<b>最高分</b><br>' + topHTML(rank);
-  $('topMenu').innerHTML = topHTML();
+  $('topOver').innerHTML = `<b>最高分（${D().name}）</b><br>` + topHTML(rank);
+  refreshMenu();
   $('over').classList.remove('hide');
 }
 function gameOver() { endRun(false); }
