@@ -60,6 +60,7 @@ body.canfs .fsBtn{display:inline-block}
 .card.gold .lv{color:var(--gold)}
 .card p{font-size:14px;line-height:1.5;margin:6px 0 0}
 .card .key{position:absolute;top:6px;left:9px;font-size:12px;opacity:.7}
+.card .newTag{position:absolute;top:6px;right:9px;font-size:11px;font-weight:bold;color:#1a1a1a;background:#ffd54a;padding:1px 6px;border-radius:8px}
 #joyBase{position:fixed;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid var(--acc);display:none;pointer-events:none}
 #joyKnob{position:absolute;left:37px;top:37px;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.45);box-shadow:0 0 10px var(--acc)}
 #btns{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:180px;height:180px;display:none;pointer-events:none}
@@ -387,7 +388,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.20.2', RELEASE = '2026-12-19';
+const VERSION = 'v0.21.0', RELEASE = '2026-12-19';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -417,7 +418,8 @@ const BOSS_DATA = {
   hedge:  { name: '刺蝟將軍', pats: [['spiral', 'charge', 'ring'], 'volley', 'slam'] },
   penguin:{ name: '企鵝皇帝', pats: [['charge', 'icefall', 'ring'], 'volley', 'slam'] },
   mouse:  { name: '機械鼠王', pats: [['laser', 'volley', 'charge'], 'spiral', 'ring'] },
-  beaver: { name: '河狸工頭', pats: [['charge', 'dam', 'logroll'], 'volley', 'ring'] }
+  beaver: { name: '河狸工頭', pats: [['charge', 'dam', 'logroll'], 'volley', 'ring'] },
+  owlking:{ name: '貓頭鷹長老', pats: [['dive', 'feather', 'ring'], 'gust', 'spiral'] }
 };
 // 配色主題：sky 天空、g1/g2 地板格子、plat 平台、holo 全息光
 const THEMES = [
@@ -441,7 +443,7 @@ const REGIONS = {
   lava:   { icon: '🏭', name: '熔岩工廠', theme: 6, terrain: 'factory', traps: ['belt', 'spike', 'vent'], enemies: ['mouse', 'hedge', 'bee'], boss: 'mouse', tDesc: '輸送帶與隔板', trDesc: '地刺週期伸出、火焰噴口' },
   // wip：還在做的區域，一般玩家抽不到；網址加 ?dev 才會出現在選門裡（測試用）
   river:  { icon: '🏞️', name: '溪谷瀑布', theme: 7, terrain: 'river', traps: ['river', 'splash'], enemies: ['puffer', 'crab', 'frog'], boss: 'beaver', tDesc: '溪流橫越場地，溪中有踏石', trDesc: '水流會推著走、瀑布水花', since: '2026-12-20' },
-  forest: { icon: '🍄', name: '蘑菇森林', theme: 8, terrain: 'forest', traps: ['spore'], enemies: ['raccoon', 'squirrel', 'owl'], boss: 'rabbit', tDesc: '粗樹幹擋子彈，大蘑菇可以彈高', trDesc: '孢子蘑菇噴出減速的孢子雲', wip: true }
+  forest: { icon: '🍄', name: '蘑菇森林', theme: 8, terrain: 'forest', traps: ['spore'], enemies: ['raccoon', 'squirrel', 'owl'], boss: 'owlking', tDesc: '粗樹幹擋子彈，大蘑菇可以彈高', trDesc: '孢子蘑菇噴出減速的孢子雲', since: '2026-12-20' }
 };
 // 測試模式：網址帶 ?dev 時開啟（同一個分頁重新整理後仍保留）
 const DEV = (() => {
@@ -566,18 +568,20 @@ const COSMETICS = {
     pink:   { name: '櫻花粉', color: 0xff8ad8, price: 150 },
     green:  { name: '薄荷綠', color: 0x7dff8a, price: 150 },
     purple: { name: '葡萄紫', color: 0xb98bff, price: 150 },
-    star:   { name: '星空藍', color: 0x3d5cff, price: -1 }   // -1：成就獎勵
+    star:   { name: '星空藍', color: 0x3d5cff, price: -1 },  // -1：成就獎勵
+    jade:   { name: '翡翠綠', color: 0x2fd6a0, price: -1 }
   },
   trail: {
     white:   { name: '白光', color: 0xffffff, price: 0 },
     mint:    { name: '薄荷', color: 0x7dffd0, price: 150 },
     fire:    { name: '火焰', color: 0xff7a1a, price: 200 },
-    rainbow: { name: '彩虹', color: -1, price: -1 }
+    rainbow: { name: '彩虹', color: -1, price: -1 },
+    splash:  { name: '水花', color: 0x9be4ff, price: 150 }
   }
 };
 // 由資料表衍生的查詢表（程式其他地方沿用這些名字）
-const PAL = { cat: [0xff9b3d, 0x6fe0ff], shiba: [0xe8a35a, 0x6fe0ff], hamster: [0xf2c46b, 0x6fe0ff], boss: ENEMY_DATA.pig.pal, beaver: [0x9a6a42, 0xff4f6d], kingfisher: [0x1fa2c9, 0x6fe0ff] };
-const MOVE_NAME = { charge: '衝撞', ring: '環形彈幕', slam: '跳躍砸地', volley: '扇形連射', spiral: '旋轉彈幕', icefall: '冰柱雨', laser: '掃射雷射', dam: '築壩', logroll: '滾木' };
+const PAL = { cat: [0xff9b3d, 0x6fe0ff], shiba: [0xe8a35a, 0x6fe0ff], hamster: [0xf2c46b, 0x6fe0ff], boss: ENEMY_DATA.pig.pal, beaver: [0x9a6a42, 0xff4f6d], owlking: [0x6a5038, 0xff4f6d], kingfisher: [0x1fa2c9, 0x6fe0ff] };
+const MOVE_NAME = { charge: '衝撞', ring: '環形彈幕', slam: '跳躍砸地', volley: '扇形連射', spiral: '旋轉彈幕', icefall: '冰柱雨', laser: '掃射雷射', dam: '築壩', logroll: '滾木', dive: '俯衝', feather: '羽箭', gust: '狂風' };
 const KSIZE = {}, KIND_NAME = {}, MUTS = {}, HPM = {}, PTS = {};
 for (const [k, d] of Object.entries(ENEMY_DATA)) {
   PAL[k] = d.pal; KIND_NAME[k] = d.name; MUTS[k] = d.muts; HPM[k] = d.hp; PTS[k] = d.pts;
@@ -588,9 +592,9 @@ const BOSS_NAME = {}, BOSS_PATS = {};
 for (const [k, d] of Object.entries(BOSS_DATA)) { BOSS_NAME[k] = d.name; BOSS_PATS[k] = d.pats; }
 
 /* ---------- 存檔（localStorage，帶版本號，之後接 Firebase 可直接搬） ---------- */
-// v1：紀錄、上次配裝　v2：加上晶核、解鎖、能力樹、外觀、累計數據、成就　v3：紀錄分難度、各難度通關次數　v4：音量設定　v5：圖鑑　v6：角色　v7：每日挑戰紀錄　v8：暱稱與雲端備份碼　v9：改用 Google 帳號同步（upd 最後修改時間）
+// v1：紀錄、上次配裝　v2：加上晶核、解鎖、能力樹、外觀、累計數據、成就　v3：紀錄分難度、各難度通關次數　v4：音量設定　v5：圖鑑　v6：角色　v7：每日挑戰紀錄　v8：暱稱與雲端備份碼　v9：改用 Google 帳號同步（upd 最後修改時間）　v10：新手教學　v11：螃蟹背擊計數（totals.crabBack）
 const uniq = a => [...new Set(a)];
-const SAVE_KEY = 'meowroll.save', SAVE_VER = 10;
+const SAVE_KEY = 'meowroll.save', SAVE_VER = 11;
 function defaultSave() {
   return {
     v: SAVE_VER, tops: { easy: [], normal: [], hard: [], nightmare: [] }, last: { weapon: 'claw', chips: [], diff: 'normal', char: 'cat' }, chipLv: {},
@@ -598,7 +602,7 @@ function defaultSave() {
     cores: 0, own: { weapons: ['claw'], chips: START_CHIPS.slice(), chars: ['cat'] }, slot3: false,
     stats: { hp: 0, move: 0, dashcd: 0, start: 0, dmg: 0 },
     look: { shell: 'cyan', trail: 'white', owned: ['cyan', 'white'] },
-    totals: { runs: 0, wins: 0, kills: 0, bosses: 0, best: 0, maxStage: 0, kind: {}, bossKind: {} },
+    totals: { runs: 0, wins: 0, kills: 0, bosses: 0, best: 0, maxStage: 0, kind: {}, bossKind: {}, crabBack: 0 },
     ach: {},
     audio: { music: 0.6, sfx: 0.8, mute: false },
     codex: { e: {}, b: {} },
@@ -677,6 +681,8 @@ const ACH = [
   { id: 'score20',icon: '⭐', name: '高分玩家',   desc: '單局拿到 20,000 分',           prog: () => [Math.min(TT().best, 20000), 20000], reward: { shell: 'star' } },
   { id: 'emperor',icon: '🐧', name: '冰原之王',   desc: '擊敗企鵝皇帝',                 prog: () => [Math.min(1, TT().bossKind.penguin || 0), 1], reward: { char: 'penguin' } },
   { id: 'beaver', icon: '🦫', name: '溪谷之王',   desc: '擊敗河狸工頭',                 prog: () => [Math.min(1, TT().bossKind.beaver || 0), 1], reward: { char: 'kingfisher' } },
+  { id: 'owlking',icon: '🦉', name: '森林守望者', desc: '擊敗貓頭鷹長老',               prog: () => [Math.min(1, TT().bossKind.owlking || 0), 1], reward: { cores: 200 } },
+  { id: 'crab100',icon: '🦀', name: '背後偷襲',   desc: '從側面或背後打倒 100 隻螃蟹', prog: () => [Math.min(TT().crabBack || 0, 100), 100], reward: { shell: 'jade' } },
   { id: 'endless',icon: '♾️', name: '混沌行者',   desc: '無盡混沌撐到第 20 關',         prog: () => [Math.min(TT().maxStage, 20), 20], reward: { trail: 'rainbow' } }
 ];
 function rewardText(r) {
@@ -968,7 +974,7 @@ function mergeSave(local, cloud) {
   m.chipLv = maxMap(newer.chipLv, older.chipLv);
   m.stats = maxMap(newer.stats, older.stats);
   m.diffWins = maxMap(newer.diffWins, older.diffWins);
-  for (const k of ['runs', 'wins', 'kills', 'bosses', 'best', 'maxStage']) m.totals[k] = Math.max(newer.totals[k] || 0, older.totals[k] || 0);
+  for (const k of ['runs', 'wins', 'kills', 'bosses', 'best', 'maxStage', 'crabBack']) m.totals[k] = Math.max(newer.totals[k] || 0, older.totals[k] || 0);
   m.totals.kind = maxMap(newer.totals.kind, older.totals.kind);
   m.totals.bossKind = maxMap(newer.totals.bossKind, older.totals.bossKind);
   m.ach = { ...older.ach, ...newer.ach };
@@ -1394,8 +1400,9 @@ function makeZones(reg) {
   const list = [];
   if (reg.terrain !== 'river') S.river = null;
   if (reg.traps.includes('river')) makeRiver(list);
-  if (reg.traps.includes('splash')) makeSplash(list);
-  const traps = reg.traps.filter(t => t !== 'icicle' && t !== 'river' && t !== 'splash');
+  if (reg.traps.includes('splash') && S.river) makeSplash(list);
+  const traps = reg.traps.filter(t => t !== 'icicle' && t !== 'river' && !(t === 'splash' && S.river));
+  if (reg === CHAOS) { if (S.route.includes('forest')) traps.push('spore'); if (S.route.includes('river')) traps.push('splash'); }
   if (traps.includes('belt')) { traps.splice(traps.indexOf('belt'), 1); makeBelt(list); }
   // 困難以上：每個區域多一種陷阱（同一區固定同一種）
   if (D().trap && reg !== CHAOS) {
@@ -1758,7 +1765,7 @@ function makeAnimal(kind, elite, look = 'pig') {
     for (const s of [-1, 1]) { const ear = new THREE.Mesh(GEO.puff, coreMat); ear.scale.set(1.3, 1.3, 0.4); ear.position.set(s * RC * 0.6, RC * 0.85, 0); coreG.add(ear); }
     const n = new THREE.Mesh(GEO.nose, MAT.nose); n.position.set(0, -RC * 0.05, RC * 0.98); coreG.add(n);
     const ant = new THREE.Mesh(GEO.spike, MAT.spike); ant.position.set(0, RC * 1.15, 0); coreG.add(ant);
-  } else if (shape === 'owl') {
+  } else if (shape === 'owl' || shape === 'owlking') {
     // 貓頭鷹：大眼睛、耳羽、小鳥喙、翅膀
     for (const s of [-1, 1]) {
       const tuft = new THREE.Mesh(GEO.beak, coreMat); tuft.scale.set(0.7, 1.1, 0.7); tuft.position.set(s * RC * 0.5, RC * 1.0, 0); tuft.rotation.z = -s * 0.3; coreG.add(tuft);
@@ -3079,12 +3086,19 @@ function fireHostile(x, y, z, vx, vz, dmg = 1, o = {}) {
   const m = new THREE.Mesh(o.mesh === 'bubble' ? bubbleGeo : hbGeo, o.mesh === 'bubble' ? bubbleMat : hbMat);
   m.position.set(x, y, z);
   scene.add(m);
-  hostiles.push({ m, vx, vz, life: o.life || 4, dmg, by: curBy, slow: o.slow || 0 });
+  hostiles.push({ m, vx, vz, life: o.life || 4, dmg, by: curBy, slow: o.slow || 0, home: o.home || 0 });
 }
 function updateHostiles(dt) {
   for (let i = hostiles.length - 1; i >= 0; i--) {
     const h = hostiles[i];
     h.life -= dt;
+    if (h.home > 0) {
+      // 前 1 秒微微轉向玩家（每秒最多轉 1.4 弧度），之後走直線
+      h.home -= dt;
+      const sp = Math.hypot(h.vx, h.vz), cur = Math.atan2(h.vz, h.vx), want = Math.atan2(P.pos.z - h.m.position.z, P.pos.x - h.m.position.x);
+      const da = Math.atan2(Math.sin(want - cur), Math.cos(want - cur)), na = cur + clamp(da, -1.4 * dt, 1.4 * dt);
+      h.vx = Math.cos(na) * sp; h.vz = Math.sin(na) * sp;
+    }
     h.m.position.x += h.vx * dt; h.m.position.z += h.vz * dt;
     const p = h.m.position;
     let gone = h.life <= 0 || boxHit(p.x, p.y, p.z, 0.2);
@@ -3360,6 +3374,11 @@ function killEnemy(e) {
   if (e.boss) { tt.bosses++; tt.bossKind[e.look] = (tt.bossKind[e.look] || 0) + 1; }
   else tt.kind[e.kind] = (tt.kind[e.kind] || 0) + 1;
   addScore(e);
+  // 螃蟹：玩家不在牠正面時打倒，算一次「背後偷襲」
+  if (e.kind === 'crab') {
+    const fx = Math.sin(e.faceAng), fz = Math.cos(e.faceAng), qx = P.pos.x - e.pos.x, qz = P.pos.z - e.pos.z, ql = Math.hypot(qx, qz) || 1;
+    if ((qx * fx + qz * fz) / ql < 0.707) tt.crabBack = (tt.crabBack || 0) + 1;
+  }
   // 浣熊倒下：偷走的道具掉回來，另外多 2 條小魚乾
   if (e.kind === 'raccoon' && e.stolen) { dropItem(e.pos.x, e.pos.z, e.stolen); S.fish += 2; e.stolen = null; }
   // 機械鼠「自爆」：倒下時爆炸（玩家靠太近會受傷）
@@ -4081,7 +4100,7 @@ function updateEnemy(e, dt) {
   if (e.kind === 'owl') { updateOwl(e, dt, ux, uz, d, px, pz, dx, dz); return; }
   if (e.kind === 'squirrel') { updateSquirrel(e, dt, ux, uz, d, px, pz, dx, dz); return; }
   if (e.kind === 'raccoon') { updateRaccoon(e, dt, ux, uz, d, px, pz, dx, dz); return; }
-  if (e.kind === 'boss') { updateBoss(e, dt, ux, uz, d); physics(e, dt); sync(e, dt, px, pz, dx, dz); return; }
+  if (e.kind === 'boss') { updateBoss(e, dt, ux, uz, d); if (!e.noPhys) physics(e, dt); e.high = e.pos.y > 2.6; sync(e, dt, px, pz, dx, dz); return; }
 
   let spd = e.speed * sandMul(e.pos.x, e.pos.z, e.pos.y, e.elite && S.region === 'desert'), mv = true, hop = false, emR = false, emC = RED;
   if (e.kind === 'pig') {
@@ -4192,7 +4211,7 @@ function bossPatterns(e) {
   if (e.lv >= 2) p.push(d[1]);
   if (e.lv >= 3) p.push(d[2]);
   // 築壩要配合溪流才好玩，最終魔王與無盡模式的混合頭目改用扇形連射
-  if (e.final || e.mix) return p.map(a => a === 'dam' ? 'volley' : a);
+  if (e.final || e.mix) return p.map(a => a === 'dam' ? 'volley' : a === 'gust' ? 'ring' : a);
   return p;
 }
 function bossInterval(e) { return Math.max(1.0, 3 - 0.45 * (e.lv - 1)) * (e.angry ? 0.55 : 1) * D().bossInt; }
@@ -4238,6 +4257,17 @@ function startBossAttack(e, ux, uz) {
     // 滾木：幾條直線通道先亮警示，1 秒後大木頭滾過全場（可以跳過）
     e.st = 'logroll'; e.t2 = 1.2;
     makeRolls(e.angry ? 5 : 3, e.angry ? 4.2 : 6);
+  } else if (a === 'dive') {
+    // 俯衝：飛上高空（打不到）→ 地上亮出俯衝線 → 沿線俯衝，重複幾次 → 落地停一下（最好打的時機）
+    e.st = 'diveUp'; e.t2 = 0.6; e.noPhys = true;
+    e.reps = (e.angry ? 4 : 3) - 1 + (e.look !== 'owlking' && hasLook(e, 'owlking') ? 1 : 0);
+  } else if (a === 'feather') {
+    e.st = 'featherWind'; e.t2 = 0.6;
+    e.reps = e.angry ? 1 : 0;
+  } else if (a === 'gust') {
+    // 狂風：先在場上飄過氣流線，接著 2 秒把玩家和子彈往同一個方向推（躲到樹幹後面可以擋風）
+    const an = Math.floor(Math.random() * 4) * Math.PI / 2;
+    e.st = 'gustWind'; e.t2 = 1; e.gx = Math.round(Math.cos(an)); e.gz = Math.round(Math.sin(an));
   } else if (a === 'laser') {
     // 掃射雷射：先亮預警線，再掃過一個扇形
     e.st = 'laserWind'; e.t2 = 0.8;
@@ -4345,6 +4375,70 @@ function updateBoss(e, dt, ux, uz, d) {
         else { summon(e, 3 + (e.angry ? 1 : 0)); bossEnd(e); }
       }
       break;
+    case 'diveUp': {
+      glow = true;
+      e.vel.set(0, 0, 0);
+      e.t2 -= dt;
+      e.pos.y = Math.min(6, e.pos.y + dt * 12);
+      if (e.t2 <= 0) {
+        e.st = 'diveWarn'; e.t2 = e.angry ? 0.6 : 0.8;
+        const ax = P.pos.x - e.pos.x, az = P.pos.z - e.pos.z, al = Math.hypot(ax, az) || 1;
+        e.cdir = { x: ax / al, z: az / al };
+        makePath(e); updatePath(e);
+      }
+      break;
+    }
+    case 'diveWarn':
+      glow = true;
+      e.vel.set(0, 0, 0);
+      e.t2 -= dt;
+      updatePath(e);
+      if (e.t2 <= 0) { removePath(e); e.st = 'diveGo'; e.t2 = 1.0; }
+      break;
+    case 'diveGo': {
+      glow = true;
+      e.vel.set(0, 0, 0);
+      e.t2 -= dt;
+      e.pos.x = clamp(e.pos.x + e.cdir.x * 18 * dt, -17, 17);
+      e.pos.z = clamp(e.pos.z + e.cdir.z * 18 * dt, -17, 17);
+      e.pos.y = Math.max(0, e.pos.y - 22 * dt);
+      if (Math.random() < 0.6) burst(e.pos.x, e.pos.y + 1, e.pos.z, 0xd9c2a0, 1);
+      if (e.t2 <= 0) {
+        if (e.reps > 0) { e.reps--; e.st = 'diveUp'; e.t2 = 0.45; }
+        else { e.st = 'diveLand'; e.t2 = e.angry ? 1.0 : 1.5; e.noPhys = false; e.pos.y = 0; S.shake = Math.max(S.shake, 0.25); effect(e.pos.x, 0.1, e.pos.z, 0xd9c2a0, 3, 0.4); }
+      }
+      break;
+    }
+    case 'diveLand':
+      e.vel.x = 0; e.vel.z = 0;
+      e.t2 -= dt;
+      if (e.t2 <= 0) bossEnd(e);
+      break;
+    case 'featherWind':
+      glow = true;
+      e.vel.x = 0; e.vel.z = 0;
+      e.t2 -= dt;
+      if (e.t2 <= 0) {
+        const b0 = Math.atan2(uz, ux);
+        for (let i = -2; i <= 2; i++) fireHostile(e.pos.x, cy, e.pos.z, Math.cos(b0 + i * 0.28) * 7.5, Math.sin(b0 + i * 0.28) * 7.5, 1, { home: 1 });
+        if (e.reps > 0) { e.reps--; e.t2 = 0.5; } else bossEnd(e);
+      }
+      break;
+    case 'gustWind':
+    case 'gust': {
+      glow = true;
+      e.vel.x = 0; e.vel.z = 0;
+      e.t2 -= dt;
+      // 氣流線：沿風向飄過全場的白色粒子
+      for (let k = 0; k < 3; k++) { const a = rnd(-18, 18), b = rnd(-18, 18); burst(e.gx ? -e.gx * 18 + e.gx * rnd(0, 36) : a, 0.5 + Math.random() * 2, e.gz ? -e.gz * 18 + e.gz * rnd(0, 36) : b, 0xffffff, 1); }
+      if (e.st === 'gustWind') { if (e.t2 <= 0) { e.st = 'gust'; e.t2 = 2; } }
+      else {
+        if (!windBlocked(e.gx, e.gz)) { P.pos.x = clamp(P.pos.x + e.gx * 4.5 * dt, -ARENA + R, ARENA - R); P.pos.z = clamp(P.pos.z + e.gz * 4.5 * dt, -ARENA + R, ARENA - R); }
+        for (const h of hostiles) { h.vx += e.gx * 4 * dt; h.vz += e.gz * 4 * dt; }
+        if (e.t2 <= 0) bossEnd(e);
+      }
+      break;
+    }
     case 'dam':
     case 'logroll':
     case 'icefall':
@@ -4401,6 +4495,11 @@ function updateBoss(e, dt, ux, uz, d) {
   }
 }
 
+// 狂風：玩家上風處 6 格內有樹幹或高柱就擋得住
+function windBlocked(gx, gz) {
+  for (let k = 0.8; k <= 6; k += 0.5) if (boxHit(P.pos.x - gx * k, 1.2, P.pos.z - gz * k, 0.3)) return true;
+  return false;
+}
 function separateEnemies() {
   const g = enemies.filter(e => e.state === 'live' && !e.fly && !e.under);
   for (let i = 0; i < g.length; i++) {
@@ -4787,7 +4886,7 @@ function openDoors() {
     const r = REGIONS[k];
     const card = document.createElement('div');
     card.className = 'card';
-    card.innerHTML = `<div class="key">${i + 1} / ${'JK'[i]}</div><div class="ico">${r.icon}</div><b>${r.name}</b>` +
+    card.innerHTML = `<div class="key">${i + 1} / ${'JK'[i]}</div>` + (isNewContent(r) ? '<div class="newTag">NEW</div>' : '') + `<div class="ico">${r.icon}</div><b>${r.name}</b>` +
       `<p class="dl"><span>地形</span>　${r.tDesc}</p>` +
       `<p class="dl"><span>陷阱</span>　${r.trDesc}</p>` +
       `<p class="dl"><span>敵人</span>　${r.enemies.map(e => KIND_NAME[e]).join('、')}</p>` +
@@ -4857,6 +4956,12 @@ const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${pad2
 // 避免上線當天新舊版玩家的每日挑戰配置不一樣、卻在同一個當日排行比分數
 const inDaily = (d, date) => !d.since || d.since <= date;
 const dailyKeys = (tbl, date) => Object.keys(tbl).filter(k => inDaily(tbl[k], date) && !tbl[k].wip);
+// 新內容上線後兩週內，選門時標示 NEW
+function isNewContent(d) {
+  if (!d.since) return false;
+  const end = new Date(d.since + 'T00:00:00'); end.setDate(end.getDate() + 14);
+  return new Date() < end;
+}
 function dailyCfg(date = todayKey()) {
   const seed = hashStr('meowroll-' + date), r = prng(seed);
   const pick = arr => arr[Math.floor(r() * arr.length)];
