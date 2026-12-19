@@ -387,7 +387,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.19.4', RELEASE = '2026-12-19';
+const VERSION = 'v0.19.5', RELEASE = '2026-12-19';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -413,7 +413,8 @@ const BOSS_DATA = {
   frog:   { name: '青蛙大王', pats: [['slam', 'ring', 'charge'], 'volley', 'spiral'] },
   hedge:  { name: '刺蝟將軍', pats: [['spiral', 'charge', 'ring'], 'volley', 'slam'] },
   penguin:{ name: '企鵝皇帝', pats: [['charge', 'icefall', 'ring'], 'volley', 'slam'] },
-  mouse:  { name: '機械鼠王', pats: [['laser', 'volley', 'charge'], 'spiral', 'ring'] }
+  mouse:  { name: '機械鼠王', pats: [['laser', 'volley', 'charge'], 'spiral', 'ring'] },
+  beaver: { name: '河狸工頭', pats: [['charge', 'dam', 'logroll'], 'volley', 'ring'] }
 };
 // 配色主題：sky 天空、g1/g2 地板格子、plat 平台、holo 全息光
 const THEMES = [
@@ -435,7 +436,7 @@ const REGIONS = {
   ice:    { icon: '❄️', name: '冰原',     theme: 5, terrain: 'ice',     traps: ['ice', 'icicle'], enemies: ['penguin', 'seal', 'sheep'], boss: 'penguin', tDesc: '滑溜冰面與冰柱', trDesc: '冰面打滑、落冰柱警示圈' },
   lava:   { icon: '🏭', name: '熔岩工廠', theme: 6, terrain: 'factory', traps: ['belt', 'spike', 'vent'], enemies: ['mouse', 'hedge', 'bee'], boss: 'mouse', tDesc: '輸送帶與隔板', trDesc: '地刺週期伸出、火焰噴口' },
   // wip：還在做的區域，一般玩家抽不到；網址加 ?dev 才會出現在選門裡（測試用）
-  river:  { icon: '🏞️', name: '溪谷瀑布', theme: 7, terrain: 'river', traps: ['river', 'splash'], enemies: ['puffer', 'crab', 'frog'], boss: 'frog', tDesc: '溪流橫越場地，溪中有踏石', trDesc: '水流會推著走、瀑布水花', wip: true }
+  river:  { icon: '🏞️', name: '溪谷瀑布', theme: 7, terrain: 'river', traps: ['river', 'splash'], enemies: ['puffer', 'crab', 'frog'], boss: 'beaver', tDesc: '溪流橫越場地，溪中有踏石', trDesc: '水流會推著走、瀑布水花', wip: true }
 };
 // 測試模式：網址帶 ?dev 時開啟（同一個分頁重新整理後仍保留）
 const DEV = (() => {
@@ -569,8 +570,8 @@ const COSMETICS = {
   }
 };
 // 由資料表衍生的查詢表（程式其他地方沿用這些名字）
-const PAL = { cat: [0xff9b3d, 0x6fe0ff], shiba: [0xe8a35a, 0x6fe0ff], hamster: [0xf2c46b, 0x6fe0ff], boss: ENEMY_DATA.pig.pal };
-const MOVE_NAME = { charge: '衝撞', ring: '環形彈幕', slam: '跳躍砸地', volley: '扇形連射', spiral: '旋轉彈幕', icefall: '冰柱雨', laser: '掃射雷射' };
+const PAL = { cat: [0xff9b3d, 0x6fe0ff], shiba: [0xe8a35a, 0x6fe0ff], hamster: [0xf2c46b, 0x6fe0ff], boss: ENEMY_DATA.pig.pal, beaver: [0x9a6a42, 0xff4f6d] };
+const MOVE_NAME = { charge: '衝撞', ring: '環形彈幕', slam: '跳躍砸地', volley: '扇形連射', spiral: '旋轉彈幕', icefall: '冰柱雨', laser: '掃射雷射', dam: '築壩', logroll: '滾木' };
 const KSIZE = {}, KIND_NAME = {}, MUTS = {}, HPM = {}, PTS = {};
 for (const [k, d] of Object.entries(ENEMY_DATA)) {
   PAL[k] = d.pal; KIND_NAME[k] = d.name; MUTS[k] = d.muts; HPM[k] = d.hp; PTS[k] = d.pts;
@@ -1068,7 +1069,7 @@ function applyTheme(i = 0) {
 }
 
 /* ---------- 方塊與碰撞 ---------- */
-const boxes = [], walls = [], plats = [];
+const boxes = [], walls = [], plats = [], dams = [], rolls = [];
 function mkBox(cx, cz, sx, sz, h) {
   return { min: new THREE.Vector3(cx - sx / 2, 0, cz - sz / 2), max: new THREE.Vector3(cx + sx / 2, h, cz + sz / 2) };
 }
@@ -1084,6 +1085,7 @@ function rebuild() {
   boxes.length = 0;
   boxes.push(...walls);
   for (const p of plats) if (p.solid) boxes.push(p.box);
+  for (const d of dams) if (d.solid) boxes.push(d.box);
 }
 rebuild();
 
@@ -1520,6 +1522,7 @@ function startTransition() {
   S.stage = info;
   S.region = info.key;
   applyTheme(info.reg.theme);
+  clearDams(); clearRolls();
   S.oldPlats = plats.splice(0);
   for (const p of S.oldPlats) { p.solid = false; p.mat.wireframe = true; p.mat.transparent = true; }
   clearZones(zones);
@@ -1721,6 +1724,14 @@ function makeAnimal(kind, elite, look = 'pig') {
     for (const s of [-1, 1]) { const ear = new THREE.Mesh(GEO.puff, coreMat); ear.scale.set(1.3, 1.3, 0.4); ear.position.set(s * RC * 0.6, RC * 0.85, 0); coreG.add(ear); }
     const n = new THREE.Mesh(GEO.nose, MAT.nose); n.position.set(0, -RC * 0.05, RC * 0.98); coreG.add(n);
     const ant = new THREE.Mesh(GEO.spike, MAT.spike); ant.position.set(0, RC * 1.15, 0); coreG.add(ant);
+  } else if (shape === 'beaver') {
+    // 河狸：兩顆大門牙、圓耳朵、扁平的尾巴
+    for (const s of [-1, 1]) {
+      const ear = new THREE.Mesh(GEO.puff, coreMat); ear.scale.set(0.8, 0.8, 0.5); ear.position.set(s * RC * 0.6, RC * 0.8, 0); coreG.add(ear);
+      const tooth = new THREE.Mesh(GEO.puff, MAT.white); tooth.scale.set(0.45, 0.8, 0.3); tooth.position.set(s * RC * 0.12, -RC * 0.42, RC * 0.95); coreG.add(tooth);
+    }
+    const n = new THREE.Mesh(GEO.nose, MAT.black); n.position.set(0, -RC * 0.05, RC * 1.0); n.scale.setScalar(1.3); coreG.add(n);
+    const tail = new THREE.Mesh(GEO.wing, MAT.black); tail.scale.set(RC * 0.5, RC * 0.1, RC * 0.8); tail.position.set(0, -RC * 0.7, -RC * 1.25); coreG.add(tail);
   } else if (shape === 'crab') {
     // 兩隻大鉗子在前方兩側、眼睛長在小柄上
     for (const s of [-1, 1]) {
@@ -2960,6 +2971,7 @@ function updateBullets(dt) {
     b.mesh.position.addScaledVector(b.vel, dt);
     const p = b.mesh.position;
     let hit = b.life <= 0 || boxHit(p.x, p.y, p.z, 0.22);
+    if (hit && b.life > 0 && dams.length) damHit(p.x, p.y, p.z, b.dmg);
     if (!hit) {
       for (const e of enemies.slice()) {
         if (!targetable(e) || b.hit.has(e)) continue;
@@ -3650,6 +3662,109 @@ function pufferRing(e, off) {
   burst(e.pos.x, e.pos.y + R, e.pos.z, 0xffd36b, 8);
 }
 
+/* ---------- 河狸工頭：木牆（暫時的障礙物）與滾木 ---------- */
+const damMat = () => new THREE.MeshStandardMaterial({ color: 0xa0703c, roughness: 0.9, wireframe: true, transparent: true, opacity: 0.6 });
+function makeDams(e) {
+  const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, dl = Math.hypot(dx, dz) || 1, ux = dx / dl, uz = dz / dl;
+  let made = 0;
+  for (let k = 0; k < 120 && made < 3; k++) {
+    // 大致放在頭目與玩家之間或玩家旁邊，與連線垂直
+    const along = rnd(0.35, 0.85) * dl + (made === 0 ? 0 : rnd(-3, 3)), side = made === 0 ? rnd(-1, 1) : rnd(-7, 7);
+    const cx = clamp(e.pos.x + ux * along - uz * side, -17, 17), cz = clamp(e.pos.z + uz * along + ux * side, -17, 17);
+    const len = 4, thick = 0.8, hor = Math.abs(ux) < Math.abs(uz), sx = hor ? len : thick, sz = hor ? thick : len;
+    const box = mkBox(cx, cz, sx, sz, 2.2);
+    const near = (x, z, r) => x + r > box.min.x && x - r < box.max.x && z + r > box.min.z && z - r < box.max.z;
+    if (near(P.pos.x, P.pos.z, 1.4) || near(e.pos.x, e.pos.z, e.hr + 0.8)) continue;
+    if (boxes.some(b => b.max.x > box.min.x - 0.5 && b.min.x < box.max.x + 0.5 && b.max.z > box.min.z - 0.5 && b.min.z < box.max.z + 0.5)) continue;
+    if (dams.some(o => Math.abs(o.cx - cx) < 4.5 && Math.abs(o.cz - cz) < 4.5)) continue;
+    const mat = damMat(), mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, 2.2, sz), mat);
+    mesh.position.set(cx, 1.1, cz); mesh.scale.y = 0.05; mesh.castShadow = true;
+    scene.add(mesh);
+    dams.push({ cx, cz, box, mesh, mat, t: 0, life: e.angry ? 5 : 6, hp: 8, solid: false });
+    made++;
+  }
+}
+function removeDam(i) {
+  const d = dams[i];
+  burst(d.cx, 1, d.cz, 0xa0703c, 10, true);
+  scene.remove(d.mesh); d.mesh.geometry.dispose(); d.mat.dispose();
+  dams.splice(i, 1);
+  rebuild();
+}
+function updateDams(dt) {
+  for (let i = dams.length - 1; i >= 0; i--) {
+    const d = dams[i];
+    d.t += dt;
+    if (!d.solid) {
+      d.mesh.scale.y = Math.min(1, 0.05 + d.t / 0.8);
+      d.mat.opacity = 0.35 + 0.3 * Math.abs(Math.sin(d.t * 12));
+      if (d.t >= 0.8) {
+        d.solid = true; d.mat.wireframe = false; d.mat.opacity = 1; d.mat.transparent = false; d.mesh.scale.y = 1;
+        rebuild(); relocatePlayer();
+        for (const e of enemies) if (!e.boss && boxHit(e.pos.x, R, e.pos.z, R)) { e.pos.x += (e.pos.x > d.cx ? 1 : -1) * 1.5; }
+        S.shake = Math.max(S.shake, 0.15);
+      }
+    } else if (d.t >= d.life || d.hp <= 0) removeDam(i);
+  }
+}
+// 子彈打到木牆：扣木牆的耐久
+function damHit(x, y, z, dmg) {
+  for (const d of dams) {
+    if (!d.solid) continue;
+    if (x > d.box.min.x - 0.3 && x < d.box.max.x + 0.3 && z > d.box.min.z - 0.3 && z < d.box.max.z + 0.3 && y < 2.5) { d.hp -= dmg; burst(x, y, z, 0xc8935a, 2); return; }
+  }
+}
+function clearDams() {
+  for (const d of dams) { scene.remove(d.mesh); d.mesh.geometry.dispose(); d.mat.dispose(); }
+  const had = dams.length; dams.length = 0;
+  if (had) rebuild();
+}
+const logGeo = new THREE.CylinderGeometry(0.6, 0.6, 1.9, 12);
+const logMat = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.9 });
+function makeRolls(n, gap) {
+  const hor = Math.random() < 0.5, dir = Math.random() < 0.5 ? 1 : -1;
+  const base = hor ? P.pos.z : P.pos.x;
+  for (let i = 0; i < n; i++) {
+    const off = clamp(base + (i - (n - 1) / 2) * gap + rnd(-0.6, 0.6), -18.5, 18.5);
+    const warn = new THREE.Mesh(GEO.burnP, matBasic(RED, { transparent: true, opacity: 0.3, depthWrite: false }));
+    warn.rotation.x = -Math.PI / 2; warn.scale.set(hor ? 40 : 1.8, hor ? 1.8 : 40, 1);
+    warn.position.set(hor ? 0 : off, 0.06, hor ? off : 0);
+    scene.add(warn);
+    const log = new THREE.Mesh(logGeo, logMat);
+    log.rotation.set(hor ? Math.PI / 2 : 0, 0, hor ? 0 : Math.PI / 2);
+    log.visible = false; log.castShadow = true;
+    scene.add(log);
+    rolls.push({ hor, dir, off, warn, log, t: 0, pos: -dir * (ARENA + 2), hit: false, by: curBy });
+  }
+}
+function updateRolls(dt) {
+  for (let i = rolls.length - 1; i >= 0; i--) {
+    const r = rolls[i];
+    r.t += dt;
+    if (r.t < 1) { r.warn.material.opacity = 0.2 + 0.3 * Math.abs(Math.sin(r.t * 14)); continue; }
+    r.warn.material.opacity = 0.15;
+    r.log.visible = true;
+    r.pos += r.dir * 16 * dt;
+    const x = r.hor ? r.pos : r.off, z = r.hor ? r.off : r.pos;
+    r.log.position.set(x, 0.6, z);
+    // 往前滾：繞著木頭自己的軸轉
+    if (r.hor) r.log.rotation.y -= r.dir * 16 * dt / 0.6; else r.log.rotation.y += r.dir * 16 * dt / 0.6;
+    if (Math.random() < 0.3) burst(x, 0.1, z, 0xc8935a, 1);
+    if (!r.hit && P.pos.y < 1.0 && Math.abs((r.hor ? P.pos.z : P.pos.x) - r.off) < 0.95 + R * 0.6 && Math.abs((r.hor ? P.pos.x : P.pos.z) - r.pos) < 0.6 + R) {
+      r.hit = true; curBy = r.by; hurtPlayer(1, r.hor ? r.dir : 0, r.hor ? 0 : r.dir);
+    }
+    for (const e of enemies) {
+      if (e.boss || e.fly || e.under || e.state !== 'live' || e.pos.y > 1) continue;
+      if (Math.abs((r.hor ? e.pos.z : e.pos.x) - r.off) < 1 && Math.abs((r.hor ? e.pos.x : e.pos.z) - r.pos) < 0.7) { e.kb.x += (r.hor ? r.dir : 0) * 6; e.kb.z += (r.hor ? 0 : r.dir) * 6; }
+    }
+    if (Math.abs(r.pos) > ARENA + 2.5) { scene.remove(r.warn); r.warn.material.dispose(); scene.remove(r.log); rolls.splice(i, 1); }
+  }
+}
+function clearRolls() {
+  for (const r of rolls) { scene.remove(r.warn); r.warn.material.dispose(); scene.remove(r.log); }
+  rolls.length = 0;
+}
+
 /* ---------- 延遲傷害：拋球、落冰柱（先出現預警圈，時間到才落下） ---------- */
 const hazards = [];
 function addHazard(x, z, r, t, dmg, kind, o = {}) {
@@ -3854,6 +3969,8 @@ function bossPatterns(e) {
   const p = d[0].slice();
   if (e.lv >= 2) p.push(d[1]);
   if (e.lv >= 3) p.push(d[2]);
+  // 築壩要配合溪流才好玩，最終魔王與無盡模式的混合頭目改用扇形連射
+  if (e.final || e.mix) return p.map(a => a === 'dam' ? 'volley' : a);
   return p;
 }
 function bossInterval(e) { return Math.max(1.0, 3 - 0.45 * (e.lv - 1)) * (e.angry ? 0.55 : 1) * D().bossInt; }
@@ -3891,6 +4008,14 @@ function startBossAttack(e, ux, uz) {
     const n = 5 + 2 * Math.min(4, e.lv - 1) + (hasLook(e, 'penguin') ? 3 : 0);
     addHazard(clamp(P.pos.x, -18.5, 18.5), clamp(P.pos.z, -18.5, 18.5), 1.4, 1.1, 1, 'icicle');
     for (let i = 0; i < n; i++) { const an = Math.random() * 6.28, rr = 1.8 + Math.random() * 4.5; addHazard(clamp(P.pos.x + Math.cos(an) * rr, -18.5, 18.5), clamp(P.pos.z + Math.sin(an) * rr, -18.5, 18.5), 1.4, 1.0 + Math.random() * 0.5, 1, 'icicle'); }
+  } else if (a === 'dam') {
+    // 築壩：玩家附近先出現 3 段木牆的虛線輪廓，0.8 秒後立起，擋雙方子彈
+    e.st = 'dam'; e.t2 = 1.2;
+    makeDams(e);
+  } else if (a === 'logroll') {
+    // 滾木：幾條直線通道先亮警示，1 秒後大木頭滾過全場（可以跳過）
+    e.st = 'logroll'; e.t2 = 1.2;
+    makeRolls(e.angry ? 5 : 3, e.angry ? 4.2 : 6);
   } else if (a === 'laser') {
     // 掃射雷射：先亮預警線，再掃過一個扇形
     e.st = 'laserWind'; e.t2 = 0.8;
@@ -3998,6 +4123,8 @@ function updateBoss(e, dt, ux, uz, d) {
         else { summon(e, 3 + (e.angry ? 1 : 0)); bossEnd(e); }
       }
       break;
+    case 'dam':
+    case 'logroll':
     case 'icefall':
       glow = true;
       e.vel.x *= 0.9; e.vel.z *= 0.9;
@@ -4138,6 +4265,7 @@ function clearCombat() {
   for (const f of fishes) scene.remove(f.g);
   fishes.length = 0;
   clearHazards();
+  clearDams(); clearRolls();
   P.yarnR = 0;
   S.ult = null;
 }
@@ -5582,6 +5710,7 @@ function update(rdt) {
     updateBurns(dt);
     updateZones(dt);
     updateHazards(dt);
+    updateDams(dt); updateRolls(dt);
     updateGlitch(rdt);
     updateHostiles(dt);
     playerContacts();
