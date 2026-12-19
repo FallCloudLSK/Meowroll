@@ -101,6 +101,23 @@ body:not(.touch) .touchHint{display:none}
 #doors .panel{max-width:min(96vw,640px)}
 #doorCards .card{width:250px;text-align:left}
 #doorCards .card .ico,#doorCards .card b{text-align:center}
+.coreLine{color:#9bff6e!important;text-shadow:0 0 8px #3fbf4f;font-weight:bold}
+#shop .panel{width:min(96vw,620px)}
+.tabs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0 10px}
+.tab{padding:5px 12px;border:1px solid var(--acc);border-radius:14px;cursor:pointer;font-size:14px;background:rgba(0,0,0,.3)}
+.tab.on{background:var(--acc);color:#04161f;text-shadow:none}
+.slist{text-align:left;max-height:min(56vh,460px);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:4px}
+.srow{display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px solid rgba(0,229,255,.2)}
+.srow .sico{font-size:26px;width:36px;text-align:center;flex:none}
+.srow .stxt{flex:1;min-width:0}
+.srow .stxt b{display:block;font-size:15px}
+.srow .stxt small{display:block;font-size:12px;opacity:.8;line-height:1.4}
+.sbtn{flex:none;min-width:86px;padding:6px 10px;border:1px solid var(--acc);border-radius:4px;background:rgba(0,0,0,.35);color:var(--acc);font-family:inherit;font-size:13px;cursor:pointer}
+.sbtn:disabled{opacity:.45;cursor:default}
+.sbtn.own{border-color:#9bff6e;color:#9bff6e}
+.srow.done{opacity:.75}
+.card.lock{opacity:.45;filter:grayscale(.8);cursor:default}
+.card.lock:hover,.card.lock:active{transform:none}
 .lockBar{width:60%;height:3px;margin:12px auto 0;background:rgba(255,255,255,.12);overflow:hidden;transition:opacity .3s}
 .lockBar i{display:block;height:100%;width:0;background:var(--acc);box-shadow:0 0 6px var(--acc)}
 .dl{font-size:13px;line-height:1.55;margin:4px 0 0}
@@ -180,7 +197,8 @@ body:not(.touch) .touchHint{display:none}
   <p class="pcHint">電腦：WASD 移動　J / 空白鍵 跳躍　K 衝刺　L 大招　Esc / P 暫停</p>
   <p class="touchHint">手機：左半邊拖曳搖桿移動；右下按鈕跳躍、衝刺、大招</p>
   <div><b>最高分</b><br><div id="topMenu" class="topList"></div></div>
-  <div><button class="btn-main" id="startBtn">開始遊戲</button><button class="btn-main fsBtn" data-fs>全螢幕</button></div>
+  <p id="coreMenu" class="coreLine"></p>
+  <div><button class="btn-main" id="startBtn">開始遊戲</button><button class="btn-main" id="shopBtn">成長商店</button><button class="btn-main fsBtn" data-fs>全螢幕</button></div>
   <div class="gameInfo" id="gameInfo"></div>
 </div></div>
 
@@ -209,6 +227,14 @@ body:not(.touch) .touchHint{display:none}
   <div id="cards" class="cards"></div>
   <div id="pickLockBar"><i></i></div>
   <p class="pcHint">按 1/2/3 或 J/K/L 選擇</p>
+</div></div>
+
+<div id="shop" class="overlay hide"><div class="panel">
+  <h1>成長商店</h1>
+  <p id="coreShop" class="coreLine"></p>
+  <div id="shopTabs" class="tabs"></div>
+  <div id="shopList" class="slist"></div>
+  <button class="btn-main" id="shopBack">返回</button>
 </div></div>
 
 <div id="doors" class="overlay hide"><div class="panel">
@@ -241,7 +267,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.9.0', RELEASE = '2026-12-19';
+const VERSION = 'v0.10.0', RELEASE = '2026-12-19';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B
 const ENEMY_DATA = {
   pig:    { name: '豬',   pal: [0xffb3d6, 0xff4f6d], hp: 1,   pts: 10, muts: [['狂衝', '定期加速衝撞'], ['分裂', '倒下時分裂成兩隻小雞']] },
@@ -316,6 +342,39 @@ const CHIPS = {
   glass:    { icon: '🔮', name: '玻璃砲', desc: '全部傷害 +30%', cost: '最大血量 -3', v: [0.3, 0.35, 0.4] }
 };
 const CHIP_KEYS = Object.keys(CHIPS);
+// 局外成長：價格（貓薄荷晶核）。開局送標準爪砲與 3 片晶片
+const START_CHIPS = ['dash2', 'bounce', 'armor'];
+const PRICE = {
+  weapon: { shotgun: 300, beam: 300 },
+  chip: { dash2: 150, longdash: 150, bounce: 150, slam: 200, armor: 150, glass: 200 },
+  chipUp: [0, 200, 400],      // 升到 Lv2、Lv3 的價格
+  slot3: 800
+};
+// 基礎能力樹：每項 3 級，刻意壓低總提升
+const STAT_TREE = {
+  hp:     { icon: '💗', name: '強化外殼', desc: '最大血量 +1', cost: [120, 240, 400] },
+  move:   { icon: '👟', name: '輕量滾輪', desc: '移動速度 +2%', cost: [120, 240, 400] },
+  dashcd: { icon: '🌀', name: '衝刺迴路', desc: '衝刺冷卻 -3%', cost: [120, 240, 400] },
+  start:  { icon: '🔋', name: '預熱電池', desc: '開局大招充能 +2', cost: [100, 200, 350] },
+  dmg:    { icon: '💥', name: '爪砲校準', desc: '全部傷害 +3%', cost: [150, 300, 500] }
+};
+const STAT_KEYS = Object.keys(STAT_TREE);
+// 外觀：球殼顏色、衝刺殘影
+const COSMETICS = {
+  shell: {
+    cyan:   { name: '天空藍', color: 0x6fe0ff, price: 0 },
+    pink:   { name: '櫻花粉', color: 0xff8ad8, price: 150 },
+    green:  { name: '薄荷綠', color: 0x7dff8a, price: 150 },
+    purple: { name: '葡萄紫', color: 0xb98bff, price: 150 },
+    star:   { name: '星空藍', color: 0x3d5cff, price: -1 }   // -1：成就獎勵
+  },
+  trail: {
+    white:   { name: '白光', color: 0xffffff, price: 0 },
+    mint:    { name: '薄荷', color: 0x7dffd0, price: 150 },
+    fire:    { name: '火焰', color: 0xff7a1a, price: 200 },
+    rainbow: { name: '彩虹', color: -1, price: -1 }
+  }
+};
 // 由資料表衍生的查詢表（程式其他地方沿用這些名字）
 const PAL = { cat: [0xff9b3d, 0x6fe0ff], boss: ENEMY_DATA.pig.pal };
 const KSIZE = {}, KIND_NAME = {}, MUTS = {}, HPM = {}, PTS = {};
@@ -328,18 +387,34 @@ const BOSS_NAME = {}, BOSS_PATS = {};
 for (const [k, d] of Object.entries(BOSS_DATA)) { BOSS_NAME[k] = d.name; BOSS_PATS[k] = d.pats; }
 
 /* ---------- 存檔（localStorage，帶版本號，之後接 Firebase 可直接搬） ---------- */
-const SAVE_KEY = 'meowroll.save', SAVE_VER = 1;
+// v1：紀錄、上次配裝　v2：加上晶核、解鎖、能力樹、外觀、累計數據、成就
+const SAVE_KEY = 'meowroll.save', SAVE_VER = 2;
 function defaultSave() {
-  return { v: SAVE_VER, top: [], last: { weapon: 'claw', chips: [] }, chipLv: {} };
+  return {
+    v: SAVE_VER, top: [], last: { weapon: 'claw', chips: [] }, chipLv: {},
+    cores: 0, own: { weapons: ['claw'], chips: START_CHIPS.slice() }, slot3: false,
+    stats: { hp: 0, move: 0, dashcd: 0, start: 0, dmg: 0 },
+    look: { shell: 'cyan', trail: 'white', owned: ['cyan', 'white'] },
+    totals: { runs: 0, wins: 0, kills: 0, bosses: 0, best: 0, maxStage: 0, kind: {} },
+    ach: {}
+  };
+}
+// 缺的欄位補上預設值（只補物件，不覆蓋已有的值）
+function fillDefaults(o, d) {
+  for (const k of Object.keys(d)) {
+    if (o[k] === undefined || o[k] === null || typeof o[k] !== typeof d[k] || Array.isArray(o[k]) !== Array.isArray(d[k])) o[k] = d[k];
+    else if (typeof d[k] === 'object' && !Array.isArray(d[k])) fillDefaults(o[k], d[k]);
+  }
 }
 function migrateSave(s) {
-  const d = defaultSave();
-  for (const k of Object.keys(d)) if (s[k] === undefined || s[k] === null) s[k] = d[k];
-  if (!Array.isArray(s.top)) s.top = [];
-  if (!s.last || typeof s.last !== 'object') s.last = d.last;
-  if (!WEAPONS[s.last.weapon]) s.last.weapon = 'claw';
-  if (!Array.isArray(s.last.chips)) s.last.chips = [];
-  s.last.chips = s.last.chips.filter(k => CHIPS[k]);
+  fillDefaults(s, defaultSave());
+  s.own.weapons = s.own.weapons.filter(k => WEAPONS[k]);
+  if (!s.own.weapons.includes('claw')) s.own.weapons.unshift('claw');
+  s.own.chips = s.own.chips.filter(k => CHIPS[k]);
+  if (!s.own.weapons.includes(s.last.weapon)) s.last.weapon = 'claw';
+  s.last.chips = s.last.chips.filter(k => s.own.chips.includes(k));
+  if (!COSMETICS.shell[s.look.shell]) s.look.shell = 'cyan';
+  if (!COSMETICS.trail[s.look.trail]) s.look.trail = 'white';
   s.v = SAVE_VER;
   return s;
 }
@@ -361,6 +436,43 @@ function writeSave() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { /* 無法儲存時忽略 */ }
 }
 writeSave();
+
+/* ---------- 成就（達成就送東西；已經有的解鎖改送 100 晶核） ---------- */
+const TT = () => SAVE.totals;
+const ACH = [
+  { id: 'first',  icon: '🐣', name: '初次出擊',   desc: '完成第一局',                 prog: () => [TT().runs, 1],        reward: { cores: 50 } },
+  { id: 'boss5',  icon: '👑', name: '頭目獵人',   desc: '累計擊敗 5 隻頭目',           prog: () => [TT().bosses, 5],      reward: { chip: 'longdash' } },
+  { id: 'kill500',icon: '⚔️', name: '五百勇士',   desc: '累計擊殺 500 隻敵人',         prog: () => [TT().kills, 500],     reward: { chip: 'slam' } },
+  { id: 'chaos',  icon: '🌀', name: '走過四區',   desc: '一局內進入混沌地帶',           prog: () => [TT().maxStage >= 13 ? 1 : 0, 1], reward: { chip: 'glass' } },
+  { id: 'win',    icon: '🏆', name: '貓咪英雄',   desc: '擊敗最終魔王一次',             prog: () => [TT().wins, 1],        reward: { cores: 300 } },
+  { id: 'bee300', icon: '🐝', name: '蜂巢剋星',   desc: '累計擊殺 300 隻蜜蜂',         prog: () => [TT().kind.bee || 0, 300], reward: { cores: 200 } },
+  { id: 'score20',icon: '⭐', name: '高分玩家',   desc: '單局拿到 20,000 分',           prog: () => [Math.min(TT().best, 20000), 20000], reward: { shell: 'star' } },
+  { id: 'endless',icon: '♾️', name: '混沌行者',   desc: '無盡混沌撐到第 20 關',         prog: () => [Math.min(TT().maxStage, 20), 20], reward: { trail: 'rainbow' } }
+];
+function rewardText(r) {
+  if (r.cores) return `${r.cores} 晶核`;
+  if (r.chip) return `晶片「${CHIPS[r.chip].name}」`;
+  if (r.weapon) return `武器「${WEAPONS[r.weapon].name}」`;
+  if (r.shell) return `球殼「${COSMETICS.shell[r.shell].name}」`;
+  if (r.trail) return `殘影「${COSMETICS.trail[r.trail].name}」`;
+  return '';
+}
+function giveReward(r) {
+  if (r.cores) SAVE.cores += r.cores;
+  else if (r.chip) { if (SAVE.own.chips.includes(r.chip)) SAVE.cores += 100; else SAVE.own.chips.push(r.chip); }
+  else if (r.weapon) { if (SAVE.own.weapons.includes(r.weapon)) SAVE.cores += 100; else SAVE.own.weapons.push(r.weapon); }
+  else if (r.shell || r.trail) { const k = r.shell || r.trail; if (!SAVE.look.owned.includes(k)) SAVE.look.owned.push(k); }
+}
+// 檢查成就，回傳這次新達成的
+function checkAch() {
+  const got = [];
+  for (const a of ACH) {
+    if (SAVE.ach[a.id]) continue;
+    const [v, need] = a.prog();
+    if (v >= need) { SAVE.ach[a.id] = Date.now(); giveReward(a.reward); got.push(a); }
+  }
+  return got;
+}
 
 /* ---------- 渲染器 / 場景 / 鏡頭 ---------- */
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -1211,6 +1323,12 @@ function recalcStats() {
   A.ultNeed = Math.max(5, BASE.ultNeed - T.charge);
   A.ultRange = BASE.ultRange * (1 + 0.15 * T.ult);
   A.ultDmg = BASE.ultDmg + T.ult;
+  // 局外能力樹
+  const st = SAVE.stats;
+  A.maxHp += st.hp;
+  A.moveSpeed *= 1 + 0.02 * st.move;
+  A.dashCd *= 1 - 0.03 * st.dashcd;
+  A.dmgMul *= 1 + 0.03 * st.dmg;
 }
 
 /* ---------- 遊戲狀態 ---------- */
@@ -1271,6 +1389,7 @@ window.addEventListener('keydown', e => {
     else if (S.mode === 'over') resetGame();
     return;
   }
+  if (S.mode === 'shop') { if (c === 'Escape') closeShop(); return; }
   if (S.mode === 'loadout') {
     if (c === 'Escape') closeLoadout();
     const n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5 }[c];
@@ -1658,6 +1777,13 @@ function updateUlt(dt) {
     if (u.t <= 0) S.ult = null;
   }
 }
+// 衝刺殘影顏色（外觀）；彩虹會隨時間換色
+const _rb = new THREE.Color();
+function trailColor() {
+  const d = COSMETICS.trail[SAVE.look.trail];
+  if (d.color >= 0) return d.color;
+  return _rb.setHSL(Math.floor((S.time * 1.5) % 1 * 12) / 12, 1, 0.6).getHex();
+}
 /* ---------- 跳躍類晶片 ---------- */
 // 彈跳迴避：第二跳 0.5 秒無敵，並把周圍敵人推開
 function bounceJump() {
@@ -1724,7 +1850,7 @@ function updatePlayer(dt) {
     // 衝刺拖尾粒子
     if (Math.random() < 0.7) burst(P.pos.x, P.pos.y + 0.5, P.pos.z, 0x7fe9ff, 1);
     trail(P.pos.x, P.pos.y + R, P.pos.z, 0x7fe9ff);
-    trail(P.pos.x, P.pos.y + R, P.pos.z, S.buff.rush > 0 ? 0x33e5ff : 0xffffff);
+    trail(P.pos.x, P.pos.y + R, P.pos.z, S.buff.rush > 0 ? 0x33e5ff : trailColor());
   } else {
     const k = 1 - Math.exp(-14 * dt), ms = A.moveSpeed * sandMul(P.pos.x, P.pos.z, P.pos.y);
     P.vel.x += (mx * ms - P.vel.x) * k;
@@ -1752,7 +1878,7 @@ function updatePlayer(dt) {
   }
 
   // 護盾時外罩變金色
-  P.shellMat.color.setHex(P.shield ? 0xffd54a : PAL.cat[1]);
+  P.shellMat.color.setHex(P.shield ? 0xffd54a : COSMETICS.shell[SAVE.look.shell].color);
   P.shellMat.opacity = P.shield ? 0.5 : 0.3;
 
   const px = P.pos.x, pz = P.pos.z;
@@ -2043,6 +2169,10 @@ function killEnemy(e) {
   S.killedW++;
   S.kills++;
   if (e.boss) { S.bossKills++; S.shake = 0.6; }
+  const tt = SAVE.totals;
+  tt.kills++;
+  if (e.boss) tt.bosses++;
+  else tt.kind[e.kind] = (tt.kind[e.kind] || 0) + 1;
   addScore(e);
   // 進化路線「分裂」：豬倒下時分裂成兩隻小雞
   if (e.kind === 'pig' && e.mut === 'B') {
@@ -2801,6 +2931,8 @@ function resumeGame() {
 }
 
 /* ---------- 開始、重新開始、結算 ---------- */
+// 難度倍率（第 5 階段接上難度）
+const coreMul = () => 1;
 // 清掉場上的一切並重置角色與天賦（重新開始、回主選單共用）
 function clearWorld() {
   clearPlats();
@@ -2847,8 +2979,10 @@ function resetGame() {
     kills: 0, bossKills: 0, killsSinceHeal: 0,
     buff: { frenzy: 0, rush: 0 },
     pickGold: false, choices: [], pickLock: 0,
-    route: [], region: '', stage: null, endless: false, doorOpts: [], doorLock: 0, glitch: 0, runTs: 0
+    route: [], region: '', stage: null, endless: false, doorOpts: [], doorLock: 0, glitch: 0, runTs: 0,
+    banked: 0, counted: false
   });
+  S.charge = Math.min(A.ultNeed, 2 * SAVE.stats.start);
   keys.clear();
   press.dash = press.ult = press.jump = false;
   for (const id of ['menu', 'loadout', 'pause', 'pick', 'doors', 'over']) $(id).classList.add('hide');
@@ -2858,6 +2992,116 @@ function resetGame() {
   openDoors();
 }
 function startGame() { if (S.mode === 'loadout') $('loadout').classList.add('hide'); resetGame(); }
+/* ---------- 成長商店 ---------- */
+let shopTab = 'weapon';
+const SHOP_TABS = [['weapon', '武器'], ['chip', '晶片'], ['stat', '能力'], ['look', '外觀'], ['ach', '成就']];
+function refreshMenu() {
+  $('topMenu').innerHTML = topHTML();
+  $('coreMenu').textContent = `🌿 貓薄荷晶核：${SAVE.cores}`;
+}
+function openShop() {
+  if (S.mode !== 'menu') return;
+  S.mode = 'shop';
+  $('menu').classList.add('hide');
+  renderShop();
+  $('shop').classList.remove('hide');
+  $('shop').scrollTop = 0;
+}
+function closeShop() {
+  if (S.mode !== 'shop') return;
+  S.mode = 'menu';
+  $('shop').classList.add('hide');
+  refreshMenu();
+  $('menu').classList.remove('hide');
+}
+function spend(n) {
+  if (SAVE.cores < n) return false;
+  SAVE.cores -= n;
+  return true;
+}
+function srow(icon, name, desc, btn, act, cls = '', dis = false) {
+  return { icon, name, desc, btn, act, cls, dis };
+}
+function shopRows() {
+  const rows = [];
+  if (shopTab === 'weapon') {
+    for (const k of WEAPON_KEYS) {
+      const w = WEAPONS[k], own = SAVE.own.weapons.includes(k);
+      rows.push(own ? srow(w.icon, w.name, w.desc, '已擁有', null, 'own', true)
+        : srow(w.icon, w.name, w.desc, `🌿 ${PRICE.weapon[k]}`, () => { if (spend(PRICE.weapon[k])) SAVE.own.weapons.push(k); }, '', SAVE.cores < PRICE.weapon[k]));
+    }
+  } else if (shopTab === 'chip') {
+    rows.push(SAVE.slot3 ? srow('🧩', '第 3 晶片格', '出發時可以裝 3 片晶片', '已擁有', null, 'own', true)
+      : srow('🧩', '第 3 晶片格', '出發時可以裝 3 片晶片', `🌿 ${PRICE.slot3}`, () => { if (spend(PRICE.slot3)) SAVE.slot3 = true; }, '', SAVE.cores < PRICE.slot3));
+    for (const k of CHIP_KEYS) {
+      const c = CHIPS[k], own = SAVE.own.chips.includes(k), lv = SAVE.chipLv[k] || 1;
+      if (!own) {
+        const a = ACH.find(x => x.reward.chip === k && !SAVE.ach[x.id]);
+        rows.push(srow(c.icon, c.name, `${c.desc}（代價：${c.cost}）` + (a ? `　也可由成就「${a.name}」取得` : ''), `🌿 ${PRICE.chip[k]}`,
+          () => { if (spend(PRICE.chip[k])) SAVE.own.chips.push(k); }, '', SAVE.cores < PRICE.chip[k]));
+      } else if (lv < 3) {
+        const cost = PRICE.chipUp[lv];
+        rows.push(srow(c.icon, `${c.name} Lv${lv} → Lv${lv + 1}`, `好處變大，代價不變：${c.desc}`, `🌿 ${cost}`,
+          () => { if (spend(cost)) SAVE.chipLv[k] = lv + 1; }, '', SAVE.cores < cost));
+      } else rows.push(srow(c.icon, `${c.name} Lv3`, c.desc, '已滿級', null, 'own', true));
+    }
+  } else if (shopTab === 'stat') {
+    for (const k of STAT_KEYS) {
+      const d = STAT_TREE[k], lv = SAVE.stats[k];
+      if (lv >= 3) rows.push(srow(d.icon, `${d.name} Lv3`, d.desc + '（已滿級）', '已滿級', null, 'own', true));
+      else rows.push(srow(d.icon, `${d.name} Lv${lv} → Lv${lv + 1}`, d.desc + '（每級）', `🌿 ${d.cost[lv]}`,
+        () => { if (spend(d.cost[lv])) SAVE.stats[k] = lv + 1; }, '', SAVE.cores < d.cost[lv]));
+    }
+  } else if (shopTab === 'look') {
+    for (const part of ['shell', 'trail']) {
+      for (const [k, d] of Object.entries(COSMETICS[part])) {
+        const own = SAVE.look.owned.includes(k), using = SAVE.look[part] === k;
+        const label = (part === 'shell' ? '球殼：' : '衝刺殘影：') + d.name;
+        const icon = part === 'shell' ? '🫧' : '✨';
+        if (using) rows.push(srow(icon, label, '使用中', '使用中', null, 'own', true));
+        else if (own) rows.push(srow(icon, label, '已擁有', '換上', () => { SAVE.look[part] = k; }));
+        else if (d.price < 0) {
+          const a = ACH.find(x => x.reward[part] === k);
+          rows.push(srow(icon, label, a ? `成就「${a.name}」的獎勵` : '成就獎勵', '未取得', null, '', true));
+        } else rows.push(srow(icon, label, '購買後自動換上', `🌿 ${d.price}`, () => { if (spend(d.price)) { SAVE.look.owned.push(k); SAVE.look[part] = k; } }, '', SAVE.cores < d.price));
+      }
+    }
+  } else {
+    for (const a of ACH) {
+      const [v, need] = a.prog(), done = !!SAVE.ach[a.id];
+      rows.push(srow(a.icon, a.name, `${a.desc}　獎勵：${rewardText(a.reward)}` + (done ? '' : `　（${Math.min(v, need).toLocaleString()} / ${need.toLocaleString()}）`),
+        done ? '✓ 已達成' : '未達成', null, done ? 'own' : '', true));
+    }
+  }
+  return rows;
+}
+function renderShop() {
+  $('coreShop').textContent = `🌿 貓薄荷晶核：${SAVE.cores}`;
+  const tabs = $('shopTabs');
+  tabs.innerHTML = '';
+  for (const [k, name] of SHOP_TABS) {
+    const t = document.createElement('div');
+    t.className = 'tab' + (k === shopTab ? ' on' : '');
+    t.textContent = name;
+    t.addEventListener('click', () => { shopTab = k; renderShop(); });
+    tabs.appendChild(t);
+  }
+  const list = $('shopList');
+  list.innerHTML = '';
+  for (const r of shopRows()) {
+    const row = document.createElement('div');
+    row.className = 'srow' + (r.cls === 'own' && shopTab === 'ach' ? ' done' : '');
+    row.innerHTML = `<div class="sico">${r.icon}</div><div class="stxt"><b>${r.name}</b><small>${r.desc}</small></div>`;
+    const b = document.createElement('button');
+    b.className = 'sbtn' + (r.cls ? ' ' + r.cls : '');
+    b.textContent = r.btn;
+    b.disabled = r.dis;
+    if (r.act && !r.dis) b.addEventListener('click', () => { r.act(); writeSave(); renderShop(); });
+    row.appendChild(b);
+    list.appendChild(row);
+  }
+}
+
 /* ---------- 出發準備（配裝） ---------- */
 function openLoadout() {
   if (S.mode !== 'menu') return;
@@ -2879,15 +3123,16 @@ function renderLoadout() {
   WEAPON_KEYS.forEach((k, i) => {
     const w = WEAPONS[k];
     const card = document.createElement('div');
-    card.className = 'card' + (SAVE.last.weapon === k ? ' sel' : '');
-    card.innerHTML = `<div class="key">${i + 1}</div><div class="ico">${w.icon}</div><b>${w.name}</b>` +
-      `<p>${w.desc}</p><p class="ult">大招：${w.ult}</p>`;
+    const own = SAVE.own.weapons.includes(k);
+    card.className = 'card' + (SAVE.last.weapon === k ? ' sel' : '') + (own ? '' : ' lock');
+    card.innerHTML = `<div class="key">${i + 1}</div><div class="ico">${own ? w.icon : '🔒'}</div><b>${w.name}</b>` +
+      `<p>${w.desc}</p><p class="ult">大招：${w.ult}</p>` + (own ? '' : `<p class="cost">在成長商店解鎖（${PRICE.weapon[k]} 晶核）</p>`);
     card.addEventListener('click', () => chooseWeapon(k));
     box.appendChild(card);
   });
   renderChips();
 }
-const chipSlots = () => 2;
+const chipSlots = () => SAVE.slot3 ? 3 : 2;
 function renderChips() {
   const box = $('chipCards');
   box.innerHTML = '';
@@ -2896,14 +3141,18 @@ function renderChips() {
   CHIP_KEYS.forEach(k => {
     const c = CHIPS[k];
     const card = document.createElement('div');
-    card.className = 'card' + (sel.includes(k) ? ' sel' : '');
-    card.innerHTML = `<div class="ico">${c.icon}</div><b>${c.name}</b><p>${c.desc}</p><p class="cost">代價：${c.cost}</p>`;
+    const own = SAVE.own.chips.includes(k);
+    card.className = 'card' + (sel.includes(k) ? ' sel' : '') + (own ? '' : ' lock');
+    const lv = SAVE.chipLv[k] || 1;
+    card.innerHTML = `<div class="ico">${own ? c.icon : '🔒'}</div><b>${c.name}${own && lv > 1 ? ' Lv' + lv : ''}</b><p>${c.desc}</p><p class="cost">代價：${c.cost}</p>` +
+      (own ? '' : `<p class="cost">在成長商店解鎖</p>`);
     card.addEventListener('click', () => toggleChip(k));
     box.appendChild(card);
   });
 }
 // 裝滿時再點新的晶片，會換掉最早裝上的那片
 function toggleChip(k) {
+  if (!SAVE.own.chips.includes(k)) return;
   const sel = SAVE.last.chips;
   const i = sel.indexOf(k);
   if (i >= 0) sel.splice(i, 1);
@@ -2912,7 +3161,7 @@ function toggleChip(k) {
   renderChips();
 }
 function chooseWeapon(k) {
-  if (!WEAPONS[k]) return;
+  if (!WEAPONS[k] || !SAVE.own.weapons.includes(k)) return;
   SAVE.last.weapon = k;
   writeSave();
   renderLoadout();
@@ -2920,6 +3169,7 @@ function chooseWeapon(k) {
 // 回主選單：放棄目前這局（暫停中離開不計分），回到標題畫面
 function goMenu() {
   if (S.mode !== 'pause' && S.mode !== 'over') return;
+  writeSave();
   clearWorld();
   applyTheme(0);
   Object.assign(S, { mode: 'menu', wave: 1, phase: 'trans', boss: false, final: false, total: 0, spawnedW: 0, time: 0, score: 0, hitstop: 0, charge: 0, shake: 0, buff: { frenzy: 0, rush: 0 }, pickLock: 0, route: [], region: '', stage: null, endless: false, doorLock: 0 });
@@ -2928,7 +3178,7 @@ function goMenu() {
   for (const id of ['pause', 'pick', 'doors', 'over']) $(id).classList.add('hide');
   $('bossBar').classList.remove('show');
   lastBuffs = ''; lastTalents = ''; lastScore = ''; lastWave = '';
-  $('topMenu').innerHTML = topHTML();
+  refreshMenu();
   $('menu').classList.remove('hide');
   $('menu').scrollTop = 0;
 }
@@ -2950,13 +3200,26 @@ function endRun(win) {
   const rec = { score: S.score, ts: S.endless && S.runTs ? S.runTs : Date.now(), wave: cleared, win: win || S.endless, endless: S.endless, weapon: S.weapon, chips: S.chips.slice() };
   S.runTs = rec.ts;
   const rank = saveTop(rec);
+  // 分數換成貓薄荷晶核（無盡混沌只換通關之後多拿的分數）
+  const earned = Math.floor(Math.max(0, S.score - S.banked) / 80 * coreMul());
+  S.banked = S.score;
+  SAVE.cores += earned;
+  const tt = SAVE.totals;
+  if (!S.counted) { tt.runs++; S.counted = true; }
+  if (win) tt.wins++;
+  tt.best = Math.max(tt.best, S.score);
+  tt.maxStage = Math.max(tt.maxStage, S.wave);
+  const got = checkAch();
+  writeSave();
   $('overTitle').textContent = S.endless ? '無盡混沌結束' : win ? '任務完成！' : '任務失敗';
   $('endlessBtn').style.display = win && !S.endless ? '' : 'none';
   $('overStats').innerHTML =
     `<b style="font-size:26px;color:var(--gold)">${S.score.toLocaleString()} 分</b>${rank ? `　<span style="color:var(--gold)">第 ${rank} 名！</span>` : ''}<br>` +
     (win ? `通關獎勵 +${bonus.toLocaleString()}（含剩餘血量）<br>` : '') +
     `${win ? '通關' : '撐過'} ${cleared} 關　時間 ${fmtTime(S.time)}　擊殺 ${S.kills}　頭目 ${S.bossKills}` +
-    (S.route.length ? `<br>路線：${S.route.map(k => REGIONS[k].icon + REGIONS[k].name).join(' → ')}` : '');
+    (S.route.length ? `<br>路線：${S.route.map(k => REGIONS[k].icon + REGIONS[k].name).join(' → ')}` : '') +
+    `<br><span style="color:#9bff6e">🌿 獲得 ${earned} 貓薄荷晶核（共 ${SAVE.cores}）</span>` +
+    got.map(a => `<br><span style="color:var(--gold)">${a.icon} 達成成就「${a.name}」：獲得${rewardText(a.reward)}</span>`).join('');
   $('overTalents').innerHTML = weaponChip() + (chipsHTML() || '<span class="chip">尚未取得天賦</span>');
   $('topOver').innerHTML = '<b>最高分</b><br>' + topHTML(rank);
   $('topMenu').innerHTML = topHTML();
@@ -2992,9 +3255,9 @@ document.addEventListener('webkitfullscreenchange', updateFsLabel);
 /* ---------- HUD ---------- */
 let lastBuffs = '', lastTalents = '', lastScore = '', lastWave = '';
 function updateHud() {
-  const vis = S.mode === 'menu' || S.mode === 'loadout' ? 'hidden' : 'visible';
+  const vis = S.mode === 'menu' || S.mode === 'loadout' || S.mode === 'shop' ? 'hidden' : 'visible';
   for (const id of ['hpWrap', 'waveHud', 'pauseBtn', 'btns', 'deskSkills', 'hud2', 'scoreHud']) $(id).style.visibility = vis;
-  document.body.classList.toggle('ovl', S.mode !== 'play' && S.mode !== 'menu' && S.mode !== 'loadout');
+  document.body.classList.toggle('ovl', S.mode !== 'play' && S.mode !== 'menu' && S.mode !== 'loadout' && S.mode !== 'shop');
 
   $('hpFill').style.width = Math.max(0, P.hp / A.maxHp * 100) + '%';
   $('hpLabel').textContent = hudNarrow
@@ -3172,6 +3435,8 @@ applyTheme();
 $('startBtn').addEventListener('click', openLoadout);
 $('goBtn').addEventListener('click', startGame);
 $('backBtn').addEventListener('click', closeLoadout);
+$('shopBtn').addEventListener('click', openShop);
+$('shopBack').addEventListener('click', closeShop);
 $('gameInfo').innerHTML = `喵球滾滾 Meowroll　${VERSION}　發佈日期 ${RELEASE}<br>by FallCloud &amp; Claude`;
 $('resumeBtn').addEventListener('click', resumeGame);
 $('restartBtn2').addEventListener('click', resetGame);
@@ -3189,7 +3454,7 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
 });
 
-$('topMenu').innerHTML = topHTML();
+refreshMenu();
 
 let lastClock = performance.now();
 renderer.setAnimationLoop(now => {
