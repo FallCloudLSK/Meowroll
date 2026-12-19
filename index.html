@@ -97,6 +97,17 @@ body:not(.touch) #deskSkills{display:flex}
 .cards.locked .card:hover,.cards.locked .card:active{transform:none}
 body.touch .card .key,body.touch .pcHint{display:none}
 body:not(.touch) .touchHint{display:none}
+/* 搖桿／鍵盤：選單游標、按鍵提示 */
+body.navOn .navF{outline:3px solid var(--gold)!important;outline-offset:3px;box-shadow:0 0 18px var(--gold)!important}
+body.pad .kbT,body:not(.pad) .padT{display:none}
+body.pad #btns{display:none!important}
+body.pad #deskSkills{display:flex}
+body.pad .pcHint{display:block!important}
+body.pad .card .key{display:block}
+.kl{font-style:normal}
+.pb{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;font-size:14px;font-weight:bold;color:#fff;border:2px solid rgba(255,255,255,.6);vertical-align:middle}
+.pbA{background:#3cb043}.pbB{background:#d63b3b}.pbX{background:#2f6fd6}.pbY{background:#d6b42f}
+.pbW{width:auto;padding:0 8px;border-radius:13px;background:rgba(0,0,0,.5);font-size:12px}
 #pick .panel{max-width:min(96vw,680px)}
 #loadout .panel{max-width:min(96vw,720px)}
 #doors .panel{max-width:min(96vw,640px)}
@@ -256,9 +267,9 @@ body.ovl .tutHint{visibility:hidden}
   <div class="tbtn" id="bJump" data-jump><span>跳躍</span><div class="cd"></div></div>
 </div>
 <div id="deskSkills">
-  <div class="tbtn dsk" data-jump><span>跳躍<br>J</span><div class="cd"></div></div>
-  <div class="tbtn dsk" data-ult><svg class="ring" viewBox="0 0 68 68"><circle cx="34" cy="34" r="31"/></svg><span>大招<br>L</span></div>
-  <div class="tbtn dsk" data-dash><span>衝刺<br>K</span><div class="cd"></div><b class="cnt"></b></div>
+  <div class="tbtn dsk" data-dash><span>衝刺<br><i class="kl" data-k="dash">J</i></span><div class="cd"></div><b class="cnt"></b></div>
+  <div class="tbtn dsk" data-jump><span>跳躍<br><i class="kl" data-k="jump">K</i></span><div class="cd"></div></div>
+  <div class="tbtn dsk" data-ult><svg class="ring" viewBox="0 0 68 68"><circle cx="34" cy="34" r="31"/></svg><span>大招<br><i class="kl" data-k="ult">L</i></span></div>
 </div>
 
 <div id="menu" class="overlay hide">
@@ -273,6 +284,7 @@ body.ovl .tutHint{visibility:hidden}
   <p id="coreMenu" class="coreLine"></p>
   <p id="dailyInfo" class="dl"></p>
   <div><button class="btn-main" id="startBtn">開始遊戲</button><button class="btn-main" id="dailyBtn">每日挑戰</button><button class="btn-main" id="shopBtn">成長商店</button><button class="btn-main" id="onlineBtn">線上排行</button><button class="btn-main" id="setBtn">⚙️ 設定</button></div>
+  <p class="pcHint"><span class="kbT">方向鍵移動・J 或 Enter 選擇</span><span class="padT">十字鍵或左搖桿移動・A 選擇・B 返回</span></p>
   <div class="gameInfo" id="gameInfo"></div>
 </div></div>
 
@@ -284,8 +296,8 @@ body.ovl .tutHint{visibility:hidden}
     <p class="secT">難度</p>
     <div id="diffTabs" class="tabs"></div>
     <p id="diffDesc" class="dl"></p>
-    <div><button class="btn-main" id="goBtn">出發</button><button class="btn-main" id="backBtn">返回</button></div>
-    <p class="pcHint">點角色、武器或晶片進去更換　1~6 直接換武器　Enter 出發　Esc 返回</p>
+    <div><button class="btn-main" id="goBtn" data-nav-default>出發</button><button class="btn-main" id="backBtn">返回</button></div>
+    <p class="pcHint"><span class="kbT">方向鍵移動・J 選擇・Enter 出發・Esc 返回</span><span class="padT">十字鍵移動・A 選擇・Menu 出發・B 返回</span></p>
   </div>
   <!-- 選擇分頁 -->
   <div id="ldChar" class="ldPage hide">
@@ -312,6 +324,7 @@ body.ovl .tutHint{visibility:hidden}
   <button class="btn-main" id="restartBtn2">重新開始</button>
   <button class="btn-main" id="menuBtn2">回主選單</button>
   <button class="btn-main fsBtn" data-fs>全螢幕</button>
+  <p class="pcHint"><span class="kbT">方向鍵選擇・J 確定・Esc 繼續</span><span class="padT">十字鍵選擇・A 確定・B 或 Menu 繼續</span></p>
 </div></div>
 
 <div id="settings" class="overlay hide"><div class="panel">
@@ -348,7 +361,7 @@ body.ovl .tutHint{visibility:hidden}
   <h1 id="pickTitle">選擇天賦</h1>
   <div id="cards" class="cards"></div>
   <div id="pickLockBar"><i></i></div>
-  <p class="pcHint">按 1/2/3 或 J/K/L 選擇</p>
+  <p class="pcHint"><span class="kbT">方向鍵選擇・J 確定（也可以按 1 / 2 / 3）</span><span class="padT">十字鍵或左搖桿選擇・A 確定</span></p>
 </div></div>
 
 <div id="shop" class="overlay hide"><div class="panel">
@@ -389,14 +402,14 @@ body.ovl .tutHint{visibility:hidden}
   <h1 id="evTitle">休息站</h1>
   <p id="evInfo"></p>
   <div id="evCards" class="cards"></div>
-  <p class="pcHint">按數字鍵選擇</p>
+  <p class="pcHint"><span class="kbT">方向鍵選擇・J 確定（也可以按數字鍵）</span><span class="padT">十字鍵或左搖桿選擇・A 確定</span></p>
 </div></div>
 
 <div id="doors" class="overlay hide"><div class="panel">
   <h1 id="doorTitle">選擇區域</h1>
   <div id="doorCards" class="cards"></div>
   <div id="doorLockBar" class="lockBar"><i></i></div>
-  <p class="pcHint">按 1 / 2 或 J / K 選擇</p>
+  <p class="pcHint"><span class="kbT">方向鍵選擇・J 確定（也可以按 1 / 2）</span><span class="padT">十字鍵或左搖桿選擇・A 確定</span></p>
 </div></div>
 
 <div id="over" class="overlay hide"><div class="panel">
@@ -406,7 +419,7 @@ body.ovl .tutHint{visibility:hidden}
   <p id="overCloud" class="dl"></p>
   <div><div id="topOver" class="topList"></div></div>
   <button class="btn-main" id="endlessBtn">挑戰無盡混沌</button>
-  <button class="btn-main" id="retryBtn">再玩一次</button>
+  <button class="btn-main" id="retryBtn" data-nav-default>再玩一次</button>
   <button class="btn-main" id="menuBtn3">回主選單</button>
 </div></div>
 
@@ -423,7 +436,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.21.1', RELEASE = '2026-12-19';
+const VERSION = 'v0.22.0', RELEASE = '2026-12-19';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -2311,65 +2324,207 @@ function takePress(name) {
 }
 window.addEventListener('keydown', e => {
   const c = e.code;
-  // 在輸入框打字（暱稱、備份碼）時不當成遊戲按鍵
+  // 在輸入框打字（暱稱）時不當成遊戲按鍵；上下方向鍵可以離開輸入框
   if (e.target && e.target.tagName === 'INPUT' && e.target.type !== 'range') {
     if (c === 'Enter' && e.target.id === 'nameIn') confirmName();
     if (c === 'Escape') e.target.blur();
+    if (c === 'ArrowUp' || c === 'ArrowDown') { e.target.blur(); navMove(c === 'ArrowUp' ? 'up' : 'down'); }
     return;
   }
+  setDev('kb');
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(c)) e.preventDefault();
   if (c === 'KeyM') { toggleMute(); return; }
-  if (S.mode === 'boot' || S.mode === 'tutask' || S.mode === 'tutend') return;
-  if (S.mode === 'settings') { if (c === 'Escape') closeSettings(); return; }
-  if (c === 'Enter') {
-    if (S.mode === 'menu' && $('nameDlg').classList.contains('hide')) openLoadout();
-    else if (S.mode === 'loadout') startGame();
-    else if (S.mode === 'over') resetGame();
-    return;
-  }
-  if (S.mode === 'shop') { if (c === 'Escape') closeShop(); return; }
-  if (S.mode === 'online') { if (c === 'Escape') closeOnline(); return; }
-  if (S.mode === 'loadout') {
-    if (c === 'Escape') { if (ldPage !== 'main') ldShow('main'); else closeLoadout(); }
-    const n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5 }[c];
-    if (n !== undefined && WEAPON_KEYS[n]) chooseWeapon(WEAPON_KEYS[n]);
-    return;
-  }
-  if (c === 'Escape' || c === 'KeyP') {
-    if (S.mode === 'play') pauseGame();
-    else if (S.mode === 'pause') resumeGame();
-    return;
-  }
-  if (S.mode === 'event') {
+  // 遊戲中：移動 WASD／方向鍵、J 衝刺、K 或空白鍵跳躍、L 大招、Esc／P 暫停
+  if (S.mode === 'play') {
     keys.add(c);
-    if (e.repeat || S.evLock > 0) return;
-    const n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3 }[c];
-    if (n !== undefined) chooseEvent(n);
+    if (e.repeat) return;
+    if (c === 'Escape' || c === 'KeyP') { pauseGame(); return; }
+    if (c === 'KeyJ') press.dash = true;
+    if (c === 'KeyK' || c === 'Space') press.jump = true;
+    if (c === 'KeyL') press.ult = true;
     return;
   }
-  if (S.mode === 'doors') {
-    keys.add(c);
-    if (e.repeat || S.doorLock > 0) return;
-    const map = { Digit1: 0, KeyJ: 0, Digit2: 1, KeyK: 1 };
-    if (c in map) chooseDoor(map[c]);
-    return;
-  }
-  if (S.mode === 'pick') {
-    keys.add(c); // 記住按住的移動鍵，選完天賦後可直接繼續移動
-    if (e.repeat || S.pickLock > 0) return; // 剛跳出的 1 秒內不吃選擇指令
-    const map = { Digit1: 0, KeyJ: 0, Digit2: 1, KeyK: 1, Digit3: 2, KeyL: 2 };
-    if (c in map) choosePick(map[c]);
-    return;
-  }
-  if (S.mode !== 'play') return;
-  keys.add(c);
+  // 選單：方向鍵（或 WASD）移動游標、J／空白／Enter 選擇、Esc 返回（暫停中 Esc／P 繼續）
+  if (S.mode === 'pick' || S.mode === 'doors' || S.mode === 'event') keys.add(c); // 記住按住的移動鍵，選完可直接繼續移動
+  const dir = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' }[c];
+  // 三選一、選門、事件房常常是在按住移動鍵時跳出來的：按住不放的重複輸入不移動游標
+  if (dir) { if (!(e.repeat && (S.mode === 'pick' || S.mode === 'doors' || S.mode === 'event'))) navMove(dir); return; }
   if (e.repeat) return;
-  if (c === 'Space' || c === 'KeyJ') press.jump = true;
-  if (c === 'KeyK') press.dash = true;
-  if (c === 'KeyL') press.ult = true;
+  if (c === 'Escape' || (c === 'KeyP' && S.mode === 'pause')) { navBack(); return; }
+  if (S.mode === 'loadout') {
+    if (c === 'Enter' || c === 'NumpadEnter') { startGame(); return; }
+    const n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5 }[c];
+    if (n !== undefined && WEAPON_KEYS[n] && ldPage !== 'chip') { chooseWeapon(WEAPON_KEYS[n]); return; }
+  }
+  const dn = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3 }[c];
+  if (dn !== undefined) {
+    if (S.mode === 'pick') { choosePick(dn); return; }
+    if (S.mode === 'doors') { chooseDoor(dn); return; }
+    if (S.mode === 'event') { chooseEvent(dn); return; }
+  }
+  if (c === 'KeyJ' || c === 'Space' || c === 'Enter' || c === 'NumpadEnter') navSelect();
 });
 window.addEventListener('keyup', e => keys.delete(e.code));
 window.addEventListener('blur', () => keys.clear());
+
+/* ================================================================
+   搖桿（以 Xbox 搖桿為例）與選單游標
+   遊戲中：左搖桿／十字鍵移動、X 衝刺、A 跳躍、B 大招、Menu 暫停
+   選單中：十字鍵／左搖桿移動游標、A 選擇、B 返回；暫停中 B 或 Menu 繼續
+   ================================================================ */
+// 最後使用的輸入裝置：touch 觸控、kb 鍵盤滑鼠、pad 搖桿（決定提示顯示哪一種按鍵）
+let inDev = isTouch ? 'touch' : 'kb';
+const KEYMAP = { dash: ['J', 'X'], jump: ['K', 'A'], ult: ['L', 'B'] };
+const padG = b => `<span class="pb pb${b.length > 1 ? 'W' : b}">${b}</span>`;
+const keyG = act => inDev === 'pad' ? padG(KEYMAP[act][1]) : `<span class="kc">${KEYMAP[act][0]}</span>`;
+function setDev(d) {
+  if (inDev === d) return;
+  inDev = d;
+  document.body.classList.toggle('pad', d === 'pad');
+  document.querySelectorAll('#deskSkills .kl').forEach(el => { el.textContent = KEYMAP[el.dataset.k][d === 'pad' ? 1 : 0]; });
+  if (S.mode === 'settings') $('ctrlGuide').innerHTML = ctrlGuideHTML();
+}
+window.addEventListener('pointerdown', e => {
+  document.body.classList.remove('navOn');
+  setDev(e.pointerType === 'touch' ? 'touch' : (isTouch && e.pointerType !== 'mouse' ? 'touch' : 'kb'));
+}, { passive: true });
+
+const PAD = { prev: [], mx: 0, mz: 0, navT: 0, navDir: '' };
+function getPad() {
+  const list = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const g of list || []) if (g && g.connected && g.buttons && g.buttons.length) return g;
+  return null;
+}
+function pollPad(dt) {
+  const g = getPad();
+  if (!g) { PAD.mx = PAD.mz = 0; PAD.prev = []; PAD.navDir = ''; return; }
+  const now = g.buttons.map(b => !!(b && (b.pressed || b.value > 0.5)));
+  const prev = PAD.prev, down = i => now[i] && !prev[i];
+  PAD.prev = now;
+  let ax = g.axes[0] || 0, az = g.axes[1] || 0;
+  if (Math.hypot(ax, az) < 0.25) { ax = 0; az = 0; }
+  const dx = (now[15] ? 1 : 0) - (now[14] ? 1 : 0), dz = (now[13] ? 1 : 0) - (now[12] ? 1 : 0);
+  PAD.mx = dx || dz ? dx : ax; PAD.mz = dx || dz ? dz : az;
+  if (now.some(Boolean) || ax || az) setDev('pad');
+  if (S.mode === 'play') {
+    if (down(2)) press.dash = true;
+    if (down(0)) press.jump = true;
+    if (down(1)) press.ult = true;
+    if (down(9)) pauseGame();
+    PAD.navDir = ''; PAD.navHold = true;
+    return;
+  }
+  // 從遊戲中跳出選單時，如果還推著搖桿，要先放開才開始移動游標
+  if (PAD.navHold) { if (Math.max(Math.abs(PAD.mx), Math.abs(PAD.mz)) < 0.3) PAD.navHold = false; }
+  // 選單：按住方向會連續移動游標
+  const sx = PAD.mx, sz = PAD.mz;
+  const dir = Math.max(Math.abs(sx), Math.abs(sz)) > 0.5 ? (Math.abs(sx) > Math.abs(sz) ? (sx > 0 ? 'right' : 'left') : (sz > 0 ? 'down' : 'up')) : '';
+  if (dir && !PAD.navHold) {
+    if (dir !== PAD.navDir) { PAD.navDir = dir; PAD.navT = 0.38; navMove(dir); }
+    else { PAD.navT -= dt; if (PAD.navT <= 0) { PAD.navT = 0.12; navMove(dir); } }
+  } else PAD.navDir = '';
+  if (down(0)) navSelect();
+  if (down(1)) navBack();
+  if (down(9)) { if (S.mode === 'pause') resumeGame(); else if (S.mode === 'loadout') startGame(); }
+}
+
+// 選單游標：在目前的畫面裡找可以選的東西（按鈕、卡片、分頁、配置列、滑桿）
+const NAV = { el: null, root: null, idx: 0 };
+let nameDlgOpen = false;   // 暱稱視窗是否開著
+const NAV_SEL = 'button, .card, .tab, .ldRow, input, .acctBtn, [data-nav]';
+function navRoot() {
+  if (nameDlgOpen) return $('nameDlg');
+  switch (S.mode) {
+    case 'menu': return $('acctPop').classList.contains('hide') ? $('menu') : $('acctPop');
+    case 'loadout': return $({ main: 'ldMain', char: 'ldChar', wpn: 'ldWpn', chip: 'ldChip' }[ldPage] || 'ldMain');
+    case 'shop': return $('shop');
+    case 'online': return $('online');
+    case 'settings': return $('settings');
+    case 'tutask': return $('tutAsk');
+    case 'tutend': return $('tutEnd');
+    case 'pause': return $('pause');
+    case 'pick': return $('pick');
+    case 'doors': return $('doors');
+    case 'event': return $('event');
+    case 'over': return $('over');
+    case 'boot': return $('boot');
+  }
+  return null;
+}
+function navItems(root) {
+  return [...root.querySelectorAll(NAV_SEL)].filter(el => !el.disabled && el.getClientRects && el.getClientRects().length && !(el.closest && el.closest('.hide')));
+}
+function navDefault(items) {
+  return items.find(el => el.hasAttribute && el.hasAttribute('data-nav-default')) || items.find(el => el.classList.contains('card') && el.classList.contains('sel')) ||
+    items.find(el => el.classList.contains('card')) || items.find(el => el.classList.contains('tab') && el.classList.contains('on')) ||
+    items.find(el => el.classList.contains('btn-main')) || items[0] || null;
+}
+function navSet(el, items) {
+  if (NAV.el && NAV.el !== el && NAV.el.classList) NAV.el.classList.remove('navF');
+  NAV.el = el;
+  if (!el) return;
+  el.classList.add('navF');
+  if (items) NAV.idx = Math.max(0, items.indexOf(el));
+  if (document.body.classList.contains('navOn') && el.scrollIntoView) { try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* 舊瀏覽器 */ } }
+}
+// 每一幀檢查：換了畫面就回到預設位置；畫面重畫（例如買完東西）就留在差不多的位置
+function navUpdate() {
+  const root = navRoot();
+  if (!root) { if (NAV.el) navSet(null); NAV.root = null; return; }
+  if (root !== NAV.root) { NAV.root = root; if (NAV.el) navSet(null); }
+  if (NAV.el && (!NAV.el.isConnected || !NAV.el.getClientRects().length || !root.contains(NAV.el))) {
+    const items = navItems(root);
+    navSet(items[Math.min(NAV.idx, items.length - 1)] || null, items);
+  }
+  if (!NAV.el) { const items = navItems(root); if (items.length) navSet(navDefault(items), items); }
+}
+function navMove(dir) {
+  document.body.classList.add('navOn');
+  const root = navRoot(); if (!root) return;
+  const items = navItems(root); if (!items.length) return;
+  const cur = NAV.el && items.includes(NAV.el) ? NAV.el : null;
+  if (!cur) { navSet(navDefault(items), items); return; }
+  // 滑桿：左右調整數值
+  if (cur.tagName === 'INPUT' && cur.type === 'range' && (dir === 'left' || dir === 'right')) {
+    cur.value = String(Math.max(+cur.min || 0, Math.min(+cur.max || 100, +cur.value + (dir === 'right' ? 5 : -5))));
+    cur.dispatchEvent(new Event('input'));
+    return;
+  }
+  const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+  let best = null, bs = Infinity;
+  for (const el of items) {
+    if (el === cur) continue;
+    const r = el.getBoundingClientRect(), dx = r.left + r.width / 2 - ax, dy = r.top + r.height / 2 - ay;
+    const main = dir === 'left' ? -dx : dir === 'right' ? dx : dir === 'up' ? -dy : dy;
+    const side = dir === 'left' || dir === 'right' ? Math.abs(dy) : Math.abs(dx);
+    if (main <= 4) continue;
+    const sc = main + side * 2.5;
+    if (sc < bs) { bs = sc; best = el; }
+  }
+  // 左右找不到就照順序換上一個／下一個（例如一整排按鈕換行時）
+  if (!best && (dir === 'left' || dir === 'right')) best = items[items.indexOf(cur) + (dir === 'right' ? 1 : -1)] || null;
+  if (best) { navSet(best, items); SND.sfx('jump'); }
+}
+function navSelect() {
+  document.body.classList.add('navOn');
+  navUpdate();
+  const el = NAV.el;
+  if (!el) return;
+  if (el.tagName === 'INPUT') { if (el.type !== 'range') el.focus(); return; }
+  el.click();
+}
+function navBack() {
+  if (nameDlgOpen) { $('nameCancel').click(); return; }
+  switch (S.mode) {
+    case 'menu': if (!$('acctPop').classList.contains('hide')) hideAcctPop(); break;
+    case 'loadout': if (ldPage !== 'main') ldShow('main'); else closeLoadout(); break;
+    case 'shop': closeShop(); break;
+    case 'online': closeOnline(); break;
+    case 'settings': closeSettings(); break;
+    case 'pause': resumeGame(); break;
+    case 'tutend': $('tutMenu').click(); break;
+  }
+}
 
 /* ---------- 輸入：觸控 ---------- */
 const joy = { active: false, id: null, cx: 0, cy: 0, x: 0, z: 0 };
@@ -2453,6 +2608,7 @@ function readInput() {
   let mx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
   let mz = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0);
   if (joy.active && (joy.x || joy.z)) { mx = joy.x; mz = joy.z; }
+  if (PAD.mx || PAD.mz) { mx = PAD.mx; mz = PAD.mz; }
   const m = Math.hypot(mx, mz);
   if (m > 1) { mx /= m; mz /= m; }
   return { mx, mz, m: Math.min(1, m) };
@@ -4707,7 +4863,7 @@ function openPick(gold) {
       const ev = EVOS[S.weapon];
       const card = document.createElement('div');
       card.className = 'card gold';
-      card.innerHTML = `<div class="key">${i + 1} / ${'JKL'[i]}</div><div class="ico">${ev.icon}</div><b>★ 武器進化：${ev.name}</b><div class="lv">${WEAPONS[S.weapon].name} → ${ev.name}</div><p>${ev.desc}</p>`;
+      card.innerHTML = `<div class="key">${i + 1}</div><div class="ico">${ev.icon}</div><b>★ 武器進化：${ev.name}</b><div class="lv">${WEAPONS[S.weapon].name} → ${ev.name}</div><p>${ev.desc}</p>`;
       card.addEventListener('click', () => choosePick(i));
       box.appendChild(card);
       return;
@@ -4717,7 +4873,7 @@ function openPick(gold) {
     const card = document.createElement('div');
     card.className = 'card' + (gold ? ' gold' : '');
     card.innerHTML =
-      `<div class="key">${i + 1} / ${'JKL'[i]}</div>` +
+      `<div class="key">${i + 1}</div>` +
       `<div class="ico">${def.icon}</div>` +
       `<b>${def.name}</b>` +
       `<div class="lv">Lv ${T[k]} → ${next}</div>` +
@@ -4921,7 +5077,7 @@ function openDoors() {
     const r = REGIONS[k];
     const card = document.createElement('div');
     card.className = 'card';
-    card.innerHTML = `<div class="key">${i + 1} / ${'JK'[i]}</div>` + (isNewContent(r) ? '<div class="newTag">NEW</div>' : '') + `<div class="ico">${r.icon}</div><b>${r.name}</b>` +
+    card.innerHTML = `<div class="key">${i + 1}</div>` + (isNewContent(r) ? '<div class="newTag">NEW</div>' : '') + `<div class="ico">${r.icon}</div><b>${r.name}</b>` +
       `<p class="dl"><span>地形</span>　${r.tDesc}</p>` +
       `<p class="dl"><span>陷阱</span>　${r.trDesc}</p>` +
       `<p class="dl"><span>敵人</span>　${r.enemies.map(e => KIND_NAME[e]).join('、')}</p>` +
@@ -5161,14 +5317,14 @@ function openNameDlg(first) {
   $('nameIn').value = SAVE.name || randomMeowName();
   $('nameErr').textContent = '';
   $('nameCancel').style.display = first && !SAVE.name ? 'none' : '';
-  $('nameDlg').classList.remove('hide');
+  $('nameDlg').classList.remove('hide'); nameDlgOpen = true;
 }
 function confirmName() {
   const n = cleanName($('nameIn').value);
   if (!n) { $('nameErr').textContent = '暱稱不能空白。'; return; }
   SAVE.name = n;
   writeSave();
-  $('nameDlg').classList.add('hide');
+  $('nameDlg').classList.add('hide'); nameDlgOpen = false;
   if (nameFirst) setTimeout(menuPrompts, 0);
   if (AUTH.user) syncNow();
   if (S.mode === 'online') renderOnline();
@@ -5320,7 +5476,16 @@ function clickAcctBtn() {
 const kc = t => `<span class="kc">${t}</span>`;
 const cg = (top, label) => `<div class="cg">${top}<span>${label}</span></div>`;
 function ctrlGuideHTML() {
-  if (isTouch) return [
+  if (inDev === 'pad') return [
+    cg(`<div class="kk">${padG('左搖桿')}${padG('十字鍵')}</div>`, '移動'),
+    cg(`<div class="kk">${padG('X')}</div>`, '衝刺撞敵'),
+    cg(`<div class="kk">${padG('A')}</div>`, '跳躍'),
+    cg(`<div class="kk">${padG('B')}</div>`, '大招'),
+    cg(`<div class="kk">${padG('Menu')}</div>`, '暫停'),
+    cg(`<div class="kk">${padG('A')}${padG('B')}</div>`, '選單：選擇／返回'),
+    cg('<span class="big">🐾</span>', '自動攻擊')
+  ].join('');
+  if (inDev === 'touch') return [
     cg('<div class="joyDemo"><i></i></div>', '左半邊拖曳移動'),
     cg('<div class="tb">跳躍</div>', '跳躍'),
     cg('<div class="tb">衝刺</div>', '衝刺撞敵'),
@@ -5329,11 +5494,12 @@ function ctrlGuideHTML() {
     cg('<span class="big">🐾</span>', '自動攻擊')
   ].join('');
   return [
-    cg(`<div class="kk">${kc('W')}${kc('A')}${kc('S')}${kc('D')}</div>`, '移動'),
-    cg(`<div class="kk">${kc('J')}${kc('空白')}</div>`, '跳躍'),
-    cg(`<div class="kk">${kc('K')}</div>`, '衝刺撞敵'),
+    cg(`<div class="kk">${kc('W')}${kc('A')}${kc('S')}${kc('D')}</div>`, '移動（方向鍵也可以）'),
+    cg(`<div class="kk">${kc('J')}</div>`, '衝刺撞敵'),
+    cg(`<div class="kk">${kc('K')}${kc('空白')}</div>`, '跳躍'),
     cg(`<div class="kk">${kc('L')}</div>`, '大招'),
     cg(`<div class="kk">${kc('Esc')}${kc('P')}</div>`, '暫停'),
+    cg(`<div class="kk">${kc('J')}${kc('Esc')}</div>`, '選單：選擇／返回'),
     cg(`<div class="kk">${kc('M')}</div>`, '靜音'),
     cg('<span class="big">🐾</span>', '自動攻擊')
   ].join('');
@@ -5444,7 +5610,7 @@ function tutSpawn(dt) {
   TUT.spawned++;
 }
 const tutLeft = () => enemies.length + Math.max(0, TUT.need - TUT.spawned);
-const tutMoveIcons = () => isTouch ? '<div class="joyDemo"><i></i></div><span>➜</span><span>⭕</span>' : `${kc('W')}${kc('A')}${kc('S')}${kc('D')}<span>➜</span><span>⭕</span>`;
+const tutMoveIcons = () => inDev === 'touch' ? '<div class="joyDemo"><i></i></div><span>➜</span><span>⭕</span>' : inDev === 'pad' ? `${padG('左搖桿')}<span>➜</span><span>⭕</span>` : `${kc('W')}${kc('A')}${kc('S')}${kc('D')}<span>➜</span><span>⭕</span>`;
 function updateTut(dt) {
   if (P.hp < A.maxHp * 0.5) P.hp = Math.min(A.maxHp, P.hp + dt * 2);   // 教學中慢慢回血
   switch (TUT.step) {
@@ -5464,12 +5630,12 @@ function updateTut(dt) {
       break;
     }
     case 'jump':
-      tutHint(isTouch ? '<span>👉</span><div class="tb">跳躍</div><span>⤴️</span>' : `${kc('J')}<small>或</small>${kc('空白')}<span>⤴️</span>`, '跳起來！可以跳上平台、躲開攻擊');
+      tutHint(inDev === 'touch' ? '<span>👉</span><div class="tb">跳躍</div><span>⤴️</span>' : inDev === 'pad' ? `${padG('A')}<span>⤴️</span>` : `${kc('K')}<small>或</small>${kc('空白')}<span>⤴️</span>`, '跳起來！可以跳上平台、躲開攻擊');
       TUT.t += dt;
       if (P.pos.y > 0.9 && TUT.t > 0.2) tutStep('dash');
       break;
     case 'dash':
-      tutHint(isTouch ? '<span>👉</span><div class="tb">衝刺</div><span>💨</span>' : `${kc('K')}<span>💨</span>`, '衝刺！衝撞敵人也會造成傷害');
+      tutHint(inDev === 'touch' ? '<span>👉</span><div class="tb">衝刺</div><span>💨</span>' : `${keyG('dash')}<span>💨</span>`, '衝刺！衝撞敵人也會造成傷害');
       if (P.dashT > 0) { TUT.t = 0.6; TUT.step = 'dash2'; }
       break;
     case 'dash2':
@@ -5484,7 +5650,7 @@ function updateTut(dt) {
     case 'ult':
       if (!TUT.ultUsed) {
         S.charge = A.ultNeed;
-        tutHint(isTouch ? '<span>👉</span><div class="tb">大招</div><span>💥</span>' : `${kc('L')}<span>💥</span>`, '打倒敵人會累積大招，現在集滿了，放出來！');
+        tutHint(inDev === 'touch' ? '<span>👉</span><div class="tb">大招</div><span>💥</span>' : `${keyG('ult')}<span>💥</span>`, '打倒敵人會累積大招，現在集滿了，放出來！');
       } else {
         tutGlow('');
         tutHint('<span>💥</span><span>➜</span><span>🐷</span>', `把剩下的敵人打倒 <span class="prog">剩 ${tutLeft()}</span>`);
@@ -6138,7 +6304,7 @@ $('dailyBtn').addEventListener('click', startDaily);
 $('onlineBtn').addEventListener('click', openOnline);
 $('onlineBack').addEventListener('click', closeOnline);
 $('nameOk').addEventListener('click', confirmName);
-$('nameCancel').addEventListener('click', () => $('nameDlg').classList.add('hide'));
+$('nameCancel').addEventListener('click', () => { $('nameDlg').classList.add('hide'); nameDlgOpen = false; });
 $('nameRand').addEventListener('click', () => { $('nameIn').value = randomMeowName(); $('nameErr').textContent = ''; });
 $('bootSkip').addEventListener('click', endBoot);
 $('setBtn').addEventListener('click', openSettings);
@@ -6192,6 +6358,8 @@ let lastClock = performance.now();
 renderer.setAnimationLoop(now => {
   const dt = Math.min(0.05, Math.max(0, (now - lastClock) / 1000));
   lastClock = now;
+  pollPad(dt);
+  navUpdate();
   update(dt);
   renderer.render(scene, camera);
 });
