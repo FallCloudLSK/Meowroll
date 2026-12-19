@@ -387,7 +387,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.19.3', RELEASE = '2026-12-19';
+const VERSION = 'v0.19.4', RELEASE = '2026-12-19';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -402,7 +402,9 @@ const ENEMY_DATA = {
   turtle: { name: '烏龜', pal: [0x7fcf73, 0xff4d4d], hp: 2.5, pts: 30, size: 1.2, muts: [['彈跳', '旋轉更久、更快'], ['砲台', '旋轉結束後扇形射擊']] },
   penguin:{ name: '企鵝', pal: [0x2b3550, 0xff4f6d], hp: 1.2, pts: 20, muts: [['冰滑', '滑行更久、更快'], ['冰彈', '滑行後丟出三片冰刃']] },
   seal:   { name: '海豹', pal: [0xb7c2d0, 0xff6b8a], hp: 1.4, pts: 25, size: 1.1, muts: [['連拋', '一次拋出三顆球'], ['碎冰', '球落地後炸出一圈子彈']] },
-  mouse:  { name: '機械鼠', pal: [0x9aa0ad, 0xff5a3c], hp: 0.6, pts: 8, size: 0.8, muts: [['自爆', '倒下時爆炸'], ['電擊', '停下時射出電彈']] }
+  mouse:  { name: '機械鼠', pal: [0x9aa0ad, 0xff5a3c], hp: 0.6, pts: 8, size: 0.8, muts: [['自爆', '倒下時爆炸'], ['電擊', '停下時射出電彈']] },
+  crab:   { name: '螃蟹', pal: [0xff6b4a, 0xff3b3b], hp: 1.4, pts: 25, size: 1.1, muts: [['夾擊', '靠近時鉗子大範圍夾一下'], ['泡泡', '吐出 3 顆慢速泡泡，碰到會減速']] },
+  puffer: { name: '河豚', pal: [0xffd36b, 0xff5a3c], hp: 0.9, pts: 15, muts: [['連爆', '連續爆兩圈尖刺'], ['急流', '漂得更快，順著水流衝過來']] }
 };
 // 頭目：外型沿用同名敵人；pats = [Lv1 三招, Lv2 加的招, Lv3 加的招]
 const BOSS_DATA = {
@@ -433,7 +435,7 @@ const REGIONS = {
   ice:    { icon: '❄️', name: '冰原',     theme: 5, terrain: 'ice',     traps: ['ice', 'icicle'], enemies: ['penguin', 'seal', 'sheep'], boss: 'penguin', tDesc: '滑溜冰面與冰柱', trDesc: '冰面打滑、落冰柱警示圈' },
   lava:   { icon: '🏭', name: '熔岩工廠', theme: 6, terrain: 'factory', traps: ['belt', 'spike', 'vent'], enemies: ['mouse', 'hedge', 'bee'], boss: 'mouse', tDesc: '輸送帶與隔板', trDesc: '地刺週期伸出、火焰噴口' },
   // wip：還在做的區域，一般玩家抽不到；網址加 ?dev 才會出現在選門裡（測試用）
-  river:  { icon: '🏞️', name: '溪谷瀑布', theme: 7, terrain: 'river', traps: ['river', 'splash'], enemies: ['frog', 'turtle', 'mole'], boss: 'frog', tDesc: '溪流橫越場地，溪中有踏石', trDesc: '水流會推著走、瀑布水花', wip: true }
+  river:  { icon: '🏞️', name: '溪谷瀑布', theme: 7, terrain: 'river', traps: ['river', 'splash'], enemies: ['puffer', 'crab', 'frog'], boss: 'frog', tDesc: '溪流橫越場地，溪中有踏石', trDesc: '水流會推著走、瀑布水花', wip: true }
 };
 // 測試模式：網址帶 ?dev 時開啟（同一個分頁重新整理後仍保留）
 const DEV = (() => {
@@ -790,6 +792,7 @@ const SND = (() => {
     beam:    [0.1,  t => { tone(1400, t, 0.22, 'sawtooth', 0.12, sfxG, 300, 4000); noise(t, 0.12, 0.12, sfxG, 'highpass', 4000); }],
     charge:  [0.5,  t => tone(300, t, 0.3, 'sine', 0.05, sfxG, 900)],
     hit:     [0.04, t => noise(t, 0.035, 0.18, sfxG, 'highpass', 2500)],
+    clink:   [0.06, t => { tone(2200, t, 0.07, 'triangle', 0.12, sfxG); tone(3300, t + 0.02, 0.06, 'sine', 0.08, sfxG); }],
     dash:    [0.1,  t => noise(t, 0.2, 0.25, sfxG, 'bandpass', 400, 2400)],
     jump:    [0.08, t => tone(330, t, 0.1, 'triangle', 0.1, sfxG, 660)],
     hurt:    [0.15, t => { tone(240, t, 0.2, 'square', 0.18, sfxG, 90, 1500); noise(t, 0.1, 0.2, sfxG, 'lowpass', 900); }],
@@ -1469,7 +1472,7 @@ function updateZones(dt) {
   if (P.pos.y < 0.3) { const b = pushAt(P.pos.x, P.pos.z); if (b) { const v = PUSH_SPD[b.type] * dt; P.pos.x = clamp(P.pos.x + b.ux * v, -ARENA + R, ARENA - R); P.pos.z = clamp(P.pos.z + b.uz * v, -ARENA + R, ARENA - R); } }
   for (const e of enemies) {
     if (e.state !== 'live' || e.boss || e.fly || e.under || e.pos.y > 0.3) continue;
-    const b = pushAt(e.pos.x, e.pos.z); if (b) { const v = PUSH_SPD[b.type] * dt; e.pos.x = clamp(e.pos.x + b.ux * v, -ARENA + R, ARENA - R); e.pos.z = clamp(e.pos.z + b.uz * v, -ARENA + R, ARENA - R); }
+    const b = pushAt(e.pos.x, e.pos.z); if (b) { const v = PUSH_SPD[b.type] * dt * (e.kind === 'puffer' && e.mut === 'B' ? 2 : 1); e.pos.x = clamp(e.pos.x + b.ux * v, -ARENA + R, ARENA - R); e.pos.z = clamp(e.pos.z + b.uz * v, -ARENA + R, ARENA - R); }
   }
   // 冰原：戰鬥中不時在玩家附近落冰柱
   const reg = REGIONS[S.region];
@@ -1508,7 +1511,7 @@ function springBounce(ent, zn, v) {
 // 流沙減速倍率（沙漠菁英不吃減速）
 const sandMul = (x, z, y, elite = false) => y < 0.3 && !elite && zoneAt(x, z, 'sand') ? 0.5 : 1;
 // 玩家用：企鵝角色不吃流沙減速
-const pSandMul = () => S.char === 'penguin' ? 1 : sandMul(P.pos.x, P.pos.z, P.pos.y);
+const pSandMul = () => (S.char === 'penguin' ? 1 : sandMul(P.pos.x, P.pos.z, P.pos.y)) * (P.slowT > 0 ? 0.6 : 1);
 
 function startTransition() {
   // 每日挑戰：每一關重新設定種子，地形與陷阱配置對大家都一樣
@@ -1718,6 +1721,26 @@ function makeAnimal(kind, elite, look = 'pig') {
     for (const s of [-1, 1]) { const ear = new THREE.Mesh(GEO.puff, coreMat); ear.scale.set(1.3, 1.3, 0.4); ear.position.set(s * RC * 0.6, RC * 0.85, 0); coreG.add(ear); }
     const n = new THREE.Mesh(GEO.nose, MAT.nose); n.position.set(0, -RC * 0.05, RC * 0.98); coreG.add(n);
     const ant = new THREE.Mesh(GEO.spike, MAT.spike); ant.position.set(0, RC * 1.15, 0); coreG.add(ant);
+  } else if (shape === 'crab') {
+    // 兩隻大鉗子在前方兩側、眼睛長在小柄上
+    for (const s of [-1, 1]) {
+      const cl = new THREE.Mesh(GEO.puff, coreMat); cl.scale.set(1.6, 1.1, 1.3); cl.position.set(s * RC * 0.85, -RC * 0.1, RC * 0.75); cl.castShadow = true; coreG.add(cl);
+      const tip = new THREE.Mesh(GEO.spike, MAT.white); tip.scale.set(0.5, 0.7, 0.5); tip.rotation.x = Math.PI / 2; tip.position.set(s * RC * 0.85, -RC * 0.1, RC * 1.15); coreG.add(tip);
+      const st = new THREE.Mesh(GEO.spike, coreMat); st.scale.set(0.35, 0.9, 0.35); st.position.set(s * RC * 0.42, RC * 0.85, RC * 0.5); coreG.add(st);
+      for (const k of [0, 1]) { const lg = new THREE.Mesh(GEO.wing, coreMat); lg.scale.set(RC * 0.5, RC * 0.08, RC * 0.12); lg.position.set(s * RC * 0.9, -RC * 0.6, -RC * (0.1 + k * 0.35)); lg.rotation.z = s * 0.5; coreG.add(lg); }
+    }
+  } else if (shape === 'puffer') {
+    for (let i = 0; i < 10; i++) {
+      const v = new THREE.Vector3(Math.cos(i * 2.4), ((i % 3) - 1) * 0.6, Math.sin(i * 2.4)).normalize();
+      const sp = new THREE.Mesh(GEO.spike, MAT.white);
+      sp.scale.setScalar(0.6);
+      sp.position.copy(v).multiplyScalar(RC + 0.02);
+      sp.quaternion.setFromUnitVectors(UP, v);
+      coreG.add(sp);
+    }
+    const belly = new THREE.Mesh(GEO.puff, MAT.white); belly.scale.set(1.8, 1.4, 1); belly.position.set(0, -RC * 0.45, RC * 0.5); coreG.add(belly);
+    const tail = new THREE.Mesh(GEO.wing, coreMat); tail.scale.set(RC * 0.12, RC * 0.5, RC * 0.45); tail.position.set(0, 0, -RC * 1.05); coreG.add(tail);
+    for (const s of [-1, 1]) { const fin = new THREE.Mesh(GEO.wing, coreMat); fin.scale.set(RC * 0.35, RC * 0.08, RC * 0.25); fin.position.set(s * RC * 0.95, 0, 0); coreG.add(fin); }
   } else if (shape === 'hedge') {
     for (let i = 0; i < 12; i++) {
       const v = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
@@ -2842,6 +2865,7 @@ function updatePlayer(dt) {
   const inp = readInput();
   P.inv = Math.max(0, P.inv - dt);
   P.hurtT = Math.max(0, P.hurtT - dt);
+  P.slowT = Math.max(0, (P.slowT || 0) - dt);
   S.buff.frenzy = Math.max(0, S.buff.frenzy - dt);
   S.buff.rush = Math.max(0, S.buff.rush - dt);
   // 衝刺次數：冷卻跑完補回 1 次（雙段衝刺最多存 2 次）
@@ -2943,6 +2967,7 @@ function updateBullets(dt) {
         const dx = e.pos.x - p.x, dy = e.pos.y + R * e.size - p.y, dz = e.pos.z - p.z;
         if (dx * dx + dy * dy + dz * dz < rr * rr) {
           b.hit.add(e);
+          if (crabBlocks(e, b.vel.x, b.vel.z)) { hit = true; break; }
           const near = b.close && Math.hypot(p.x - b.ox, p.z - b.oz) < 4 ? b.close : 0;
           hitEnemy(e, b.dmg + near, b.vel.x, b.vel.z, b.kb, true, b.src);
           if (b.chain && S.evolved) chainZap(e, (b.dmg + near) * 0.5);
@@ -2956,12 +2981,15 @@ function updateBullets(dt) {
 }
 
 /* ---------- 敵方子彈 / 預警 / 路徑 ---------- */
-function fireHostile(x, y, z, vx, vz, dmg = 1) {
+// o.slow：碰到後減速幾秒（不扣血）；o.mesh = 'bubble' 用泡泡外觀
+const bubbleGeo = new THREE.SphereGeometry(0.38, 12, 10);
+const bubbleMat = matBasic(0xbfefff, { transparent: true, opacity: 0.55, depthWrite: false });
+function fireHostile(x, y, z, vx, vz, dmg = 1, o = {}) {
   vx *= D().bspd; vz *= D().bspd;
-  const m = new THREE.Mesh(hbGeo, hbMat);
+  const m = new THREE.Mesh(o.mesh === 'bubble' ? bubbleGeo : hbGeo, o.mesh === 'bubble' ? bubbleMat : hbMat);
   m.position.set(x, y, z);
   scene.add(m);
-  hostiles.push({ m, vx, vz, life: 4, dmg, by: curBy });
+  hostiles.push({ m, vx, vz, life: o.life || 4, dmg, by: curBy, slow: o.slow || 0 });
 }
 function updateHostiles(dt) {
   for (let i = hostiles.length - 1; i >= 0; i--) {
@@ -2972,7 +3000,11 @@ function updateHostiles(dt) {
     let gone = h.life <= 0 || boxHit(p.x, p.y, p.z, 0.2);
     if (!gone) {
       const dx = p.x - P.pos.x, dy = p.y - (P.pos.y + R), dz = p.z - P.pos.z;
-      if (dx * dx + dy * dy + dz * dz < 0.49) { curBy = h.by; hurtPlayer(h.dmg, h.vx, h.vz); gone = true; }
+      if (dx * dx + dy * dy + dz * dz < (h.slow ? 0.7 : 0.49)) {
+        if (h.slow) { P.slowT = Math.max(P.slowT || 0, h.slow); burst(p.x, p.y, p.z, 0xbfefff, 6); }
+        else { curBy = h.by; hurtPlayer(h.dmg, h.vx, h.vz); }
+        gone = true;
+      }
     }
     if (gone) { scene.remove(h.m); hostiles.splice(i, 1); }
   }
@@ -3080,10 +3112,12 @@ function spawnEnemy(kind, x, z, elite, opt = {}) {
     e.maxHp = e.hp = Math.max(1, Math.ceil((2 + w * 0.6) * (elite ? 3 : 1) * HPM[kind] * (mut ? 1.25 : 1) * D().hp));
   }
   const base = Math.min(4.4, 1.8 + w * 0.12);
-  e.speed = { hedge: 5.5, bee: 3, boss: 1.2, chick: Math.min(5.6, 3 + w * 0.12), sheep: base * 0.9, turtle: 1.4, mole: base * 0.7, penguin: base * 0.8, seal: base * 0.85, mouse: 11 }[kind] ?? base;
+  e.speed = { hedge: 5.5, bee: 3, boss: 1.2, chick: Math.min(5.6, 3 + w * 0.12), sheep: base * 0.9, turtle: 1.4, mole: base * 0.7, penguin: base * 0.8, seal: base * 0.85, mouse: 11, crab: base * 0.75, puffer: 1.6 }[kind] ?? base;
   if (kind === 'penguin') { e.cd = 2 + Math.random(); e.ts = 'walk'; }
   if (kind === 'seal') e.cd = 2 + Math.random() * 0.6;
   if (kind === 'mouse') { e.ms = 'stop'; e.mt = 0.3 + Math.random() * 0.5; e.mdir = { x: 0, z: 1 }; }
+  if (kind === 'crab') { e.cs = 'walk'; e.cd = 2 + Math.random(); e.pinch = 0; }
+  if (kind === 'puffer') { e.ps = 'drift'; e.cd = 1; e.puff = 0; }
   if (kind === 'hedge' && mut === 'B') e.speed = 7.5;
   e.state = 'emerge'; e.et = 0;
   e.pos.set(x, 0, z);
@@ -3144,7 +3178,11 @@ function spawnWaveEnemy() {
   if (kind === 'mouse') n = 2;
   if (kind === 'bee' && mutOf('bee') === 'B') n = 2;
   n = Math.max(1, Math.min(n, left, room));
-  const { x, z } = edgePoint();
+  let { x, z } = edgePoint();
+  if (kind === 'puffer' && S.river) {
+    const rv = S.river, along = -rv.dir * (ARENA - 1.5), across = rv.c + rnd(-rv.w / 2 + 1, rv.w / 2 - 1);
+    x = rv.hor ? along : across; z = rv.hor ? across : along;
+  }
   for (let i = 0; i < n; i++) {
     const ox = i ? (Math.random() - 0.5) * 2.4 : 0, oz = i ? (Math.random() - 0.5) * 2.4 : 0;
     spawnEnemy(kind, clamp(x + ox, -18.7, 18.7), clamp(z + oz, -18.7, 18.7), elite && i === 0);
@@ -3189,6 +3227,7 @@ function bossBulletDamage(e, dmg) {
 function hitEnemy(e, dmg, dx = 0, dz = 0, kb = 0, isBullet = false, src = isBullet ? 'weapon' : 'other') {
   if (!targetable(e)) return;
   dmg *= A.dmgMul;
+  if (e.puff > 0) dmg *= 0.5;
   const dealt = e.boss && isBullet ? bossBulletDamage(e, dmg) : dmg;
   S.dmgBy[src] = (S.dmgBy[src] || 0) + Math.max(0, Math.min(dealt, e.hp));
   e.hp -= dealt;
@@ -3510,6 +3549,107 @@ function updateMouse(e, dt, ux, uz, d, px, pz, dx, dz) {
   else { e.coreMat.emissive.setScalar(e.flash > 0 ? 0.9 : 0); e.coreMat.emissiveIntensity = 1; }
 }
 
+// 螃蟹：橫著走、一邊靠近；每 3 秒蓄力後朝玩家猛衝。正面的鉗子擋子彈（見 crabBlocks）
+//  進化「夾擊」靠近時鉗子大範圍夾一下、「泡泡」吐出 3 顆慢速泡泡（碰到減速）
+function updateCrab(e, dt, ux, uz, d, px, pz, dx, dz) {
+  let glow = false;
+  e.cd -= dt;
+  if (e.cs === 'walk') {
+    const ms = e.speed * sandMul(e.pos.x, e.pos.z, e.pos.y);
+    const k = d > 6 ? 0.55 : 0.2;   // 遠的時候多往前，近的時候多橫移
+    const mx = -uz * e.side * (1 - k) + ux * k, mz = ux * e.side * (1 - k) + uz * k, ml = Math.hypot(mx, mz) || 1;
+    e.vel.x = mx / ml * ms + e.kb.x; e.vel.z = mz / ml * ms + e.kb.z;
+    if (Math.random() < dt * 0.4) e.side *= -1;
+    if (e.cd <= 0 && e.grounded && d < 12) {
+      if (e.mut === 'B' && Math.random() < 0.5) {
+        e.cs = 'bubble'; e.t2 = 0.5;
+      } else { e.cs = 'wind'; e.t2 = 0.5; e.cdir = { x: ux, z: uz }; makePath(e); updatePath(e); }
+    }
+    if (e.mut === 'A' && e.pinch <= 0 && d < 2.4 && e.cd < 2) { e.cs = 'pinch'; e.t2 = 0.4; }
+  } else if (e.cs === 'wind') {
+    glow = true;
+    e.vel.x = e.kb.x; e.vel.z = e.kb.z;
+    e.t2 -= dt; e.cdir = { x: ux, z: uz }; updatePath(e);
+    if (e.t2 <= 0) { removePath(e); e.cs = 'rush'; e.t2 = 0.35; }
+  } else if (e.cs === 'rush') {
+    glow = true;
+    e.vel.x = e.cdir.x * 13; e.vel.z = e.cdir.z * 13;
+    e.t2 -= dt;
+    if (e.t2 <= 0) { e.cs = 'walk'; e.cd = 3; }
+  } else if (e.cs === 'bubble') {
+    glow = true;
+    e.vel.x = e.kb.x; e.vel.z = e.kb.z;
+    e.t2 -= dt;
+    if (e.t2 <= 0) {
+      const b0 = Math.atan2(uz, ux);
+      for (let i = -1; i <= 1; i++) fireHostile(e.pos.x, e.pos.y + R, e.pos.z, Math.cos(b0 + i * 0.35) * 3.6, Math.sin(b0 + i * 0.35) * 3.6, 0, { slow: 1.6, mesh: 'bubble', life: 5 });
+      e.cs = 'walk'; e.cd = 3;
+    }
+  } else if (e.cs === 'pinch') {
+    glow = true;
+    e.vel.x = e.kb.x; e.vel.z = e.kb.z;
+    e.t2 -= dt;
+    if (e.t2 <= 0) {
+      e.cs = 'walk'; e.pinch = 2.5;
+      effect(e.pos.x + ux * 1.2, 0.1, e.pos.z + uz * 1.2, 0xff6b4a, 1.6, 0.25);
+      if (Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z) < 2.8 && P.pos.y < 1.5) hurtPlayer(1, ux, uz);
+    }
+  }
+  e.pinch = Math.max(0, e.pinch - dt);
+  physics(e, dt);
+  // 轉身很慢（每秒約 70°）：繞到側面或趁牠衝過頭時打背後
+  const want = Math.atan2(ux, uz);
+  if (e.lookA === undefined) e.lookA = want;
+  const da = Math.atan2(Math.sin(want - e.lookA), Math.cos(want - e.lookA)), turn = (e.cs === 'rush' ? 0 : 1.2) * dt;
+  e.lookA += Math.max(-turn, Math.min(turn, da));
+  sync(e, dt, px, pz, Math.sin(e.lookA), Math.cos(e.lookA));
+  if (glow) { e.coreMat.emissive.setHex(RED); e.coreMat.emissiveIntensity = 0.35 + 0.45 * Math.abs(Math.sin(e.t * 16)); }
+  else { e.coreMat.emissive.setScalar(e.flash > 0 ? 0.9 : 0); e.coreMat.emissiveIntensity = 1; }
+}
+// 螃蟹正面 90° 擋下直線子彈（從側面或背後打才會受傷）
+function crabBlocks(e, vx, vz) {
+  if (e.kind !== 'crab' || e.stun > 0) return false;
+  const vl = Math.hypot(vx, vz) || 1, fx = Math.sin(e.faceAng), fz = Math.cos(e.faceAng);
+  if ((vx * fx + vz * fz) / vl > -0.707) return false;
+  burst(e.pos.x + fx * e.hr, e.pos.y + e.hr, e.pos.z + fz * e.hr, 0xffe9a8, 5);
+  SND.sfx('clink');
+  return true;
+}
+// 河豚：慢慢漂向玩家（在溪裡會被水流帶著走）；玩家靠近就鼓起 1 秒，然後向四周射出一圈尖刺，鼓起時受傷減半
+//  進化「連爆」連續爆兩圈、「急流」漂得更快
+function updatePuffer(e, dt, ux, uz, d, px, pz, dx, dz) {
+  e.cd -= dt;
+  let glow = false;
+  if (e.ps === 'drift') {
+    const ms = e.speed * (e.mut === 'B' ? 1.6 : 1);
+    e.vel.x = ux * ms + e.kb.x; e.vel.z = uz * ms + e.kb.z;
+    if (e.cd <= 0 && d < 4) { e.ps = 'puff'; e.t2 = 1; e.puff = 1; SND.sfx('charge'); }
+  } else if (e.ps === 'puff') {
+    glow = true;
+    e.vel.x = e.kb.x; e.vel.z = e.kb.z;
+    e.t2 -= dt;
+    if (e.t2 <= 0) {
+      pufferRing(e, 0);
+      if (e.mut === 'A') { e.ps = 'puff2'; e.t2 = 0.4; } else { e.ps = 'drift'; e.cd = 2.5; e.puff = 0; }
+    }
+  } else {
+    glow = true;
+    e.vel.x = e.kb.x; e.vel.z = e.kb.z;
+    e.t2 -= dt;
+    if (e.t2 <= 0) { pufferRing(e, Math.PI / 10); e.ps = 'drift'; e.cd = 2.5; e.puff = 0; }
+  }
+  physics(e, dt);
+  sync(e, dt, px, pz, ux, uz);
+  const sc = e.puff > 0 ? 1 + 0.55 * Math.min(1, (1 - Math.max(0, e.t2)) * 3) : 1;
+  e.coreG.scale.setScalar(sc);
+  if (glow) { e.coreMat.emissive.setHex(RED); e.coreMat.emissiveIntensity = 0.3 + 0.5 * Math.abs(Math.sin(e.t * 18)); }
+  else { e.coreMat.emissive.setScalar(e.flash > 0 ? 0.9 : 0); e.coreMat.emissiveIntensity = 1; }
+}
+function pufferRing(e, off) {
+  for (let i = 0; i < 10; i++) { const a = off + i / 10 * Math.PI * 2; fireHostile(e.pos.x, e.pos.y + R * e.size, e.pos.z, Math.cos(a) * 7, Math.sin(a) * 7); }
+  burst(e.pos.x, e.pos.y + R, e.pos.z, 0xffd36b, 8);
+}
+
 /* ---------- 延遲傷害：拋球、落冰柱（先出現預警圈，時間到才落下） ---------- */
 const hazards = [];
 function addHazard(x, z, r, t, dmg, kind, o = {}) {
@@ -3602,6 +3742,8 @@ function updateEnemy(e, dt) {
   if (e.kind === 'penguin') { updatePenguin(e, dt, ux, uz, d, px, pz, dx, dz); return; }
   if (e.kind === 'seal') { updateSeal(e, dt, ux, uz, d, px, pz, dx, dz); return; }
   if (e.kind === 'mouse') { updateMouse(e, dt, ux, uz, d, px, pz, dx, dz); return; }
+  if (e.kind === 'crab') { updateCrab(e, dt, ux, uz, d, px, pz, dx, dz); return; }
+  if (e.kind === 'puffer') { updatePuffer(e, dt, ux, uz, d, px, pz, dx, dz); return; }
   if (e.kind === 'boss') { updateBoss(e, dt, ux, uz, d); physics(e, dt); sync(e, dt, px, pz, dx, dz); return; }
 
   let spd = e.speed * sandMul(e.pos.x, e.pos.z, e.pos.y, e.elite && S.region === 'desert'), mv = true, hop = false, emR = false, emC = RED;
