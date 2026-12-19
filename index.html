@@ -174,6 +174,43 @@ body:not(.touch) .touchHint{display:none}
   .card p{font-size:12px;line-height:1.4;margin-top:4px}
   #pickLockBar{margin-top:8px}
 }
+/* v0.19：帳號按鈕、設定、新手教學 */
+.acctBtn{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:3;padding:7px 12px;border:1px solid var(--acc);border-radius:18px;background:rgba(0,0,0,.45);color:var(--acc);font-size:14px;cursor:pointer;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 0 10px var(--acc)}
+.acctBtn.in{color:var(--gold);border-color:var(--gold);box-shadow:0 0 10px var(--gold)}
+.acctPop{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 44px);right:max(10px,env(safe-area-inset-right));z-index:4;display:flex;flex-direction:column;gap:6px;padding:10px;background:rgba(4,22,34,.95);border:1px solid var(--acc);box-shadow:0 0 14px var(--acc);text-align:left;min-width:170px;color:#eaffff}
+.acctPop.hide{display:none}
+.acctPop small{font-size:11px;opacity:.7;word-break:break-all}
+.ctrlGuide{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:center;margin:6px 0}
+.cg{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;min-width:64px}
+.cg .kk{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}
+.kc{display:inline-block;min-width:26px;padding:3px 6px;border:1px solid var(--acc);border-bottom-width:3px;border-radius:5px;font-size:13px;font-weight:bold;background:rgba(0,0,0,.35)}
+.cg .big{font-size:26px}
+.cg .tb,.tutIcons .tb{width:44px;height:44px;border-radius:50%;border:1px solid var(--acc);display:flex;align-items:center;justify-content:center;font-size:12px;background:rgba(0,20,30,.45)}
+.joyDemo{position:relative;width:52px;height:52px;border-radius:50%;border:2px solid var(--acc);background:rgba(255,255,255,.1)}
+.joyDemo i{position:absolute;left:15px;top:15px;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.6);animation:joyMove 1.6s infinite ease-in-out}
+@keyframes joyMove{0%,100%{transform:translate(0,0)}25%{transform:translate(12px,-8px)}50%{transform:translate(0,12px)}75%{transform:translate(-12px,-4px)}}
+.tutBig{font-size:48px;line-height:1.2}
+.tutFlow{display:flex;gap:8px;justify-content:center;align-items:center;margin:10px 0;flex-wrap:wrap}
+.tutFlow span{display:flex;flex-direction:column;align-items:center;font-size:34px;min-width:58px}
+.tutFlow.sm span{font-size:24px}
+.tutFlow small{font-size:12px;opacity:.85}
+.tutFlow i{font-style:normal;font-size:22px;color:var(--gold)}
+.tutGlowBtn,.tutGlow{animation:tutGlow .7s infinite alternate}
+@keyframes tutGlow{from{box-shadow:0 0 6px var(--gold)}to{box-shadow:0 0 26px var(--gold),0 0 4px #fff}}
+.tbtn.tutGlow{border-color:var(--gold);border-width:3px}
+.tutHint{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);z-index:6;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 16px;background:rgba(4,22,34,.78);border:1px solid var(--gold);box-shadow:0 0 14px var(--gold);color:#fff3c4;pointer-events:none;max-width:92vw;text-align:center}
+.tutHint.hide{display:none}
+.tutIcons{display:flex;gap:10px;align-items:center;justify-content:center;font-size:30px}
+.tutText{font-size:16px;font-weight:bold}
+.tutHint .sbtn{pointer-events:auto;min-width:0;font-size:11px;padding:2px 8px;opacity:.75}
+.tutHint .prog{font-size:12px;opacity:.8}
+.tutHand{position:fixed;z-index:25;font-size:40px;pointer-events:none;transform:translate(-50%,0);animation:handBob .8s infinite alternate;filter:drop-shadow(0 0 6px #ffd54a)}
+.tutHand.hide{display:none}
+@keyframes handBob{from{margin-top:0}to{margin-top:12px}}
+.tutTip{color:var(--gold)!important;font-weight:bold}
+.tutTip.hide{display:none}
+body.ovl .tutHint{visibility:hidden}
+#menu{padding-top:calc(56px + env(safe-area-inset-top))}
 </style>
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
@@ -200,19 +237,18 @@ body:not(.touch) .touchHint{display:none}
   <div class="tbtn dsk" data-dash><span>衝刺<br>K</span><div class="cd"></div><b class="cnt"></b></div>
 </div>
 
-<div id="menu" class="overlay hide"><div class="panel">
+<div id="menu" class="overlay hide">
+<div id="acctBtn" class="acctBtn"></div>
+<div id="acctPop" class="acctPop hide"><b id="acctPopName"></b><small id="acctPopMail"></small><small id="acctPopMsg" style="color:#ffd54a"></small><button class="sbtn" id="apRename">✏️ 改暱稱</button><button class="sbtn" id="apSync">🔄 立即同步</button><button class="sbtn" id="apOut">🚪 登出</button></div>
+<div class="panel">
   <h1>喵球滾滾</h1>
   <p class="enName">Meowroll</p>
   <p>貓咪守護者 vs 無人機軍團</p>
   <p>自動攻擊・穿越四個區域與混沌地帶，擊敗最終魔王即通關</p>
-  <p class="pcHint">電腦：WASD 移動　J / 空白鍵 跳躍　K 衝刺　L 大招　Esc / P 暫停　M 靜音</p>
-  <p class="touchHint">手機：左半邊拖曳搖桿移動；右下按鈕跳躍、衝刺、大招</p>
   <div><b id="topMenuT">最高分</b><br><div id="topMenu" class="topList"></div></div>
   <p id="coreMenu" class="coreLine"></p>
-  <p id="acctMenu" class="dl"></p>
-  <div class="aset"><label>🎵 音樂 <input type="range" min="0" max="100" data-aud="music"></label><label>🔊 音效 <input type="range" min="0" max="100" data-aud="sfx"></label><button class="sbtn" data-mute>靜音：關</button></div>
   <p id="dailyInfo" class="dl"></p>
-  <div><button class="btn-main" id="startBtn">開始遊戲</button><button class="btn-main" id="dailyBtn">每日挑戰</button><button class="btn-main" id="shopBtn">成長商店</button><button class="btn-main" id="onlineBtn">線上排行</button><button class="btn-main fsBtn" data-fs>全螢幕</button></div>
+  <div><button class="btn-main" id="startBtn">開始遊戲</button><button class="btn-main" id="dailyBtn">每日挑戰</button><button class="btn-main" id="shopBtn">成長商店</button><button class="btn-main" id="onlineBtn">線上排行</button><button class="btn-main" id="setBtn">⚙️ 設定</button></div>
   <div class="gameInfo" id="gameInfo"></div>
 </div></div>
 
@@ -242,6 +278,36 @@ body:not(.touch) .touchHint{display:none}
   <button class="btn-main fsBtn" data-fs>全螢幕</button>
 </div></div>
 
+<div id="settings" class="overlay hide"><div class="panel">
+  <h1>⚙️ 設定</h1>
+  <p class="secT">聲音與畫面</p>
+  <div class="aset"><label>🎵 音樂 <input type="range" min="0" max="100" data-aud="music"></label><label>🔊 音效 <input type="range" min="0" max="100" data-aud="sfx"></label><button class="sbtn" data-mute>靜音：關</button><button class="sbtn fsBtn" data-fs>全螢幕</button></div>
+  <p class="secT">操作方式</p>
+  <div id="ctrlGuide" class="ctrlGuide"></div>
+  <p class="secT">新手教學</p>
+  <button class="sbtn" id="tutAgain">🎓 重新進行新手教學</button>
+  <div><button class="btn-main" id="setBack">返回</button></div>
+</div></div>
+
+<div id="tutAsk" class="overlay hide" style="z-index:18"><div class="panel">
+  <div class="tutBig">🐱❓</div>
+  <h1>第一次玩嗎？</h1>
+  <p class="dl">跟著箭頭玩一小關，學會移動、跳躍、衝刺和大招。</p>
+  <button class="btn-main tutGlowBtn" id="tutYes">🎓 新手教學</button><button class="btn-main" id="tutNo">略過</button>
+</div></div>
+
+<div id="tutEnd" class="overlay hide"><div class="panel">
+  <div class="tutBig">🎓🎉</div>
+  <h1>教學通關！</h1>
+  <p id="tutReward" class="coreLine"></p>
+  <div class="tutFlow"><span>🏆<small>打分數</small></span><i>➜</i><span>🌿<small>晶核</small></span><i>➜</i><span>🛒<small>成長商店</small></span></div>
+  <div class="tutFlow sm"><span>🐶<small>角色</small></span><span>🔫<small>武器</small></span><span>💾<small>晶片</small></span><span>💪<small>能力</small></span><span>🎩<small>外觀</small></span></div>
+  <button class="btn-main tutGlowBtn" id="tutShop">🛒 去成長商店</button><button class="btn-main" id="tutMenu">回主選單</button>
+</div></div>
+
+<div id="tutHint" class="tutHint hide"><div id="tutIcons" class="tutIcons"></div><div id="tutText" class="tutText"></div><button class="sbtn" id="tutSkip">跳過教學</button></div>
+<div id="tutHand" class="tutHand hide">👆</div>
+
 <div id="pick" class="overlay hide"><div class="panel">
   <h1 id="pickTitle">選擇天賦</h1>
   <div id="cards" class="cards"></div>
@@ -252,6 +318,7 @@ body:not(.touch) .touchHint{display:none}
 <div id="shop" class="overlay hide"><div class="panel">
   <h1>成長商店</h1>
   <p id="coreShop" class="coreLine"></p>
+  <p id="shopTip" class="tutTip hide">👇 用 🌿 晶核買永久升級，下一局就會變強</p>
   <div id="shopTabs" class="tabs"></div>
   <div id="shopList" class="slist"></div>
   <button class="btn-main" id="shopBack">返回</button>
@@ -268,7 +335,7 @@ body:not(.touch) .touchHint{display:none}
 
 <div id="nameDlg" class="overlay hide" style="z-index:20"><div class="panel">
   <h1>取一個暱稱</h1>
-  <p class="dl">排行榜上會顯示這個名字，之後隨時可以在「線上排行」修改。</p>
+  <p class="dl">排行榜上會顯示這個名字，之後隨時可以點主選單右上角修改。</p>
   <div class="aset"><input id="nameIn" maxlength="12" placeholder="例如：布丁喵"><button class="sbtn" id="nameRand">🎲 隨機</button></div>
   <p id="nameErr" class="dl" style="color:#ff9a9a"></p>
   <button class="btn-main" id="nameOk">確定</button><button class="btn-main" id="nameCancel">取消</button>
@@ -320,7 +387,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.18.0', RELEASE = '2026-12-19';
+const VERSION = 'v0.19.0', RELEASE = '2026-12-19';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B
 const ENEMY_DATA = {
   pig:    { name: '豬',   pal: [0xffb3d6, 0xff4f6d], hp: 1,   pts: 10, muts: [['狂衝', '定期加速衝撞'], ['分裂', '倒下時分裂成兩隻小雞']] },
@@ -500,7 +567,7 @@ for (const [k, d] of Object.entries(BOSS_DATA)) { BOSS_NAME[k] = d.name; BOSS_PA
 
 /* ---------- 存檔（localStorage，帶版本號，之後接 Firebase 可直接搬） ---------- */
 // v1：紀錄、上次配裝　v2：加上晶核、解鎖、能力樹、外觀、累計數據、成就　v3：紀錄分難度、各難度通關次數　v4：音量設定　v5：圖鑑　v6：角色　v7：每日挑戰紀錄　v8：暱稱與雲端備份碼　v9：改用 Google 帳號同步（upd 最後修改時間）
-const SAVE_KEY = 'meowroll.save', SAVE_VER = 9;
+const SAVE_KEY = 'meowroll.save', SAVE_VER = 10;
 function defaultSave() {
   return {
     v: SAVE_VER, tops: { easy: [], normal: [], hard: [], nightmare: [] }, last: { weapon: 'claw', chips: [], diff: 'normal', char: 'cat' }, chipLv: {},
@@ -513,7 +580,8 @@ function defaultSave() {
     audio: { music: 0.6, sfx: 0.8, mute: false },
     codex: { e: {}, b: {} },
     daily: { date: '', top: [] },
-    name: '', cloud: { last: 0 }, upd: 0
+    name: '', cloud: { last: 0 }, upd: 0,
+    tut: { asked: false, done: false }
   };
 }
 // 缺的欄位補上預設值（只補物件，不覆蓋已有的值）
@@ -525,7 +593,10 @@ function fillDefaults(o, d) {
 }
 function migrateSave(s) {
   const oldTop = Array.isArray(s.top) ? s.top : null;
+  const hadTut = !!s.tut;
   fillDefaults(s, defaultSave());
+  // v0.19 以前已經玩過的存檔，不再問要不要新手教學
+  if (!hadTut && s.totals.runs > 0) s.tut.asked = true;
   // v2 以前只有一份前三名，搬到「普通」
   if (oldTop) { if (!s.tops.normal.length) s.tops.normal = oldTop.slice(0, 3); delete s.top; }
   if (!DIFFS[s.last.diff] || !diffOpen(s.last.diff, s)) s.last.diff = 'normal';
@@ -870,6 +941,7 @@ function mergeSave(local, cloud) {
   for (const [k, c] of Object.entries(older.codex.e)) { const t = m.codex.e[k] || (m.codex.e[k] = { A: 0, B: 0 }); t.A = t.A || c.A; t.B = t.B || c.B; }
   for (const [k, list] of Object.entries(older.codex.b)) m.codex.b[k] = uniq([...(m.codex.b[k] || []), ...list]);
   m.name = newer.name || older.name;
+  m.tut = { asked: !!(newer.tut.asked || older.tut.asked), done: !!(newer.tut.done || older.tut.done) };
   m.upd = Math.max(newer.upd || 0, older.upd || 0);
   return migrateSave(m);
 }
@@ -1355,6 +1427,7 @@ function startTransition() {
   S.final = info.final;
   S.boss = info.boss;
   S.total = S.boss ? 1 : 5 + 2 * (S.wave - 1);
+  if (S.tutRun) S.total = 0;
   S.killedW = 0; S.spawnedW = 0; S.spawnT = 0.6;
   S.phase = 'trans'; S.tt = 0; S.solid = false;
   // 本區的特色敵人加入名單（混沌地帶用全部見過的）
@@ -1362,6 +1435,7 @@ function startTransition() {
   SND.music(S.boss ? 'boss' : info.key === 'chaos' ? 'chaos' : info.key);
   const evolve = S.wave === D().mut && S.wave > 1 && !S.boss;
   const head = `第 ${S.wave} 關`;
+  if (S.tutRun) { showBanner('🎓 新手教學'); return; }
   showBanner(S.final ? `${head}　最終魔王` : S.boss ? `${head}　頭目來襲` : evolve ? `${head}　敵人進化！` :
     info.sub === 1 ? `${head}　${info.reg.name}` : head);
 }
@@ -1940,7 +2014,7 @@ const BOSS_BULLET_RATE = 0.11;  // 頭目每秒最多吃下的子彈傷害（佔
 const BOSS_BULLET_BURST = 0.08; // 子彈傷害預算池上限（佔最大血量比例）
 const BOSS_OVERFLOW = 0.02;     // 預算用完後，超出的子彈傷害仍計入的比例
 const FINAL_BULLET_RATE = 0.075; // 最終魔王的子彈傷害回復速度（比一般頭目更耐打）
-const S = {
+const S = { tutRun: false,
   mode: 'menu', wave: 1, phase: 'trans', tt: 0, solid: false,
   time: 0, final: false, score: 0, hitstop: 0, won: false, lastLook: '',
   boss: false, total: 0, killedW: 0, spawnedW: 0, spawnT: 0.6,
@@ -2006,9 +2080,10 @@ window.addEventListener('keydown', e => {
   }
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(c)) e.preventDefault();
   if (c === 'KeyM') { toggleMute(); return; }
-  if (S.mode === 'boot') return;
+  if (S.mode === 'boot' || S.mode === 'tutask' || S.mode === 'tutend') return;
+  if (S.mode === 'settings') { if (c === 'Escape') closeSettings(); return; }
   if (c === 'Enter') {
-    if (S.mode === 'menu') openLoadout();
+    if (S.mode === 'menu' && $('nameDlg').classList.contains('hide')) openLoadout();
     else if (S.mode === 'loadout') startGame();
     else if (S.mode === 'over') resetGame();
     return;
@@ -2159,6 +2234,7 @@ function hurtPlayer(n, kx, kz) {
     return;
   }
   P.hp = Math.max(0, P.hp - n);
+  if (S.tutRun && P.hp < 1) P.hp = 1;   // 新手教學不會倒下
   P.noHitT = 0;
   S.lastBy = curBy;
   SND.sfx('hurt');
@@ -2527,6 +2603,7 @@ function clearHostilesNear(x, z, r) {
 }
 function fireUlt() {
   S.charge = 0;
+  if (S.tutRun) TUT.ultUsed = true;
   SND.sfx('ult');
   if (S.weapon === 'shotgun') { S.ult = { kind: 'shotgun', n: 3, t: 0 }; clearHostilesNear(P.pos.x, P.pos.z, A.ultRange); }
   else if (S.weapon === 'beam') { S.ult = { kind: 'beam', t: 3, ang: Math.atan2(P.face.x, P.face.z), hit: new Map() }; }
@@ -3785,6 +3862,7 @@ function playerContacts() {
 // 每波依 S.total 從場邊逐一生成；全部擊破後進入天賦選擇
 function updateWaves(dt) {
   if (S.phase !== 'fight') return;
+  if (S.tutRun) { updateTut(dt); return; }
   S.spawnT -= dt;
   if (S.challenge) {
     if (S.spawnedW < S.total && S.spawnT <= 0) { spawnEnemy(pickType(), undefined, undefined, true); S.spawnedW++; S.spawnT = 0.5; }
@@ -3957,6 +4035,7 @@ function choosePick(i) {
   advanceWave();
 }
 function advanceWave() {
+  if (S.tutRun) { tutAfterPick(); return; }
   // 打完區域頭目後、選門之前，先進休息站（每個區域一次）
   const cur = stageInfo(S.wave);
   if (cur.boss && !cur.final && cur.ri < REGION_COUNT && !S.evDone.includes(cur.ri)) { S.evDone.push(cur.ri); openEvent(); return; }
@@ -4091,6 +4170,8 @@ function updateChallenge(dt) {
 /* ---------- 選門（每個區域開頭，兩扇門二選一） ---------- */
 const DOOR_LOCK = 0.6;
 function openDoors() {
+  // 新手教學：固定在草原牧場
+  if (S.tutRun) { S.route.push('meadow'); S.mode = 'play'; startTransition(); return; }
   // 每日挑戰的路線是固定的，不用選門
   if (S.daily) {
     S.route.push(S.dailyCfg.route[S.route.length]);
@@ -4241,13 +4322,14 @@ function clearWorld() {
 function resetGame() {
   SND.setDuck(1);
   Math.random = _rand;
-  const dc = S.daily ? S.dailyCfg : null;
-  S.char = dc ? dc.char : SAVE.last.char;
+  const dc = S.daily ? S.dailyCfg : null, tu = S.tutRun;
+  S.char = dc ? dc.char : tu ? 'cat' : SAVE.last.char;
   setPlayerLook(S.char);
   S.tempChips = []; S.evolved = false; S.dmgBy = {}; S.lastBy = '';
-  S.weapon = dc ? dc.weapon : SAVE.last.weapon;
-  S.diff = dc ? 'normal' : SAVE.last.diff;
-  S.chips = dc ? dc.chips.slice() : SAVE.last.chips.slice(0, chipSlots());
+  S.weapon = dc ? dc.weapon : tu ? 'claw' : SAVE.last.weapon;
+  S.diff = dc ? 'normal' : tu ? 'easy' : SAVE.last.diff;
+  S.chips = dc ? dc.chips.slice() : tu ? [] : SAVE.last.chips.slice(0, chipSlots());
+  tutReset();
   clearWorld();
   Object.assign(S, {
     mode: 'play', wave: 1, phase: 'trans', tt: 0, solid: false,
@@ -4261,7 +4343,7 @@ function resetGame() {
     route: [], region: '', stage: null, endless: false, doorOpts: [], doorLock: 0, glitch: 0, runTs: 0,
     banked: 0, counted: false, fish: 0, evDone: [], challenge: null, evLock: 0, evOpts: [], evMode: ''
   });
-  S.charge = Math.min(A.ultNeed, 2 * SAVE.stats.start);
+  S.charge = S.tutRun ? 0 : Math.min(A.ultNeed, 2 * SAVE.stats.start);
   keys.clear();
   press.dash = press.ult = press.jump = false;
   for (const id of ['menu', 'loadout', 'pause', 'pick', 'doors', 'event', 'over']) $(id).classList.add('hide');
@@ -4310,6 +4392,7 @@ function renderAcct() {
   on('acOut', () => { signOutNow(); acctMsg = '已登出。'; });
   on('acSync', () => { syncNow(); renderAcct(); });
   on('acRename', () => openNameDlg(false));
+  renderAcctBtn();
 }
 function doSignIn() {
   acctMsg = '登入中…'; renderAcct();
@@ -4349,6 +4432,7 @@ function confirmName() {
   SAVE.name = n;
   writeSave();
   $('nameDlg').classList.add('hide');
+  if (nameFirst) setTimeout(menuPrompts, 0);
   if (AUTH.user) syncNow();
   if (S.mode === 'online') renderOnline();
   if (S.mode === 'menu') refreshMenu();
@@ -4381,7 +4465,7 @@ function renderOnline() {
 // 每局結束：有登入就上傳成績並同步存檔
 function cloudAfterRun(rec) {
   const el = $('overCloud');
-  if (!AUTH.user) { el.textContent = '登入 Google 帳號（主選單的「線上排行」）就能上傳成績、同步存檔。'; return; }
+  if (!AUTH.user) { el.textContent = '在主選單右上角登入 Google 帳號，就能上傳成績、同步存檔。'; return; }
   if (!SAVE.name) { el.textContent = '還沒取暱稱，這局成績沒有上傳。'; return; }
   const board = S.daily ? 'daily-' + S.dailyCfg.date : S.diff;
   el.textContent = '上傳成績中…';
@@ -4434,7 +4518,7 @@ function endBoot() {
   syncAudioUI();
   refreshMenu();
   $('menu').classList.remove('hide');
-  if (AUTH.user && !SAVE.name) openNameDlg(true);
+  menuPrompts();
 }
 const bootStatus = t => { $('bootStatus').textContent = t; };
 async function boot() {
@@ -4469,12 +4553,275 @@ async function boot() {
   if (wait > 0) await new Promise(r => setTimeout(r, wait));
   endBoot();
 }
+/* ---------- 主選單右上角：帳號按鈕 ---------- */
+function hideAcctPop() { $('acctPop').classList.add('hide'); }
+function renderAcctBtn(openPop = false) {
+  const b = $('acctBtn');
+  if (!AUTH.ready) { b.textContent = '⏳ 連線中'; b.classList.remove('in'); }
+  else if (!AUTH.user) { b.textContent = AUTH.err ? '⚠️ 離線' : '🔑 Google 登入'; b.classList.remove('in'); }
+  else { b.textContent = '👤 ' + (SAVE.name || '取暱稱'); b.classList.add('in'); }
+  $('acctPopName').textContent = AUTH.user ? (SAVE.name || '（還沒取暱稱）') : '';
+  $('acctPopMail').textContent = AUTH.user ? (AUTH.user.email || '') + (SAVE.cloud.last ? `　上次同步 ${fmtDate(SAVE.cloud.last)}` : '') : '';
+  $('acctPopMsg').textContent = SYNC.msg || acctMsg;
+  for (const id of ['apRename', 'apSync', 'apOut']) $(id).style.display = AUTH.user ? '' : 'none';
+  if (openPop) $('acctPop').classList.remove('hide');
+  if (!AUTH.user && !acctMsg) hideAcctPop();
+}
+function clickAcctBtn() {
+  if (!AUTH.ready) return;
+  if (!AUTH.user) {
+    if (AUTH.err) { acctMsg = '目前連不到登入服務（可能沒有網路），遊戲照常可以玩。'; renderAcctBtn(true); return; }
+    doSignIn();
+    renderAcctBtn(true);
+    return;
+  }
+  acctMsg = '';
+  if ($('acctPop').classList.contains('hide')) renderAcctBtn(true); else hideAcctPop();
+}
+
+/* ---------- 設定：聲音、畫面、操作方式、重玩新手教學 ---------- */
+const kc = t => `<span class="kc">${t}</span>`;
+const cg = (top, label) => `<div class="cg">${top}<span>${label}</span></div>`;
+function ctrlGuideHTML() {
+  if (isTouch) return [
+    cg('<div class="joyDemo"><i></i></div>', '左半邊拖曳移動'),
+    cg('<div class="tb">跳躍</div>', '跳躍'),
+    cg('<div class="tb">衝刺</div>', '衝刺撞敵'),
+    cg('<div class="tb">大招</div>', '集滿施放'),
+    cg('<div class="tb">❚❚</div>', '暫停'),
+    cg('<span class="big">🐾</span>', '自動攻擊')
+  ].join('');
+  return [
+    cg(`<div class="kk">${kc('W')}${kc('A')}${kc('S')}${kc('D')}</div>`, '移動'),
+    cg(`<div class="kk">${kc('J')}${kc('空白')}</div>`, '跳躍'),
+    cg(`<div class="kk">${kc('K')}</div>`, '衝刺撞敵'),
+    cg(`<div class="kk">${kc('L')}</div>`, '大招'),
+    cg(`<div class="kk">${kc('Esc')}${kc('P')}</div>`, '暫停'),
+    cg(`<div class="kk">${kc('M')}</div>`, '靜音'),
+    cg('<span class="big">🐾</span>', '自動攻擊')
+  ].join('');
+}
+function openSettings() {
+  if (S.mode !== 'menu') return;
+  hideAcctPop();
+  S.mode = 'settings';
+  $('menu').classList.add('hide');
+  $('ctrlGuide').innerHTML = ctrlGuideHTML();
+  syncAudioUI();
+  $('settings').classList.remove('hide');
+  $('settings').scrollTop = 0;
+}
+function closeSettings() {
+  if (S.mode !== 'settings') return;
+  S.mode = 'menu';
+  $('settings').classList.add('hide');
+  refreshMenu();
+  $('menu').classList.remove('hide');
+}
+
+/* ---------- 新手教學：一小關，用圖示和發光按鈕引導 ---------- */
+const TUT = { step: '', t: 0, ring: null, ringN: 0, spawned: 0, need: 0, ultUsed: false, hand: null, shopTip: false, lastHint: '' };
+const TUT_REWARD = 100;
+// 進主選單時依序跳出：沒有暱稱先取暱稱，再問要不要新手教學
+function menuPrompts() {
+  if (S.mode !== 'menu') return;
+  if (AUTH.user && !SAVE.name) { openNameDlg(true); return; }
+  if (!SAVE.tut.asked) { S.mode = 'tutask'; $('tutAsk').classList.remove('hide'); }
+}
+function answerTutAsk() {
+  SAVE.tut.asked = true;
+  writeSave(); schedulePush();
+  $('tutAsk').classList.add('hide');
+}
+function startTutorial() {
+  if (!['menu', 'settings', 'tutask'].includes(S.mode)) return;
+  for (const id of ['menu', 'settings', 'tutAsk']) $(id).classList.add('hide');
+  hideAcctPop();
+  S.daily = false;
+  S.tutRun = true;
+  resetGame();
+}
+// 地上的發光目標圈（加一道光柱，遠處也看得到）
+const tutRingMat = new THREE.MeshBasicMaterial({ color: 0xffd54a, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
+const tutBeamMat = new THREE.MeshBasicMaterial({ color: 0xffd54a, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false });
+const tutBeamGeo = new THREE.CylinderGeometry(0.9, 0.9, 7, 24, 1, true);
+function tutRingAt(x, z) {
+  tutClearRing();
+  const g = new THREE.Group();
+  const ring = new THREE.Mesh(GEO.ringU, tutRingMat);
+  ring.rotation.x = -Math.PI / 2; ring.scale.setScalar(1.3); ring.position.y = 0.06;
+  const beam = new THREE.Mesh(tutBeamGeo, tutBeamMat);
+  beam.position.y = 3.5;
+  g.add(ring, beam);
+  g.position.set(x, 0, z);
+  scene.add(g);
+  TUT.ring = { g, ring, x, z };
+}
+function tutClearRing() { if (TUT.ring) { scene.remove(TUT.ring.g); TUT.ring = null; } }
+// 找一個不在平台裡、離玩家夠遠的位置
+function tutSpot() {
+  const cand = [[7, -6], [-7, 6], [7, 6], [-7, -6], [0, 9], [0, -9], [9, 0], [-9, 0]];
+  const free = ([x, z]) => !plats.some(p => p.box && x > p.box.min.x - 1.4 && x < p.box.max.x + 1.4 && z > p.box.min.z - 1.4 && z < p.box.max.z + 1.4);
+  const ok = cand.filter(free).filter(([x, z]) => Math.hypot(x - P.pos.x, z - P.pos.z) > 6);
+  return ok[TUT.ringN % Math.max(1, ok.length)] || [6, -6];
+}
+function tutReset() {
+  tutClearRing();
+  for (const el of document.querySelectorAll('.tutGlow')) el.classList.remove('tutGlow');
+  Object.assign(TUT, { step: S.tutRun ? 'wait' : '', t: 0, ringN: 0, spawned: 0, need: 0, ultUsed: false, hand: null, lastHint: '' });
+  $('tutHint').classList.add('hide');
+  $('tutHand').classList.add('hide');
+}
+function tutGlow(name) {
+  for (const el of document.querySelectorAll('.tutGlow')) el.classList.remove('tutGlow');
+  if (name) for (const el of document.querySelectorAll(`.tbtn[data-${name}]`)) el.classList.add('tutGlow');
+}
+function tutHint(icons, text) {
+  const key = icons + '|' + text;
+  if (key === TUT.lastHint) return;
+  TUT.lastHint = key;
+  $('tutIcons').innerHTML = icons;
+  $('tutText').innerHTML = text;
+  $('tutHint').classList.remove('hide');
+}
+function tutStep(step) {
+  TUT.step = step; TUT.t = 0;
+  SND.sfx('item');
+  if (step === 'move') { tutGlow(''); const [x, z] = tutSpot(); tutRingAt(x, z); }
+  if (step === 'jump') { tutClearRing(); tutGlow('jump'); }
+  if (step === 'dash') tutGlow('dash');
+  if (step === 'fight') { tutGlow(''); TUT.spawned = 0; TUT.need = 3; }
+  if (step === 'ult') { TUT.spawned = 0; TUT.need = 6; TUT.ultUsed = false; S.charge = A.ultNeed; tutGlow('ult'); }
+  if (step === 'final') { tutGlow(''); TUT.spawned = 0; TUT.need = 8; }
+}
+const TUT_KIND = { fight: ['pig', 'pig', 'pig'], ult: ['pig', 'pig', 'sheep', 'pig', 'pig', 'sheep'], final: ['pig', 'rabbit', 'pig', 'sheep', 'pig', 'rabbit', 'pig', 'pig'] };
+function tutSpawn(dt) {
+  if (TUT.spawned >= TUT.need) return;
+  TUT.t -= dt;
+  if (TUT.t > 0) return;
+  TUT.t = TUT.step === 'fight' ? 0.7 : 0.45;
+  const list = TUT_KIND[TUT.step];
+  const kind = ENEMY_DATA[list[TUT.spawned]] ? list[TUT.spawned] : 'pig';
+  const a = _rand() * Math.PI * 2, r = 7 + _rand() * 3;
+  spawnEnemy(kind, clamp(P.pos.x + Math.cos(a) * r, -ARENA + 3, ARENA - 3), clamp(P.pos.z + Math.sin(a) * r, -ARENA + 3, ARENA - 3), TUT.step === 'final' && TUT.spawned === TUT.need - 1);
+  TUT.spawned++;
+}
+const tutLeft = () => enemies.length + Math.max(0, TUT.need - TUT.spawned);
+const tutMoveIcons = () => isTouch ? '<div class="joyDemo"><i></i></div><span>➜</span><span>⭕</span>' : `${kc('W')}${kc('A')}${kc('S')}${kc('D')}<span>➜</span><span>⭕</span>`;
+function updateTut(dt) {
+  if (P.hp < A.maxHp * 0.5) P.hp = Math.min(A.maxHp, P.hp + dt * 2);   // 教學中慢慢回血
+  switch (TUT.step) {
+    case 'wait': tutStep('move'); break;
+    case 'move': {
+      tutHint(tutMoveIcons(), `移動到發光的圈圈 <span class="prog">${TUT.ringN + 1} / 2</span>`);
+      const r = TUT.ring;
+      if (r) {
+        r.ring.rotation.z += dt * 2;
+        r.ring.scale.setScalar(1.3 + Math.sin(S.time * 5) * 0.12);
+        if (Math.hypot(P.pos.x - r.x, P.pos.z - r.z) < 1.4) {
+          burst(r.x, 0.6, r.z, 0xffd54a, 16);
+          TUT.ringN++;
+          if (TUT.ringN >= 2) tutStep('jump'); else tutStep('move');
+        }
+      }
+      break;
+    }
+    case 'jump':
+      tutHint(isTouch ? '<span>👉</span><div class="tb">跳躍</div><span>⤴️</span>' : `${kc('J')}<small>或</small>${kc('空白')}<span>⤴️</span>`, '跳起來！在空中再按一次可以二段跳');
+      TUT.t += dt;
+      if (P.pos.y > 0.9 && TUT.t > 0.2) tutStep('dash');
+      break;
+    case 'dash':
+      tutHint(isTouch ? '<span>👉</span><div class="tb">衝刺</div><span>💨</span>' : `${kc('K')}<span>💨</span>`, '衝刺！衝撞敵人也會造成傷害');
+      if (P.dashT > 0) { TUT.t = 0.6; TUT.step = 'dash2'; }
+      break;
+    case 'dash2':
+      TUT.t -= dt;
+      if (TUT.t <= 0) tutStep('fight');
+      break;
+    case 'fight':
+      tutHint('<span>🐱</span><span>🐾</span><span>➜</span><span>🐷</span>', `靠近敵人，貓咪會自動攻擊 <span class="prog">剩 ${tutLeft()}</span>`);
+      tutSpawn(dt);
+      if (TUT.spawned >= TUT.need && !enemies.length) tutStep('ult');
+      break;
+    case 'ult':
+      if (!TUT.ultUsed) {
+        S.charge = A.ultNeed;
+        tutHint(isTouch ? '<span>👉</span><div class="tb">大招</div><span>💥</span>' : `${kc('L')}<span>💥</span>`, '打倒敵人會累積大招，現在集滿了，放出來！');
+      } else {
+        tutGlow('');
+        tutHint('<span>💥</span><span>➜</span><span>🐷</span>', `把剩下的敵人打倒 <span class="prog">剩 ${tutLeft()}</span>`);
+      }
+      tutSpawn(dt);
+      if (TUT.ultUsed && TUT.spawned >= TUT.need && !enemies.length) {
+        $('tutHint').classList.add('hide'); TUT.lastHint = '';
+        TUT.step = 'pick';
+        S.phase = 'pick';
+        clearCombat();
+        openPick(false);
+        $('pickTitle').textContent = '👇 選一張天賦卡片，讓貓咪變強';
+        TUT.hand = () => $('cards').firstChild;
+      }
+      break;
+    case 'final':
+      tutHint('<span>⚔️</span><span>🐷</span><span>🐰</span><span>🐑</span>', `最後一戰：全部打倒就過關！ <span class="prog">剩 ${tutLeft()}</span>`);
+      tutSpawn(dt);
+      if (TUT.spawned >= TUT.need && !enemies.length) tutFinish();
+      break;
+  }
+}
+// 選完天賦（advanceWave 會轉到這裡）
+function tutAfterPick() {
+  TUT.hand = null;
+  S.mode = 'play';
+  S.phase = 'fight';
+  showBanner('最後一戰！');
+  setTimeout(() => { if (TUT.step === 'final') hideBanner(); }, 1500);
+  tutStep('final');
+}
+function tutFinish() {
+  TUT.step = 'done';
+  tutGlow('');
+  $('tutHint').classList.add('hide');
+  clearCombat();
+  burst(P.pos.x, P.pos.y + 1, P.pos.z, 0xffd54a, 40, true);
+  SND.sfx('win');
+  const first = !SAVE.tut.done;
+  SAVE.tut.done = true; SAVE.tut.asked = true;
+  if (first) SAVE.cores += TUT_REWARD;
+  writeSave(); schedulePush();
+  $('tutReward').textContent = first ? `🌿 +${TUT_REWARD} 貓薄荷晶核（共 ${SAVE.cores}）` : `🌿 貓薄荷晶核：${SAVE.cores}`;
+  S.mode = 'tutend';
+  $('tutEnd').classList.remove('hide');
+  TUT.hand = () => $('tutShop');
+}
+// 離開教學：回主選單，或直接進商店並指著第一個買得起的升級
+function tutExit(dest) {
+  if (!S.tutRun) return;
+  goMenu(true);
+  if (dest !== 'shop') return;
+  shopTab = SHOP_TABS.map(t => t[0]).find(k => { shopTab = k; return shopRows().some(r => r.act && !r.dis && r.cls !== 'own'); }) || 'stat';
+  TUT.shopTip = true;
+  openShop();
+}
+// 手指圖示跟著要點的東西
+function updateTutHand() {
+  const h = $('tutHand');
+  const el = TUT.hand && TUT.hand();
+  const show = el && el.getBoundingClientRect && (S.mode === 'pick' || S.mode === 'tutend' || S.mode === 'shop');
+  if (!show) { if (!h.classList.contains('hide')) h.classList.add('hide'); return; }
+  const r = el.getBoundingClientRect();
+  if (!r.width) { h.classList.add('hide'); return; }
+  h.style.left = (r.left + r.width / 2) + 'px';
+  h.style.top = Math.min(innerHeight - 50, r.top + r.height * 0.55) + 'px';
+  h.classList.remove('hide');
+}
+
 /* ---------- 成長商店 ---------- */
 let shopTab = 'weapon';
 const SHOP_TABS = [['char', '角色'], ['weapon', '武器'], ['chip', '晶片'], ['stat', '能力'], ['look', '外觀'], ['ach', '成就'], ['codex', '圖鑑']];
 function refreshMenu() {
-  $('acctMenu').innerHTML = !AUTH.user ? '👤 未登入：在「線上排行」登入 Google 帳號，就能上傳成績、同步存檔'
-    : `👤 ${esc(SAVE.name || '（尚未設定暱稱）')}　已登入、存檔會自動同步`;
+  renderAcctBtn();
   const dc = dailyCfg(), dt = dailyTop();
   $('dailyInfo').innerHTML = `📅 今日挑戰（${dc.date}）：${dailyText(dc)}` + (dt.length ? `<br>今日最佳：${dt[0].score.toLocaleString()} 分` : '');
   $('topMenuT').textContent = `最高分（${DIFFS[SAVE.last.diff].name}）`;
@@ -4491,6 +4838,7 @@ function openShop() {
 }
 function closeShop() {
   if (S.mode !== 'shop') return;
+  TUT.shopTip = false; TUT.hand = null;
   S.mode = 'menu';
   $('shop').classList.add('hide');
   refreshMenu();
@@ -4601,9 +4949,15 @@ function renderShop() {
     b.className = 'sbtn' + (r.cls ? ' ' + r.cls : '');
     b.textContent = r.btn;
     b.disabled = r.dis;
-    if (r.act && !r.dis) b.addEventListener('click', () => { r.act(); writeSave(); schedulePush(); renderShop(); });
+    if (r.act && !r.dis) b.addEventListener('click', () => { r.act(); writeSave(); schedulePush(); if (TUT.shopTip) { TUT.shopTip = false; TUT.hand = null; } renderShop(); });
     row.appendChild(b);
     list.appendChild(row);
+  }
+  // 教學後第一次進商店：指著第一個買得起的東西
+  $('shopTip').classList.toggle('hide', !TUT.shopTip);
+  if (TUT.shopTip) {
+    const btn = [...list.querySelectorAll('.sbtn')].find(x => !x.disabled && !x.classList.contains('own'));
+    if (btn) { btn.classList.add('tutGlow'); TUT.hand = () => btn; }
   }
 }
 
@@ -4710,8 +5064,9 @@ function chooseWeapon(k) {
   renderLoadout();
 }
 // 回主選單：放棄目前這局（暫停中離開不計分），回到標題畫面
-function goMenu() {
-  if (S.mode !== 'pause' && S.mode !== 'over') return;
+function goMenu(force) {
+  if (force !== true && S.mode !== 'pause' && S.mode !== 'over') return;
+  S.tutRun = false; tutReset();
   writeSave();
   Math.random = _rand;
   S.daily = false;
@@ -4722,7 +5077,7 @@ function goMenu() {
   Object.assign(S, { mode: 'menu', wave: 1, phase: 'trans', boss: false, final: false, total: 0, spawnedW: 0, time: 0, score: 0, hitstop: 0, charge: 0, shake: 0, buff: { frenzy: 0, rush: 0 }, pickLock: 0, route: [], region: '', stage: null, endless: false, doorLock: 0 });
   keys.clear();
   press.dash = press.ult = press.jump = false;
-  for (const id of ['pause', 'pick', 'doors', 'event', 'over']) $(id).classList.add('hide');
+  for (const id of ['pause', 'pick', 'doors', 'event', 'over', 'tutEnd']) $(id).classList.add('hide');
   $('bossBar').classList.remove('show');
   lastBuffs = ''; lastTalents = ''; lastScore = ''; lastWave = '';
   refreshMenu();
@@ -4821,9 +5176,9 @@ document.addEventListener('webkitfullscreenchange', updateFsLabel);
 /* ---------- HUD ---------- */
 let lastBuffs = '', lastTalents = '', lastScore = '', lastWave = '';
 function updateHud() {
-  const vis = ['menu', 'loadout', 'shop', 'online', 'boot'].includes(S.mode) ? 'hidden' : 'visible';
+  const vis = ['menu', 'loadout', 'shop', 'online', 'boot', 'settings', 'tutask', 'tutend'].includes(S.mode) ? 'hidden' : 'visible';
   for (const id of ['hpWrap', 'waveHud', 'pauseBtn', 'btns', 'deskSkills', 'hud2', 'scoreHud']) $(id).style.visibility = vis;
-  document.body.classList.toggle('ovl', !['play', 'menu', 'loadout', 'shop', 'online', 'boot'].includes(S.mode));
+  document.body.classList.toggle('ovl', !['play', 'menu', 'loadout', 'shop', 'online', 'boot', 'settings', 'tutask'].includes(S.mode));
 
   $('hpFill').style.width = Math.max(0, P.hp / A.maxHp * 100) + '%';
   $('hpLabel').textContent = hudNarrow
@@ -4835,7 +5190,7 @@ function updateHud() {
   const info = S.stage;
   const where = !info ? '' : info.final ? '\n混沌地帶　最終魔王' : info.endless ? '\n無盡混沌' :
     info.key === 'chaos' ? `\n混沌地帶 ${info.sub}/2` : `\n${info.reg.name} ${info.sub}/${REGION_STAGES}`;
-  const wt = S.challenge ? `挑戰房　剩 ${Math.ceil(S.challenge.t)} 秒\n菁英剩 ${remain}` : S.phase === 'trans'
+  const wt = S.tutRun ? '🎓 新手教學' : S.challenge ? `挑戰房　剩 ${Math.ceil(S.challenge.t)} 秒\n菁英剩 ${remain}` : S.phase === 'trans'
     ? `第 ${S.wave} 關${where}`
     : `第 ${S.wave} 關${S.boss ? '　頭目' : '　剩餘 ' + remain}${where}`;
   if (wt !== lastWave) { $('waveHud').textContent = wt; lastWave = wt; }
@@ -4970,6 +5325,7 @@ function update(rdt) {
   if (S.mode === 'pick') updatePickLock(rdt);
   if (S.mode === 'doors') updateDoorLock(rdt);
   if (S.mode === 'event') updateEvLock(rdt);
+  updateTutHand(rdt);
   if (live) {
     S.time += rdt;
     updatePlayer(dt);
@@ -5014,6 +5370,19 @@ $('nameOk').addEventListener('click', confirmName);
 $('nameCancel').addEventListener('click', () => $('nameDlg').classList.add('hide'));
 $('nameRand').addEventListener('click', () => { $('nameIn').value = randomMeowName(); $('nameErr').textContent = ''; });
 $('bootSkip').addEventListener('click', endBoot);
+$('setBtn').addEventListener('click', openSettings);
+$('setBack').addEventListener('click', closeSettings);
+$('tutAgain').addEventListener('click', () => startTutorial());
+$('tutYes').addEventListener('click', () => { answerTutAsk(); startTutorial(); });
+$('tutNo').addEventListener('click', () => { answerTutAsk(); S.mode = 'menu'; refreshMenu(); });
+$('tutSkip').addEventListener('click', () => tutExit('menu'));
+$('tutShop').addEventListener('click', () => tutExit('shop'));
+$('tutMenu').addEventListener('click', () => tutExit('menu'));
+$('acctBtn').addEventListener('click', e => { if (e && e.stopPropagation) e.stopPropagation(); clickAcctBtn(); });
+$('apRename').addEventListener('click', () => { hideAcctPop(); openNameDlg(false); });
+$('apSync').addEventListener('click', () => { syncNow(); acctMsg = '同步中…'; renderAcctBtn(true); });
+$('apOut').addEventListener('click', () => { signOutNow(); acctMsg = ''; hideAcctPop(); });
+$('menu').addEventListener('click', e => { const t = e && e.target; if (t && t.closest && !t.closest('#acctPop') && !t.closest('#acctBtn')) hideAcctPop(); });
 // 音量設定（主選單、暫停選單共用）；M 鍵切換靜音
 function syncAudioUI() {
   document.querySelectorAll('[data-aud]').forEach(el => { el.value = Math.round(SAVE.audio[el.dataset.aud] * 100); });
