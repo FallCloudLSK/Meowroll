@@ -441,7 +441,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.26.0', RELEASE = '2026-12-20';
+const VERSION = 'v0.27.0', RELEASE = '2026-12-20';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -928,6 +928,7 @@ const SND = (() => {
     level:   [0.2,  t => [0, 4, 7, 12].forEach((n, i) => tone(mf(72 + n), t + i * 0.06, 0.14, 'triangle', 0.14, sfxG))],
     ult:     [0.3,  t => { tone(180, t, 0.6, 'sawtooth', 0.2, sfxG, 50, 900); noise(t, 0.5, 0.35, sfxG, 'lowpass', 1500, 200); }],
     boom:    [0.1,  t => { tone(140, t, 0.3, 'sine', 0.35, sfxG, 40); noise(t, 0.25, 0.25, sfxG, 'lowpass', 1200, 150); }],
+    tick:    [0.3,  t => { tone(1600, t, 0.04, 'square', 0.07, sfxG); tone(1200, t + 0.06, 0.04, 'square', 0.05, sfxG); }],
     item:    [0.08, t => { tone(660, t, 0.08, 'sine', 0.15, sfxG); tone(990, t + 0.07, 0.12, 'sine', 0.15, sfxG); }],
     door:    [0.2,  t => [0, 7, 12].forEach((n, i) => tone(mf(64 + n), t + i * 0.08, 0.2, 'sine', 0.12, sfxG))],
     win:     [1,    t => [0, 4, 7, 12, 16].forEach((n, i) => tone(mf(67 + n), t + i * 0.1, 0.3, 'square', 0.12, sfxG, 0, 3000))],
@@ -2047,6 +2048,128 @@ function updateParticles(dt) {
   }
 }
 
+/* ---------- Buff 演出 ---------- */
+// 每種 Buff 用角色身上不同的部位：狂熱＝外殼變橘紅一閃一閃、冒火花；疾衝＝外殼的環發青藍光、移動留拖尾；
+// 護盾＝外殼外面一顆金色泡泡；得分加成＝頭頂三顆小金星；開場無敵＝白色外輪廓。
+// 有時間的 Buff 在腳下各有一圈倒數環（越剩越短），最後 3 秒閃爍、最後 1 秒滴答一聲，結束時炸出光點並飄字。
+// 精簡畫質只保留顏色和倒數環，不放火花、星星和粒子。
+const BUFF_FX = {
+  frenzy: { color: 0xff5a1f, css: '#ff7a3d', name: '狂熱' },
+  rush:   { color: 0x33e5ff, css: '#5ff0ff', name: '疾衝' },
+  score:  { color: 0xffd54a, css: '#ffd54a', name: '得分加成' },
+  inv:    { color: 0xffffff, css: '#ffffff', name: '無敵' }
+};
+const BUFF_ORDER = ['frenzy', 'rush', 'score', 'inv'];
+const buffMax = {};
+function giveBuff(k, secs) {
+  S.buff[k] = Math.max(S.buff[k] || 0, secs);
+  buffMax[k] = S.buff[k];
+  S.buffTick = S.buffTick || {}; S.buffTick[k] = false;
+}
+// 每幀扣時間；跨過 1 秒時滴答一聲，歸零時炸光點＋飄字
+function tickBuffs(dt) {
+  S.buffTick = S.buffTick || {};
+  for (const k of BUFF_ORDER) {
+    const v = S.buff[k] || 0;
+    if (v <= 0) continue;
+    const nv = Math.max(0, v - dt);
+    S.buff[k] = nv;
+    if (k === 'inv') continue;
+    if (nv <= 1 && !S.buffTick[k]) { S.buffTick[k] = true; SND.sfx('tick'); }
+    if (nv <= 0) {
+      const fx = BUFF_FX[k];
+      if (SAVE.gfx !== 'lite') burst(P.pos.x, P.pos.y + R, P.pos.z, fx.color, 12, true);
+      effect(P.pos.x, 0.1, P.pos.z, fx.color, 1.3, 0.3);
+      damageText(P.pos.x, P.pos.y + R * 2.6, P.pos.z, fx.name + '結束', fx.css);
+    }
+  }
+}
+const buffRingGeo = [1.0, 1.16, 1.32, 1.48].map(r => new THREE.RingGeometry(r, r + 0.1, 48, 1, Math.PI / 2, Math.PI * 2));
+let buffRings = null, shieldBubble = null, shieldWire = null, scoreStars = null, invHalo = null;
+function makeBuffFx() {
+  buffRings = BUFF_ORDER.map((k, i) => {
+    const m = new THREE.Mesh(buffRingGeo[i], new THREE.MeshBasicMaterial({ color: BUFF_FX[k].color, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+    m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 3; scene.add(m); return m;
+  });
+  shieldBubble = new THREE.Mesh(new THREE.SphereGeometry(R * 1.32, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffd54a, transparent: true, opacity: 0.18, depthWrite: false }));
+  shieldWire = new THREE.Mesh(new THREE.IcosahedronGeometry(R * 1.36, 1), new THREE.MeshBasicMaterial({ color: 0xffe68a, wireframe: true, transparent: true, opacity: 0.45, depthWrite: false }));
+  shieldBubble.add(shieldWire); shieldBubble.visible = false; scene.add(shieldBubble);
+  scoreStars = new THREE.Group();
+  const starGeo = new THREE.OctahedronGeometry(0.13, 0), starMat = new THREE.MeshBasicMaterial({ color: 0xffd54a });
+  for (let i = 0; i < 3; i++) scoreStars.add(new THREE.Mesh(starGeo, starMat));
+  scoreStars.visible = false; scene.add(scoreStars);
+  invHalo = new THREE.Mesh(new THREE.SphereGeometry(R * 1.12, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, side: THREE.BackSide, depthWrite: false }));
+  invHalo.visible = false; scene.add(invHalo);
+}
+// 剩 3 秒內開始閃，越接近結束閃越快；回傳 0～1 的亮度
+function buffBlink(rem) {
+  if (rem > 3) return 1;
+  const f = 5 + (3 - rem) * 5;
+  return Math.sin(S.time * f * Math.PI) > 0 ? 1 : 0.25;
+}
+function hideBuffFx() {
+  if (!buffRings) return;
+  for (const m of buffRings) m.visible = false;
+  shieldBubble.visible = false; scoreStars.visible = false; invHalo.visible = false;
+}
+function updateBuffFx(dt) {
+  if (!buffRings) makeBuffFx();
+  const lite = SAVE.gfx === 'lite', b = S.buff, base = useShell().color;
+  const x = P.pos.x, y = P.pos.y + R, z = P.pos.z;
+  // 狂熱：外殼橘紅、自發光每秒閃 3 次
+  const fr = b.frenzy || 0, ru = b.rush || 0;
+  if (fr > 0) {
+    const k = buffBlink(fr);
+    P.shellMat.color.setHex(k > 0.5 ? 0xff5a1f : base);
+    P.shellMat.emissive.setHex(0xff3a00);
+    P.shellMat.emissiveIntensity = k * (0.35 + 0.35 * Math.abs(Math.sin(S.time * Math.PI * 3)));
+    P.shellMat.opacity = 0.45;
+    P.shellG.rotation.y += dt * 6;
+    if (!lite && Math.random() < dt * 14) burst(x, y + 0.3, z, Math.random() < 0.5 ? 0xff7a1a : 0xffd54a, 1);
+  } else {
+    P.shellMat.color.setHex(base);
+    P.shellMat.emissive.setHex(0x000000); P.shellMat.emissiveIntensity = 0;
+    P.shellMat.opacity = 0.3;
+  }
+  // 疾衝：外殼的環發青藍光，平常移動也留拖尾
+  if (ru > 0) {
+    const k = buffBlink(ru);
+    P.ringMat.emissive.setHex(k > 0.5 ? 0x33e5ff : base); P.ringMat.emissiveIntensity = 0.6 + 0.8 * k;
+    if (!lite && Math.hypot(P.vel.x, P.vel.z) > 1.5 && Math.random() < 0.6) trail(x, y, z, 0x33e5ff);
+  } else { P.ringMat.emissive.setHex(base); P.ringMat.emissiveIntensity = 0.6; }
+  // 護盾：金色泡泡，慢慢轉
+  shieldBubble.visible = !!P.shield;
+  if (P.shield) {
+    shieldBubble.position.set(x, y, z);
+    shieldWire.visible = !lite;
+    shieldWire.rotation.y += dt * 0.8; shieldWire.rotation.x += dt * 0.3;
+    shieldBubble.material.opacity = 0.14 + 0.06 * Math.sin(S.time * 3);
+  }
+  // 得分加成：頭頂三顆小金星
+  const sc = b.score || 0;
+  scoreStars.visible = sc > 0 && !lite && buffBlink(sc) > 0.5;
+  if (scoreStars.visible) scoreStars.children.forEach((m, i) => {
+    const a = S.time * 2.4 + i * Math.PI * 2 / 3;
+    m.position.set(x + Math.cos(a) * 0.55, P.pos.y + R * 2.2 + 0.1 * Math.sin(S.time * 5 + i), z + Math.sin(a) * 0.55);
+    m.rotation.y += dt * 5;
+  });
+  // 開場無敵：白色外輪廓（不用受傷時的閃爍，免得跟剛被打搞混）
+  const iv = b.inv || 0;
+  invHalo.visible = iv > 0 && buffBlink(iv) > 0.5;
+  if (invHalo.visible) invHalo.position.set(x, y, z);
+  // 腳下倒數環
+  const gy = Math.max(0.04, P.pos.y + 0.05);
+  BUFF_ORDER.forEach((k, i) => {
+    const m = buffRings[i], rem = b[k] || 0;
+    m.visible = rem > 0;
+    if (!m.visible) return;
+    const frac = clamp(rem / (buffMax[k] || rem), 0, 1);
+    m.geometry.setDrawRange(0, 6 * Math.max(1, Math.round(48 * frac)));
+    m.position.set(x, gy, z);
+    m.material.opacity = 0.85 * buffBlink(rem);
+  });
+}
+
 /* ---------- 特效：飄字 ---------- */
 function damageText(x, y, z, txt, color = '#fff') {
   const el = document.createElement('div');
@@ -2218,8 +2341,8 @@ function applyItem(kind) {
   const px = P.pos.x, py = P.pos.y + 2.2, pz = P.pos.z;
   if (kind === 'heal') P.hp = Math.min(A.maxHp, P.hp + 3);
   else if (kind === 'charge') S.charge = Math.min(A.ultNeed, S.charge + 3);
-  else if (kind === 'frenzy') S.buff.frenzy = 8;
-  else if (kind === 'rush') S.buff.rush = 8;
+  else if (kind === 'frenzy') giveBuff('frenzy', 8);
+  else if (kind === 'rush') giveBuff('rush', 8);
   else if (kind === 'shield') P.shield = true;
   else if (kind === 'magnet') for (const it of items) it.pulled = true;
   damageText(px, py, pz, def.name, hex(def.color));
@@ -2702,9 +2825,9 @@ function hurtPlayer(n, kx, kz) {
   if (P.shield) {
     P.shield = false;
     P.inv = 0.6;
-    damageText(P.pos.x, P.pos.y + R * 2.4, P.pos.z, '護盾擋下', '#4d8dff');
-    burst(P.pos.x, P.pos.y + R, P.pos.z, 0x4d8dff, 14);
-    effect(P.pos.x, 0.1, P.pos.z, 0x4d8dff, 1.6, 0.35);
+    damageText(P.pos.x, P.pos.y + R * 2.4, P.pos.z, '護盾擋下', '#ffd54a');
+    burst(P.pos.x, P.pos.y + R, P.pos.z, 0xffd54a, 18, true);
+    effect(P.pos.x, 0.1, P.pos.z, 0xffd54a, 1.6, 0.35);
     S.shake = 0.2;
     return;
   }
@@ -3297,8 +3420,7 @@ function updatePlayer(dt) {
   P.inv = Math.max(0, P.inv - dt);
   P.hurtT = Math.max(0, P.hurtT - dt);
   P.slowT = Math.max(0, (P.slowT || 0) - dt);
-  S.buff.frenzy = Math.max(0, S.buff.frenzy - dt);
-  S.buff.rush = Math.max(0, S.buff.rush - dt);
+  tickBuffs(dt);
   // 衝刺次數：冷卻跑完補回 1 次（雙段衝刺最多存 2 次）
   P.dashCd = Math.max(0, P.dashCd - dt);
   if (P.dashN < A.dashMax && P.dashCd <= 0) { P.dashN++; if (P.dashN < A.dashMax) P.dashCd = A.dashCd; }
@@ -3376,9 +3498,8 @@ function updatePlayer(dt) {
     if (P.noHitT >= chipV('regen')) { P.shield = true; P.noHitT = 0; damageText(P.pos.x, P.pos.y + R * 2.4, P.pos.z, '護盾再生', '#4d8dff'); }
   }
 
-  // 護盾時外罩變金色
-  P.shellMat.color.setHex(P.shield ? 0xffd54a : useShell().color);
-  P.shellMat.opacity = P.shield ? 0.5 : 0.3;
+  // Buff 演出：外殼顏色、護盾泡泡、腳下倒數環
+  updateBuffFx(dt);
 
   const px = P.pos.x, pz = P.pos.z;
   if (P.slamming) { P.vel.x = 0; P.vel.z = 0; P.vel.y = Math.min(P.vel.y, -26); trail(P.pos.x, P.pos.y + R, P.pos.z, 0xffb74d); }
@@ -5399,6 +5520,7 @@ function clearWorld() {
   P.yarnAng = 0; P.yarnR = 0; P.fling = null; P.flingCd = BASE.flingInt; P.yarnBr = 0; P.pulseN = 0; P.noHitT = 0; P.poisonT = 0;
   P.face.set(0, 0, 1);
   P.group.visible = true;
+  hideBuffFx();
   camTarget.set(0, 0.5, 0);
   hideBanner();
   scanLine.material.opacity = 0;
@@ -6223,6 +6345,7 @@ function endRun(win) {
   keys.clear();
   hideBanner();
   P.group.visible = true;
+  hideBuffFx();
   let bonus = 0;
   if (win) {
     bonus = Math.round((2000 + Math.ceil(P.hp) * 100) * D().mul);
