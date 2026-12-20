@@ -441,7 +441,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.25.1', RELEASE = '2026-12-20';
+const VERSION = 'v0.26.0', RELEASE = '2026-12-20';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -531,9 +531,9 @@ const WEAPONS = {
   claw:    { icon: '🐾', name: '標準爪砲', desc: '朝最近的敵人單發射擊，射程遠', ult: '全向衝擊波：推開周圍敵人並清除敵方子彈', talents: ['rapid', 'power', 'split', 'pierce'] },
   shotgun: { icon: '🖐️', name: '散彈貓掌', desc: '短距離扇形一次 5 發，越近越痛、擊退強', ult: '原地連轟三圈彈幕', talents: ['pellet', 'knock', 'close'] },
   beam:    { icon: '🔦', name: '光束鬚', desc: '蓄力後射出直線雷射，穿透一整排敵人，會被平台擋住', ult: '旋轉雷射 3 秒，掃過的敵人與子彈都會被清掉', talents: ['width', 'qcharge', 'burn'] },
-  yarn:    { icon: '🧶', name: '環繞毛線球', desc: '2 顆毛線球繞著身體旋轉，碰到就有傷害', ult: '毛線球向外彈射後再收回', talents: ['balls', 'radius', 'spin'] },
+  yarn:    { icon: '🧶', name: '環繞毛線球', desc: '2 顆毛線球繞著身體一伸一縮地旋轉，碰到就有傷害；每 2.5 秒甩出一顆打 6 格內的敵人。能纏住俯衝的飛行敵人，讓牠掉到地上 1.2 秒', ult: '毛線球向外彈射後再收回', talents: ['balls', 'radius', 'spin'] },
   homing:  { icon: '🐟', name: '追蹤飛魚', desc: '慢慢射出會追蹤的飛魚，命中後爆炸', ult: '全場鎖定齊射：每隻敵人各一條', talents: ['fishN', 'blast', 'splitf'] },
-  pulse:   { icon: '💢', name: '震波肉球', desc: '每秒一次身邊範圍脈衝，擊退周圍敵人', ult: '跳起砸地放出大震波，擊暈敵人', talents: ['pulseR', 'pulseF', 'stun'] }
+  pulse:   { icon: '💢', name: '震波肉球', desc: '每秒一次身邊範圍脈衝，擊退周圍敵人，貼身的敵人受到 1.5 倍傷害，也打得到俯衝的飛行敵人。冷卻過半時被撞會立刻反彈一次脈衝，這一下不扣血', ult: '跳起砸地放出大震波，擊暈敵人', talents: ['pulseR', 'pulseF', 'stun'] }
 };
 // 角色：name 名字、race 種族（顏色＋動物＋族）、bio 個性介紹、passive 專屬被動、weapon 預設武器（選角色時會換成預設武器，之後仍可自己換）
 const CHARS = {
@@ -573,12 +573,12 @@ const TAL = {
   qcharge: { icon: '⏩', name: '急速蓄力', desc: '蓄力時間 -12%', w: 'beam' },
   burn:    { icon: '♨️', name: '灼燒地面', desc: '光束在地上留下灼燒帶 2 秒，每級傷害更高', w: 'beam' },
   balls:   { icon: '🧶', name: '加球', desc: '毛線球 +1 顆', w: 'yarn' },
-  radius:  { icon: '⭕', name: '擴大軌道', desc: '旋轉半徑變大、傷害 +0.4', w: 'yarn' },
-  spin:    { icon: '🌪️', name: '高速旋轉', desc: '轉速 +20%', w: 'yarn' },
+  radius:  { icon: '⭕', name: '擴大軌道', desc: '旋轉半徑變大、傷害 +0.5', w: 'yarn' },
+  spin:    { icon: '🌪️', name: '高速旋轉', desc: '轉速 +15%', w: 'yarn' },
   fishN:   { icon: '🎣', name: '魚群', desc: '每次多射 1 條飛魚', w: 'homing' },
   blast:   { icon: '💣', name: '爆裂', desc: '爆炸範圍變大、傷害 +0.5', w: 'homing' },
   splitf:  { icon: '✳️', name: '分裂魚', desc: '爆炸時向四周射出子彈，每級多 1 顆', w: 'homing' },
-  pulseR:  { icon: '🌊', name: '大範圍', desc: '脈衝範圍 +0.5', w: 'pulse' },
+  pulseR:  { icon: '🌊', name: '大範圍', desc: '脈衝範圍 +0.5、傷害 +0.5', w: 'pulse' },
   pulseF:  { icon: '🥁', name: '快節奏', desc: '脈衝間隔 -12%', w: 'pulse' },
   stun:    { icon: '😵', name: '擊暈', desc: '脈衝讓敵人暈 0.15 秒，每級更久', w: 'pulse' }
 };
@@ -2266,11 +2266,11 @@ const BASE = {
   // 光束鬚
   beamCharge: 1.0, beamDmg: 4, beamW: 0.5, beamLen: 26,
   // 環繞毛線球
-  yarnN: 2, orbR: 2.2, yarnDmg: 1.5, spin: 3.2,
+  yarnN: 2, orbR: 2.2, yarnDmg: 2, spin: 4, yarnGap: 0.3, flingInt: 2.5, flingR: 6, tangle: 1.2,
   // 追蹤飛魚
   fishInt: 0.9, fishDmg: 3, blastR: 1.6,
   // 震波肉球
-  pulseInt: 1.0, pulseR: 3, pulseDmg: 2
+  pulseInt: 1.0, pulseR: 3, pulseDmg: 3, pulseCore: 1.5, pulseUp: 3.0
 };
 const A = {};
 // 晶片是否裝上、裝上時的數值（依晶片等級）
@@ -2296,14 +2296,15 @@ function recalcStats() {
   const evo = S.evolved;
   A.yarnN = BASE.yarnN + T.balls + (evo && S.weapon === 'yarn' ? 2 : 0);
   A.orbR = BASE.orbR + 0.35 * T.radius;
-  A.yarnDmg = BASE.yarnDmg + 0.4 * T.radius;
-  A.spin = BASE.spin * (1 + 0.2 * T.spin);
+  A.yarnDmg = BASE.yarnDmg + 0.5 * T.radius;
+  A.spin = BASE.spin * (1 + 0.15 * T.spin);
   A.fishN = 1 + T.fishN;
   A.fishDmg = BASE.fishDmg + 0.5 * T.blast;
   A.blastR = BASE.blastR + 0.4 * T.blast;
   A.splitN = T.splitf > 0 ? 1 + T.splitf : 0;
   A.pulseInt = BASE.pulseInt * (1 - 0.12 * T.pulseF);
   A.pulseR = BASE.pulseR + 0.5 * T.pulseR;
+  A.pulseDmg = BASE.pulseDmg + 0.5 * T.pulseR;
   A.stun = 0.15 * T.stun + (evo && S.weapon === 'pulse' ? 0.5 : 0);
   A.pickR = chipOn('magnet') ? chipV('magnet') : 1.1;
   A.itemLife = chipOn('magnet') ? 16 : 10;
@@ -2933,31 +2934,87 @@ function setYarnBalls(n) {
   }
   while (yarnBalls.length > n) scene.remove(yarnBalls.pop());
 }
-// r：旋轉半徑；dmg：接觸傷害；gap：同一隻敵人的命中間隔
+// 打斷飛行敵人的俯衝。tangle > 0：被毛線纏住，掉到地上這麼多秒（同一隻 3 秒內只會被纏一次）
+function interruptDive(e, tangle = 0) {
+  if (!e.fly && e.kind !== 'owl') return false;
+  if (e.kind === 'bee') {
+    if (!(e.diveT > 0) && !(e.tele > 0)) return false;
+    e.diveT = 0; e.tele = 0; e.dives = 9; e.dcd = Math.max(e.dcd, 1.5);
+    if (tangle > 0 && (e.tangleCd || 0) <= S.time) { e.tangle = tangle; e.tangleCd = S.time + 3; }
+  } else if (e.kind === 'owl') {
+    if (e.os !== 'dive') return false;
+    e.os = 'land'; e.ot = Math.max(1, tangle); e.dives = 0;
+    if (tangle > 0) e.tangleCd = S.time + 3;
+  } else return false;
+  burst(e.pos.x, e.pos.y + R * e.size, e.pos.z, tangle > 0 ? 0xff7ab8 : 0xffffff, 6);
+  if (tangle > 0) damageText(e.pos.x, e.pos.y + R * e.size * 2.6, e.pos.z, '纏住', '#ff9ad0');
+  return true;
+}
+const isDiving = e => (e.kind === 'bee' && (e.diveT > 0 || e.tele > 0)) || (e.kind === 'owl' && e.os === 'dive');
+// r：旋轉半徑；dmg：接觸傷害。每顆球對每隻敵人有各自的命中間隔
+// 一般攻擊時軌道會在 55%～100% 之間一伸一縮，掃過圈內死角；每 2.5 秒把一顆球甩向 6 格內最近的敵人
 function updateYarn(dt, r = A.orbR, dmg = A.yarnDmg, src = 'weapon') {
   const n = A.yarnN, big = S.evolved && S.weapon === 'yarn' ? 1.6 : 1;
   setYarnBalls(n);
   P.yarnAng += A.spin * dt;
+  const normal = src === 'weapon';
+  if (normal) { P.yarnBr = (P.yarnBr || 0) + dt; r *= 0.775 + 0.225 * Math.sin(P.yarnBr * Math.PI * 2 / 1.6); }
   const cy = P.pos.y + R;
+  // 甩毛線
+  let fl = P.fling;
+  if (normal) {
+    P.flingCd = (P.flingCd ?? BASE.flingInt) - dt;
+    if (!fl && P.flingCd <= 0) {
+      let best = null, bd = BASE.flingR;
+      for (const e of enemies) {
+        if (!targetable(e)) continue;
+        const d = Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z);
+        if (d < bd) { bd = d; best = e; }
+      }
+      if (best) { fl = P.fling = { t: 0, e: best, hit: false, x: best.pos.x, y: best.pos.y + best.hr, z: best.pos.z }; P.flingCd = BASE.flingInt; SND.sfx('shotgun'); }
+      else P.flingCd = 0.2;
+    }
+  } else if (fl) fl = P.fling = null;
   for (let i = 0; i < n; i++) {
     const a = P.yarnAng + i * Math.PI * 2 / n;
     const g = yarnBalls[i];
-    g.position.set(P.pos.x + Math.cos(a) * r, cy, P.pos.z + Math.sin(a) * r);
+    let ox = P.pos.x + Math.cos(a) * r, oy = cy, oz = P.pos.z + Math.sin(a) * r;
+    if (fl && i === 0) {
+      fl.t += dt;
+      const e = fl.e;
+      if (!e.dead && targetable(e)) { fl.x = e.pos.x; fl.y = e.pos.y + e.hr; fl.z = e.pos.z; }
+      const k = Math.sin(Math.min(1, fl.t / 0.5) * Math.PI);
+      ox += (fl.x - ox) * k; oy += (fl.y - oy) * k; oz += (fl.z - oz) * k;
+      if (!fl.hit && fl.t >= 0.25) {
+        fl.hit = true;
+        if (!e.dead && targetable(e)) {
+          interruptDive(e, BASE.tangle);
+          hitEnemy(e, dmg * 2, e.pos.x - P.pos.x, e.pos.z - P.pos.z, 4, true, src);
+          burst(fl.x, fl.y, fl.z, 0xff7ab8, 6);
+        }
+      }
+      if (fl.t >= 0.5) P.fling = fl = null;
+    }
+    g.position.set(ox, oy, oz);
     g.rotation.y += dt * 6; g.rotation.x += dt * 3;
     g.scale.setScalar(big);
     const br = 0.42 * big;
     for (const e of enemies.slice()) {
-      if (!targetable(e) || (yarnHit.get(e) || 0) > S.time) continue;
-      const dx = e.pos.x - g.position.x, dy = e.pos.y + e.hr - cy, dz = e.pos.z - g.position.z;
-      if (Math.hypot(dx, dy, dz) < br + e.hr) {
-        yarnHit.set(e, S.time + 0.35);
+      if (!targetable(e)) continue;
+      const yt = e.yarnT || (e.yarnT = []);
+      if ((yt[i] || 0) > S.time) continue;
+      // 圓柱判定：只看水平距離，上下 2 以內都算（俯衝的飛行敵人也攔得到）
+      const dx = e.pos.x - g.position.x, dy = e.pos.y + e.hr - g.position.y, dz = e.pos.z - g.position.z;
+      if (Math.hypot(dx, dz) < br + e.hr && Math.abs(dy) < 2.0) {
+        yt[i] = S.time + BASE.yarnGap;
+        if (isDiving(e)) interruptDive(e, BASE.tangle);
         hitEnemy(e, dmg, e.pos.x - P.pos.x, e.pos.z - P.pos.z, 4, true, src);
       }
     }
     // 巨型毛球會擋下敵方子彈
     if (big > 1) for (let k = hostiles.length - 1; k >= 0; k--) {
       const h = hostiles[k].m.position;
-      if (Math.hypot(h.x - g.position.x, h.z - g.position.z) < br + 0.2 && Math.abs(h.y - cy) < 1) { burst(h.x, h.y, h.z, 0xff7ab8, 3); scene.remove(hostiles[k].m); hostiles.splice(k, 1); }
+      if (Math.hypot(h.x - g.position.x, h.z - g.position.z) < br + 0.2 && Math.abs(h.y - g.position.y) < 1) { burst(h.x, h.y, h.z, 0xff7ab8, 3); scene.remove(hostiles[k].m); hostiles.splice(k, 1); }
     }
   }
 }
@@ -3058,10 +3115,12 @@ function firePulse(big = false) {
   const r = A.pulseR * (big ? 2 : 1);
   let any = false;
   for (const e of enemies.slice()) {
-    if (!targetable(e) || e.pos.y - P.pos.y > 2.5) continue;
-    const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z;
-    if (Math.hypot(dx, dz) <= r + e.hr) {
-      hitEnemy(e, BASE.pulseDmg, dx, dz, 8, true);
+    if (!targetable(e) || e.pos.y - P.pos.y > BASE.pulseUp) continue;
+    const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, d = Math.hypot(dx, dz);
+    if (d <= r + e.hr) {
+      // 貼身（1.5 格內）的敵人吃 1.5 倍；打到俯衝中的飛行敵人會中斷俯衝
+      if (isDiving(e)) interruptDive(e);
+      hitEnemy(e, A.pulseDmg * (d <= BASE.pulseCore + e.hr ? 1.5 : 1), dx, dz, 8, true);
       if (A.stun > 0 && !e.dead) e.stun = Math.max(e.stun || 0, e.boss ? A.stun * 0.4 : A.stun);
       any = true;
     }
@@ -3071,7 +3130,7 @@ function firePulse(big = false) {
   return any;
 }
 function enemyNear(r) {
-  for (const e of enemies) if (targetable(e) && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) <= r + e.hr && e.pos.y - P.pos.y < 2.5) return true;
+  for (const e of enemies) if (targetable(e) && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) <= r + e.hr && e.pos.y - P.pos.y < BASE.pulseUp) return true;
   return false;
 }
 
@@ -3737,10 +3796,30 @@ function explode(e) {
   killEnemy(e);
 }
 function updateBee(e, dt, dx, dz) {
+  // 被毛線纏住：掉到地上不動，這段時間就是地面敵人，撞到也不會傷人
+  if (e.tangle > 0) {
+    e.tangle -= dt;
+    const px = e.pos.x, pz = e.pos.z, f = Math.min(1, dt * 8);
+    e.pos.x += e.kb.x * dt; e.pos.z += e.kb.z * dt;
+    e.pos.y += (0.45 - e.pos.y) * f;
+    e.vel.set(0, 0, 0);
+    sync(e, dt, px, pz, dx, dz);
+    e.shadow.position.set(e.pos.x, 0.05, e.pos.z);
+    for (const w of e.wings) w.scale.y = RC * 0.05 * 0.5;
+    e.coreMat.emissive.setHex(0xff7ab8); e.coreMat.emissiveIntensity = e.flash > 0 ? 0.9 : 0.35;
+    return;
+  }
   e.ang += dt * 1.4;
   e.dcd -= dt;
-  if (e.diveT <= 0 && e.dcd <= 0) { e.diveT = 0.7; e.dcd = 3; e.dives = 0; }
+  // 輕鬆、普通難度：俯衝前先停頓抖動 0.3 秒當預警
+  if (e.tele > 0) { e.tele -= dt; if (e.tele <= 0) { e.diveT = 0.7; e.dives = 0; } }
+  else if (e.diveT <= 0 && e.dcd <= 0) {
+    e.dcd = 3;
+    if (S.diff === 'easy' || S.diff === 'normal') e.tele = 0.3;
+    else { e.diveT = 0.7; e.dives = 0; }
+  }
   let tx = P.pos.x + Math.cos(e.ang) * 3.5, tz = P.pos.z + Math.sin(e.ang) * 3.5, ty = 2.5, k = 3;
+  if (e.tele > 0) { e.ang -= dt * 1.4; tx = e.pos.x + (Math.random() - 0.5) * 0.5; tz = e.pos.z + (Math.random() - 0.5) * 0.5; ty = e.pos.y; k = 20; }
   if (e.diveT > 0) {
     e.diveT -= dt;
     tx = P.pos.x; tz = P.pos.z; ty = 0.6; k = 10;
@@ -3759,6 +3838,7 @@ function updateBee(e, dt, dx, dz) {
   for (const w of e.wings) w.scale.y = RC * 0.05 * (0.5 + Math.abs(Math.sin(e.t * 30)) * 1.5);
   // 俯衝時發紅光提示
   if (e.diveT > 0) { e.coreMat.emissive.setHex(RED); e.coreMat.emissiveIntensity = 0.6; }
+  else if (e.tele > 0) { e.coreMat.emissive.setHex(RED); e.coreMat.emissiveIntensity = 0.3 + 0.5 * Math.abs(Math.sin(e.t * 40)); }
   else { e.coreMat.emissive.setScalar(e.flash > 0 ? 0.9 : 0); e.coreMat.emissiveIntensity = 1; }
 }
 // 鼴鼠：地面追一陣子 → 鑽地 → 地底朝玩家前進（只看得到土堆，打不到）→ 落點預警 → 冒出震地
@@ -4825,11 +4905,25 @@ function playerContacts() {
         hitEnemy(e, A.dashDmg * (S.buff.rush > 0 ? 2 : 1) * (P.dive ? 2 : 1), dx, dz, S.char === 'cat' ? 22 : 14, false, 'dash');
         burst(e.pos.x, e.pos.y + R * e.size, e.pos.z, 0x7fe9ff, 8);
       }
-    } else if (e.kind !== 'hedge') {
+    } else if (e.kind !== 'hedge' && !(e.tangle > 0)) {
+      if (counterPulse()) continue;
       curBy = e.boss ? BOSS_NAME[e.look] : KIND_NAME[e.kind];
       hurtPlayer(e.boss ? 2 : 1, -dx, -dz);
     }
   }
+}
+
+// 震波肉球的「肉球反彈」：冷卻跑完一半以上時被撞，立刻放一次脈衝，這一下不扣血，之後 0.3 秒無敵
+function counterPulse() {
+  if (S.weapon !== 'pulse' || S.mode !== 'play' || P.inv > 0 || P.hp <= 0 || S.ult) return false;
+  const fz = S.buff.frenzy > 0 ? 0.5 : 1, full = A.pulseInt * fz;
+  if (P.atkT > full * 0.5) return false;
+  P.pulseN++;
+  firePulse(S.evolved && P.pulseN % 3 === 0);
+  P.atkT = full;
+  P.inv = 0.3;
+  damageText(P.pos.x, P.pos.y + R * 2.4, P.pos.z, '反彈', '#ff9ad0');
+  return true;
 }
 
 /* ---------- 波次 ---------- */
@@ -5302,7 +5396,7 @@ function clearWorld() {
   P.shield = false;
   P.inv = 0; P.hurtT = 0; P.dashT = 0; P.dashCd = 0; P.atkT = 0;
   P.dashN = A.dashMax; P.bounceCd = 0; P.airJumped = false; P.slamming = false; P.lagT = 0; P.dive = false; P.slowT = 0;
-  P.yarnAng = 0; P.yarnR = 0; P.pulseN = 0; P.noHitT = 0; P.poisonT = 0;
+  P.yarnAng = 0; P.yarnR = 0; P.fling = null; P.flingCd = BASE.flingInt; P.yarnBr = 0; P.pulseN = 0; P.noHitT = 0; P.poisonT = 0;
   P.face.set(0, 0, 1);
   P.group.visible = true;
   camTarget.set(0, 0.5, 0);
