@@ -441,7 +441,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.25.0', RELEASE = '2026-12-20';
+const VERSION = 'v0.25.1', RELEASE = '2026-12-20';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -633,7 +633,7 @@ const COSMETICS = {
   }
 };
 // 由資料表衍生的查詢表（程式其他地方沿用這些名字）
-const PAL = { cat: [0xff9b3d, 0x6fe0ff], shiba: [0xe8a35a, 0x6fe0ff], hamster: [0xf2c46b, 0x6fe0ff], boss: ENEMY_DATA.pig.pal, beaver: [0x9a6a42, 0xff4f6d], owlking: [0x6a5038, 0xff4f6d], kingfisher: [0x1fa2c9, 0x6fe0ff] };
+const PAL = { cat: [0xff9b3d, 0x6fe0ff], shiba: [0xe8a35a, 0x6fe0ff], hamster: [0xf2c46b, 0x6fe0ff], boss: ENEMY_DATA.pig.pal, beaver: [0x9a6a42, 0xff4f6d], owlking: [0x6a5038, 0xff4f6d], kingfisher: [0x2fb86a, 0x6fe0ff] };
 const MOVE_NAME = { charge: '衝撞', ring: '環形彈幕', slam: '跳躍砸地', volley: '扇形連射', spiral: '旋轉彈幕', icefall: '冰柱雨', laser: '掃射雷射', dam: '築壩', logroll: '滾木', dive: '俯衝', feather: '羽箭', gust: '狂風' };
 const KSIZE = {}, KIND_NAME = {}, MUTS = {}, HPM = {}, PTS = {};
 for (const [k, d] of Object.entries(ENEMY_DATA)) {
@@ -730,7 +730,7 @@ writeSave();
 // 只防一般人直接下載圖檔，不是真正的保護（金鑰就在這份程式裡）
 const ART_BASE = (typeof globalThis.__ART_BASE === 'string') ? globalThis.__ART_BASE : 'https://meowroll-assets.fallcloud-lsk.workers.dev/';   // 素材包網址前綴（Cloudflare Worker，只讓 GitHub Pages 的遊戲讀取），結尾要有 /；空字串＝不載入
 // 素材包檔名帶內容雜湊：Worker 會把檔案快取一年，換圖時一定要換新檔名
-const ART_PACKS = { core: 'core-ae52451a.mrp' };
+const ART_PACKS = { core: 'core-bddb6053.mrp' };
 const ART_SALT = 'meowroll-art|v1|FallCloud&Claude';
 const ART = { url: {}, packs: {}, listeners: [] };
 const artOn = () => !!ART_BASE && SAVE.gfx !== 'lite';
@@ -1907,7 +1907,7 @@ function makeAnimal(kind, elite, look = 'pig') {
     const n = new THREE.Mesh(GEO.nose, MAT.black); n.position.set(0, -RC * 0.1, RC * 1.0); coreG.add(n);
     for (let k = 0; k < 4; k++) { const tl = new THREE.Mesh(GEO.puff, k % 2 ? MAT.black : coreMat); tl.scale.set(1, 1, 0.7); tl.position.set(0, -RC * 0.2, -RC * (1.0 + k * 0.28)); coreG.add(tl); }
   } else if (shape === 'kingfisher') {
-    // 翠鳥：橘色肚子、細長的黑色鳥喙、頭頂一撮羽冠、翠藍色翅膀
+    // 翠鳥：橘色肚子、細長的黑色鳥喙、頭頂一撮羽冠、翠綠色翅膀
     const belly = new THREE.Mesh(GEO.puff, MAT.kfBelly); belly.scale.set(2.0, 2.0, 1); belly.position.set(0, -RC * 0.3, RC * 0.6); coreG.add(belly);
     const bk = new THREE.Mesh(GEO.beak, MAT.black); bk.rotation.x = Math.PI / 2; bk.scale.set(0.8, 2.4, 0.8); bk.position.set(0, RC * 0.05, RC * 1.45); coreG.add(bk);
     const crest = new THREE.Mesh(GEO.beak, coreMat); crest.scale.set(0.6, 1.1, 0.6); crest.rotation.x = -0.6; crest.position.set(0, RC * 1.05, -RC * 0.2); coreG.add(crest);
