@@ -441,7 +441,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.24.0', RELEASE = '2026-12-20';
+const VERSION = 'v0.25.0', RELEASE = '2026-12-20';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -2691,7 +2691,13 @@ function readInput() {
 // kx,kz 為擊退方向（從傷害來源指向玩家）
 function hurtPlayer(n, kx, kz) {
   if (S.mode !== 'play' || P.inv > 0 || P.dashT > 0 || P.hp <= 0) return;
-  n *= D().dmg;
+  n = sround(n * D().dmg);
+  if (n <= 0 && !P.shield) {
+    // 機率取整成 0：擦過，不扣血，但照樣給無敵時間，避免同一次碰撞每幀重骰
+    P.inv = D().inv;
+    damageText(P.pos.x, P.pos.y + R * 2.4, P.pos.z, '擦過', '#cfd8dc');
+    return;
+  }
   if (P.shield) {
     P.shield = false;
     P.inv = 0.6;
@@ -2712,7 +2718,7 @@ function hurtPlayer(n, kx, kz) {
   P.vel.x += kx / L * 6; P.vel.z += kz / L * 6;
   if (P.grounded) P.vel.y = 4;
   S.shake = 0.35;
-  damageText(P.pos.x, P.pos.y + R * 2.4, P.pos.z, '-' + Math.round(n * 10) / 10, '#ff6060');
+  damageText(P.pos.x, P.pos.y + R * 2.4, P.pos.z, '-' + n, '#ff6060');
   burst(P.pos.x, P.pos.y + R, P.pos.z, 0xff6060, 6);
   if (P.hp <= 0) gameOver();
 }
@@ -3604,12 +3610,19 @@ function bossBulletDamage(e, dmg) {
   e.budget -= take;
   return take + (dmg - take) * BOSS_OVERFLOW;
 }
+// 機率取整：2.45 → 45% 機率 3、55% 機率 2，平均剛好等於原值，讓小百分比加成真的有效
+function sround(x) {
+  if (!(x > 0)) return 0;
+  const f = Math.floor(x + 1e-6), r = x - f;
+  return r > 1e-6 && Math.random() < r ? f + 1 : f;
+}
 // src：傷害來源（weapon 武器、ult 大招、dash 衝刺、chip 晶片、other 其他），結算畫面統計用
 function hitEnemy(e, dmg, dx = 0, dz = 0, kb = 0, isBullet = false, src = isBullet ? 'weapon' : 'other') {
   if (!targetable(e)) return;
   dmg *= A.dmgMul;
   if (e.puff > 0) dmg *= 0.5;
-  const dealt = e.boss && isBullet ? bossBulletDamage(e, dmg) : dmg;
+  const raw = e.boss && isBullet ? bossBulletDamage(e, dmg) : dmg;
+  const dealt = sround(raw);
   S.dmgBy[src] = (S.dmgBy[src] || 0) + Math.max(0, Math.min(dealt, e.hp));
   e.hp -= dealt;
   e.flash = 0.12;
@@ -3617,12 +3630,8 @@ function hitEnemy(e, dmg, dx = 0, dz = 0, kb = 0, isBullet = false, src = isBull
     const L = Math.hypot(dx, dz) || 1;
     e.kb.x += dx / L * kb; e.kb.z += dz / L * kb;
   }
-  e.dmgShow += dealt;
-  if (e.dmgShow >= 0.999) {
-    const n = Math.floor(e.dmgShow + 0.001);
-    e.dmgShow -= n;
-    damageText(e.pos.x + (Math.random() - 0.5) * 0.4 * e.size, e.pos.y + R * e.size * 2.4, e.pos.z, '-' + n, '#ffffff');
-  }
+  // 被進位的那一發用黃色字，讓加成看得見
+  if (dealt > 0) damageText(e.pos.x + (Math.random() - 0.5) * 0.4 * e.size, e.pos.y + R * e.size * 2.4, e.pos.z, '-' + dealt, dealt > raw + 1e-6 && raw >= 1 ? '#ffe066' : '#ffffff');
   burst(e.pos.x, e.pos.y + R * e.size, e.pos.z, 0xffffff, 3);
   SND.sfx('hit');
   if (e.hp <= 0.001) killEnemy(e);
@@ -4932,12 +4941,17 @@ function openPick(gold) {
   press.dash = press.ult = press.jump = false;
   $('pickTitle').textContent = gold ? '頭目擊破・金色天賦（各 +2 級）' : '選擇天賦';
   const mine = TAL_KEYS.filter(talentAvail);
-  let pool = mine.filter(k => T[k] < MAX_LV);
-  if (!pool.length) pool = mine.slice();
+  const pool = mine.filter(k => T[k] < MAX_LV);
   pool.sort(() => Math.random() - 0.5);
   S.choices = pool.slice(0, 3);
   // 武器進化條件達成時，第一張卡換成進化
-  if (canEvolve()) S.choices[0] = 'EVO';
+  if (canEvolve()) { if (S.choices.length >= 3) S.choices[0] = 'EVO'; else S.choices.unshift('EVO'); }
+  // 天賦全滿又沒有進化可選：不再拿滿級天賦充數，直接進下一關
+  if (!S.choices.length) {
+    damageText(P.pos.x, P.pos.y + R * 3, P.pos.z, '天賦已全滿', '#ffd54a');
+    advanceWave();
+    return;
+  }
   const box = $('cards');
   box.innerHTML = '';
   box.classList.add('locked');
