@@ -384,6 +384,7 @@ body.ovl .tutHint{visibility:hidden}
   <h1>線上排行・帳號</h1>
   <div id="acctBox"></div>
   <div id="onTabs" class="tabs"></div>
+  <div id="onKinds" class="tabs"></div>
   <div id="onList" class="slist"></div>
   <p id="onStatus" class="dl"></p>
   <button class="btn-main" id="onlineBack">返回</button>
@@ -443,7 +444,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.28.0', RELEASE = '2026-12-20';
+const VERSION = 'v0.29.0', RELEASE = '2026-12-20';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -528,6 +529,74 @@ const DIFFS = {
 };
 const DIFF_KEYS = Object.keys(DIFFS);
 const D = () => DIFFS[S.diff] || DIFFS.normal;
+/* ---------- 無盡混沌升溫（k = 關數 − 15） ---------- */
+// 係數集中在這裡，實機玩過再微調
+const HEAT = { dmg: 0.06, heal: 0.03, healMin: 0.3, waveCap: 45, spawnInt: 0.025, spawnMin: 0.35, aliveMax: 28, erodeFrom: 31, affixScore: 0.05, affixMax: 3 };
+const heatK = () => S.endless && S.wave > FINAL_STAGE ? S.wave - FINAL_STAGE : 0;
+const heatDmg = () => 1 + HEAT.dmg * heatK();
+const healEff = () => Math.max(HEAT.healMin, 1 - HEAT.heal * heatK());
+const maxAlive = () => Math.min(HEAT.aliveMax, MAX_ALIVE + heatK());
+const spawnGap = () => Math.max(HEAT.spawnMin, 0.6 - HEAT.spawnInt * heatK());
+const erosion = () => S.endless ? Math.max(0, S.wave - HEAT.erodeFrom + 1) : 0;
+// 混沌詞綴：無盡混沌每關開場抽 1 個，累積，同一個最多疊 3 層
+const AFFIX = {
+  wind:   { icon: '🌬️', name: '疾風',   desc: '敵人移速 +10%' },
+  rain:   { icon: '🌧️', name: '彈雨',   desc: '敵方子彈速度 +12%' },
+  elite:  { icon: '⭐', name: '精英潮', desc: '精英機率 +10%' },
+  legacy: { icon: '👻', name: '遺留',   desc: '敵人倒下留下慢速子彈' },
+  trap:   { icon: '🪤', name: '陷阱',   desc: '多一種陷阱' },
+  shell:  { icon: '🛡️', name: '硬殼',   desc: '敵人血量 +15%' },
+  rage:   { icon: '😡', name: '狂暴',   desc: '頭目一出場就是憤怒狀態' },
+  swarm:  { icon: '🐝', name: '群聚',   desc: '每次出怪多 1 隻' }
+};
+const afx = k => (S.affix && S.affix[k]) || 0;
+const affixCount = () => S.affix ? Object.values(S.affix).reduce((a, b) => a + b, 0) : 0;
+function rollAffix() {
+  if (!S.endless || S.wave <= FINAL_STAGE || S.affixWave === S.wave) return [];
+  S.affixWave = S.wave;
+  S.affix = S.affix || {};
+  const n = 1 + (S.pendingAffix || 0), got = [];
+  S.pendingAffix = 0;
+  for (let i = 0; i < n; i++) {
+    const pool = Object.keys(AFFIX).filter(k => afx(k) < HEAT.affixMax);
+    if (!pool.length) break;
+    const k = pool[Math.floor(Math.random() * pool.length)];
+    S.affix[k] = afx(k) + 1; got.push(k);
+  }
+  return got;
+}
+const affixText = (sep = '、') => Object.keys(AFFIX).filter(afx).map(k => `${AFFIX[k].icon}${AFFIX[k].name}${afx(k) > 1 ? '×' + afx(k) : ''}`).join(sep);
+// 無盡混沌的頭目關：第 18 關 1 隻；第 21 關起在「雙頭目、頭目＋精英護衛、快節奏雙頭目、三頭目」之間輪替
+function endlessBossPlan(w = S.wave) {
+  if (w < FINAL_STAGE + 6) return { kind: 'single', n: 1, hp: 1 };
+  return [
+    { kind: 'double', n: 2, hp: 0.65 },
+    { kind: 'guards', n: 1, hp: 1, guards: 3 },
+    { kind: 'fast', n: 2, hp: 0.65, floor: 0.8 },
+    { kind: 'triple', n: 3, hp: 0.5 }
+  ][Math.floor((w - FINAL_STAGE - 6) / 3) % 4];
+}
+function spawnBossWave() {
+  const pl = S.bossPlan;
+  if (!pl) { spawnEnemy('boss'); return 1; }
+  const pool = (RUN.bosses.length ? RUN.bosses : BOSS_LOOKS).slice().sort(() => Math.random() - 0.5);
+  const list = [];
+  for (let i = 0; i < pl.n; i++) {
+    const { x, z } = edgePoint();
+    const e = spawnEnemy('boss', x, z, false, { look: pool[i % pool.length] });
+    e.maxHp = e.hp = e.maxHp * pl.hp;
+    e.budgetMax = e.maxHp * BOSS_BULLET_BURST; e.budget = e.budgetMax;
+    e.cd = 1.5 + i * 1.2;              // 出招錯開
+    if (pl.floor) e.intFloor = pl.floor;
+    list.push(e);
+  }
+  for (let i = 0; i < (pl.guards || 0); i++) {
+    const a = i * Math.PI * 2 / 3, b = list[0];
+    spawnEnemy(pickType(), clamp(b.pos.x + Math.cos(a) * 3, -18, 18), clamp(b.pos.z + Math.sin(a) * 3, -18, 18), true);
+  }
+  if (list.length > 1) $('bossName').textContent = '頭目：' + list.map(e => BOSS_NAME[e.look]).join('＋') + ` Lv${list[0].lv}`;
+  return pl.n + (pl.guards || 0);
+}
 // 武器：大招綁在武器上；talents 為該武器的專屬天賦
 const WEAPONS = {
   claw:    { icon: '🐾', name: '標準爪砲', desc: '朝最近的敵人單發射擊，射程遠', ult: '全向衝擊波：推開周圍敵人並清除敵方子彈', talents: ['rapid', 'power', 'split', 'pierce'] },
@@ -1093,7 +1162,7 @@ function mergeSave(local, cloud) {
   m.totals.kind = maxMap(newer.totals.kind, older.totals.kind);
   m.totals.bossKind = maxMap(newer.totals.bossKind, older.totals.bossKind);
   m.ach = { ...older.ach, ...newer.ach };
-  for (const d of Object.keys(m.tops)) m.tops[d] = mergeTops(newer.tops[d], older.tops[d]);
+  for (const d of new Set([...Object.keys(newer.tops || {}), ...Object.keys(older.tops || {})])) m.tops[d] = mergeTops((newer.tops || {})[d], (older.tops || {})[d]);
   if (newer.daily.date === older.daily.date) m.daily.top = mergeTops(newer.daily.top, older.daily.top);
   for (const [k, c] of Object.entries(older.codex.e)) { const t = m.codex.e[k] || (m.codex.e[k] = { A: 0, B: 0 }); t.A = t.A || c.A; t.B = t.B || c.B; }
   for (const [k, list] of Object.entries(older.codex.b)) m.codex.b[k] = uniq([...(m.codex.b[k] || []), ...list]);
@@ -1526,6 +1595,8 @@ function makeZones(reg) {
   if (reg.traps.includes('splash') && S.river) makeSplash(list);
   const traps = reg.traps.filter(t => t !== 'icicle' && t !== 'river' && !(t === 'splash' && S.river));
   if (reg === CHAOS) { if (S.route.includes('forest')) traps.push('spore'); if (S.route.includes('river')) traps.push('splash'); }
+  // 混沌詞綴「陷阱」：每層多一種陷阱
+  if (reg === CHAOS && afx('trap')) { const pool = ['sand', 'poison', 'spring'].filter(t => !traps.includes(t)).sort(() => Math.random() - 0.5); traps.push(...pool.slice(0, afx('trap'))); }
   if (traps.includes('belt')) { traps.splice(traps.indexOf('belt'), 1); makeBelt(list); }
   // 困難以上：每個區域多一種陷阱（同一區固定同一種）
   if (D().trap && reg !== CHAOS) {
@@ -1692,13 +1763,18 @@ function startTransition() {
   clearZones(zones);
   rebuild();
   S.newPlats = genLayout(info.reg.terrain).map(l => { const p = makePlat(l); plats.push(p); return p; });
+  const newAffix = rollAffix();
   zones.push(...makeZones(info.reg));
   setZoneAlpha(0);
   S.final = info.final;
   S.boss = info.boss;
-  S.total = S.boss ? 1 : 5 + 2 * (S.wave - 1);
+  S.bossPlan = info.endless && S.boss ? endlessBossPlan() : null;
+  S.total = S.boss ? (S.bossPlan ? S.bossPlan.n + (S.bossPlan.guards || 0) : 1) : 5 + 2 * (S.wave - 1);
+  if (info.endless && !S.boss) S.total = Math.min(HEAT.waveCap, S.total);
   if (S.tutRun) S.total = 0;
   S.killedW = 0; S.spawnedW = 0; S.spawnT = 0.6;
+  // 混沌侵蝕：第 31 關起每關最大血量 -1
+  if (info.endless) { recalcStats(); P.hp = Math.min(P.hp, A.maxHp); }
   S.phase = 'trans'; S.tt = 0; S.solid = false;
   // 本區的特色敵人加入名單（混沌地帶用全部見過的）
   if (REGIONS[info.key]) for (const k of REGIONS[info.key].enemies) RUN.seen.add(k);
@@ -1706,8 +1782,11 @@ function startTransition() {
   const evolve = S.wave === D().mut && S.wave > 1 && !S.boss;
   const head = `第 ${S.wave} 關`;
   if (S.tutRun) { showBanner('🎓 新手教學'); return; }
-  showBanner(S.final ? `${head}　最終魔王` : S.boss ? `${head}　頭目來襲` : evolve ? `${head}　敵人進化！` :
-    info.sub === 1 ? `${head}　${info.reg.name}` : head);
+  const plan = S.bossPlan ? { double: '雙頭目來襲', guards: '頭目與精英護衛', fast: '雙頭目・快節奏', triple: '三頭目來襲', single: '頭目來襲' }[S.bossPlan.kind] : '頭目來襲';
+  const ax = newAffix.length ? '　混沌詞綴：' + newAffix.map(k => AFFIX[k].icon + AFFIX[k].name).join('、') : '';
+  const er = info.endless && erosion() > 0 ? '　混沌侵蝕：最大血量 -' + erosion() : '';
+  showBanner((S.final ? `${head}　最終魔王` : S.boss ? `${head}　${plan}` : evolve ? `${head}　敵人進化！` :
+    info.sub === 1 ? `${head}　${info.reg.name}` : head) + ax + er);
 }
 function updateTrans(dt) {
   S.tt += dt;
@@ -2342,7 +2421,7 @@ function applyItem(kind) {
   SND.sfx('item');
   const def = ITEM[kind];
   const px = P.pos.x, py = P.pos.y + 2.2, pz = P.pos.z;
-  if (kind === 'heal') P.hp = Math.min(A.maxHp, P.hp + 3);
+  if (kind === 'heal') P.hp = Math.min(A.maxHp, P.hp + sround(3 * healEff()));
   else if (kind === 'charge') S.charge = Math.min(A.ultNeed, S.charge + 3);
   else if (kind === 'frenzy') giveBuff('frenzy', 8);
   else if (kind === 'rush') giveBuff('rush', 8);
@@ -2456,6 +2535,7 @@ function recalcStats() {
   A.moveSpeed *= 1 + 0.02 * st.move;
   A.dashCd *= 1 - 0.03 * st.dashcd;
   A.dmgMul *= 1 + 0.03 * st.dmg;
+  A.maxHp = Math.max(1, A.maxHp - erosion());
 }
 
 /* ---------- 遊戲狀態 ---------- */
@@ -2818,7 +2898,7 @@ function readInput() {
 // kx,kz 為擊退方向（從傷害來源指向玩家）
 function hurtPlayer(n, kx, kz) {
   if (S.mode !== 'play' || P.inv > 0 || P.dashT > 0 || P.hp <= 0 || (S.buff.inv || 0) > 0) return;
-  n = sround(n * D().dmg);
+  n = sround(n * D().dmg * heatDmg());
   if (n <= 0 && !P.shield) {
     // 機率取整成 0：擦過，不扣血，但照樣給無敵時間，避免同一次碰撞每幀重骰
     P.inv = D().inv;
@@ -3545,7 +3625,7 @@ function updateBullets(dt) {
 const bubbleGeo = new THREE.SphereGeometry(0.38, 12, 10);
 const bubbleMat = matBasic(0xbfefff, { transparent: true, opacity: 0.55, depthWrite: false });
 function fireHostile(x, y, z, vx, vz, dmg = 1, o = {}) {
-  vx *= D().bspd; vz *= D().bspd;
+  vx *= D().bspd * (1 + 0.12 * afx('rain')); vz *= D().bspd * (1 + 0.12 * afx('rain'));
   const m = new THREE.Mesh(o.mesh === 'bubble' ? bubbleGeo : hbGeo, o.mesh === 'bubble' ? bubbleMat : hbMat);
   m.position.set(x, y, z);
   scene.add(m);
@@ -3659,7 +3739,8 @@ function spawnEnemy(kind, x, z, elite, opt = {}) {
   let look = 'pig';
   if (kind === 'boss') {
     const reg = REGIONS[S.region];
-    if (reg) look = reg.boss;
+    if (opt.look) look = opt.look;
+    else if (reg) look = reg.boss;
     else {
       const pool = RUN.bosses.length ? RUN.bosses : BOSS_LOOKS;
       look = pool[Math.floor(Math.random() * pool.length)];
@@ -3676,7 +3757,7 @@ function spawnEnemy(kind, x, z, elite, opt = {}) {
     e.final = S.final;
     e.maxHp = e.hp = (30 + w * 3) * (e.final ? 2 : 1) * (w > FINAL_STAGE ? 1.5 : 1) * D().hp;
   } else {
-    e.maxHp = e.hp = Math.max(1, Math.ceil((2 + w * 0.6) * (elite ? 3 : 1) * HPM[kind] * (mut ? 1.25 : 1) * D().hp));
+    e.maxHp = e.hp = Math.max(1, Math.ceil((2 + w * 0.6) * (elite ? 3 : 1) * HPM[kind] * (mut ? 1.25 : 1) * D().hp * (1 + 0.15 * afx('shell'))));
   }
   const base = Math.min(4.4, 1.8 + w * 0.12);
   e.speed = { hedge: 5.5, bee: 3, boss: 1.2, chick: Math.min(5.6, 3 + w * 0.12), sheep: base * 0.9, turtle: 1.4, mole: base * 0.7, penguin: base * 0.8, seal: base * 0.85, mouse: 11, crab: base * 0.75, puffer: 1.6, squirrel: base * 0.9, raccoon: base * 0.95, owl: 3 }[kind] ?? base;
@@ -3689,6 +3770,7 @@ function spawnEnemy(kind, x, z, elite, opt = {}) {
   if (kind === 'squirrel') { e.ss = 'walk'; e.cd = 1.5 + Math.random(); e.climbCd = 0; }
   if (kind === 'raccoon') { e.stolen = null; e.smokeT = 0; }
   if (kind === 'hedge' && mut === 'B') e.speed = 7.5;
+  if (kind !== 'boss' && afx('wind')) e.speed *= 1 + 0.1 * afx('wind');
   e.state = 'emerge'; e.et = 0;
   e.pos.set(x, 0, z);
   e.group.position.set(x, R * e.size * 0.01, z);
@@ -3727,6 +3809,7 @@ function spawnEnemy(kind, x, z, elite, opt = {}) {
     e.budgetMax = e.maxHp * BOSS_BULLET_BURST;
     e.budget = e.budgetMax;
     if (e.final) { e.ringMat.emissive.setHex(0xffd54a); e.ringMat.emissiveIntensity = 1.4; e.shellG.add(new THREE.Mesh(GEO.goldF, MAT.gold)); }
+    if (afx('rage')) { e.angry = true; e.shellMat.color.setHex(0xff2222); e.ringMat.emissive.setHex(0xff2222); }
     $('bossName').textContent = (e.final ? '最終魔王：' : '頭目：') + BOSS_NAME[look] + (e.lv > 1 ? ` Lv${e.lv}` : '');
   }
   if (elite) {
@@ -3741,12 +3824,13 @@ function spawnEnemy(kind, x, z, elite, opt = {}) {
 // 一般波次生成：小雞成群、伴飛蜜蜂成對；回傳這次算進本波的隻數
 function spawnWaveEnemy() {
   const kind = pickType();
-  const elite = S.wave >= 3 && Math.random() < 0.15 * D().elite;
-  const left = S.total - S.spawnedW, room = MAX_ALIVE - enemies.length;
+  const elite = S.wave >= 3 && Math.random() < 0.15 * D().elite + 0.1 * afx('elite');
+  const left = S.total - S.spawnedW, room = maxAlive() - enemies.length;
   let n = 1;
   if (kind === 'chick') n = mutOf('chick') === 'A' ? 5 : 3;
   if (kind === 'mouse') n = 2;
   if (kind === 'bee' && mutOf('bee') === 'B') n = 2;
+  n += afx('swarm');
   n = Math.max(1, Math.min(n, left, room));
   let { x, z } = edgePoint();
   if (kind === 'puffer' && S.river) {
@@ -3778,7 +3862,7 @@ function cleanupEntityExtras(e) {
   e.fx = null;
 }
 function summon(e, n) {
-  for (let i = 0; i < n && enemies.length < MAX_ALIVE; i++) {
+  for (let i = 0; i < n && enemies.length < maxAlive(); i++) {
     const a = Math.random() * Math.PI * 2;
     const kind = e.lv > 1 ? pickType() : 'pig';
     spawnEnemy(kind, clamp(e.pos.x + Math.cos(a) * 3.5, -18, 18), clamp(e.pos.z + Math.sin(a) * 3.5, -18, 18), false);
@@ -3855,13 +3939,13 @@ function killEnemy(e) {
   }
   // 進化路線「分裂」：豬倒下時分裂成兩隻小雞
   if (e.kind === 'pig' && e.mut === 'B') {
-    for (let k = 0; k < 2 && enemies.length < MAX_ALIVE; k++) {
+    for (let k = 0; k < 2 && enemies.length < maxAlive(); k++) {
       const c = spawnEnemy('chick', clamp(e.pos.x + (k ? 0.8 : -0.8), -18.7, 18.7), clamp(e.pos.z, -18.7, 18.7), false, { noMut: true });
       c.et = 0.35;
     }
   }
   // 惡夢：敵人倒下時朝玩家留下一顆慢速子彈
-  if (D().deathShot && !e.boss) {
+  if ((D().deathShot || afx('legacy')) && !e.boss) {
     const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, L = Math.hypot(dx, dz) || 1;
     curBy = '倒下的敵人留下的子彈';
     fireHostile(e.pos.x, e.pos.y + R, e.pos.z, dx / L * 3.2, dz / L * 3.2);
@@ -3870,8 +3954,9 @@ function killEnemy(e) {
     S.killsSinceHeal++;
     if (S.killsSinceHeal >= A.leechN) {
       S.killsSinceHeal = 0;
-      P.hp = Math.min(A.maxHp, P.hp + 1);
-      damageText(P.pos.x, P.pos.y + R * 2.4, P.pos.z, '+1', '#66ff88');
+      const hl = sround(healEff());
+      P.hp = Math.min(A.maxHp, P.hp + hl);
+      if (hl > 0) damageText(P.pos.x, P.pos.y + R * 2.4, P.pos.z, '+' + hl, '#66ff88');
     }
   }
   S.charge = Math.min(A.ultNeed, S.charge + 1);
@@ -3885,7 +3970,7 @@ function addScore(e) {
   let pts;
   if (e.boss) pts = (e.final ? 1500 : 300) * e.lv;
   else pts = (PTS[e.kind] || 10) * (e.elite ? 3 : 1) * (e.mut ? 1.5 : 1);
-  pts = Math.round(pts * (1 + 0.1 * (S.wave - 1)) * D().mul * (S.waveMul || 1));
+  pts = Math.round(pts * (1 + 0.1 * (S.wave - 1)) * D().mul * (S.waveMul || 1) * (1 + HEAT.affixScore * affixCount()));
   S.score += pts;
   if (e.boss || e.elite) damageText(e.pos.x, e.pos.y + R * e.size * 2 + 0.8, e.pos.z, '+' + pts, '#ffd54a');
 }
@@ -4701,7 +4786,7 @@ function bossPatterns(e) {
   if (e.final || e.mix) return p.map(a => a === 'dam' ? 'volley' : a === 'gust' ? 'ring' : a);
   return p;
 }
-function bossInterval(e) { return Math.max(1.0, 3 - 0.45 * (e.lv - 1)) * (e.angry ? 0.55 : 1) * D().bossInt; }
+function bossInterval(e) { return Math.max(e.intFloor || 1.0, 3 - 0.45 * (e.lv - 1)) * (e.angry ? 0.55 : 1) * D().bossInt; }
 function bossEnd(e) { e.st = 'idle'; e.cd = bossInterval(e); }
 function bossSlamTarget(e) {
   e.tx = clamp(P.pos.x, -17, 17); e.tz = clamp(P.pos.z, -17, 17);
@@ -5061,10 +5146,10 @@ function updateWaves(dt) {
     updateChallenge(dt);
     return;
   }
-  if (S.spawnedW < S.total && enemies.length < MAX_ALIVE && S.spawnT <= 0) {
-    if (S.boss) { spawnEnemy('boss'); S.spawnedW++; }
+  if (S.spawnedW < S.total && enemies.length < maxAlive() && S.spawnT <= 0) {
+    if (S.boss) S.spawnedW += spawnBossWave();
     else S.spawnedW += spawnWaveEnemy();
-    S.spawnT = 0.6;
+    S.spawnT = spawnGap();
   }
   if (S.spawnedW >= S.total && enemies.length === 0) {
     S.phase = 'pick';
@@ -5093,18 +5178,30 @@ function clearCombat() {
   S.ult = null;
 }
 
-/* ---------- 分數排行（存在 SAVE.top，保留前三名） ---------- */
+/* ---------- 分數排行（存在 SAVE.tops，保留前三名） ---------- */
+// 每個難度分兩個榜：通關榜 tops[難度]（打完第 15 關當下的分數）、無盡榜 tops[難度-endless]（無盡混沌結束時的分數）
+// 舊版存在通關榜裡的無盡紀錄，讀取時歸到無盡榜
+const okRec = r => r && typeof r.score === 'number';
 function loadTop(d = S.diff) {
-  return (SAVE.tops[d] || []).filter(r => r && typeof r.score === 'number').slice(0, 3);
+  if (d.endsWith('-endless')) {
+    const base = d.slice(0, -8);
+    return mergeTops(SAVE.tops[d] || [], (SAVE.tops[base] || []).filter(r => okRec(r) && r.endless));
+  }
+  return (SAVE.tops[d] || []).filter(r => okRec(r) && !r.endless).slice(0, 3);
 }
+const topKey = rec => rec.endless ? S.diff + '-endless' : S.diff;
 // 加入本局成績，回傳名次（1～3），沒進前三回傳 0
 function saveTop(rec) {
-  const daily = S.daily;
-  const list = (daily ? dailyTop() : loadTop()).filter(r => r.ts !== rec.ts);
+  const daily = S.daily, key = topKey(rec);
+  const list = (daily ? dailyTop() : loadTop(key)).filter(r => r.ts !== rec.ts);
   list.push(rec);
   list.sort((a, b) => b.score - a.score || a.ts - b.ts);
   const top = list.slice(0, 3);
-  if (daily) SAVE.daily.top = top; else SAVE.tops[S.diff] = top;
+  if (daily) SAVE.daily.top = top;
+  else {
+    SAVE.tops[key] = top;
+    if (rec.endless && SAVE.tops[S.diff]) SAVE.tops[S.diff] = SAVE.tops[S.diff].filter(r => okRec(r) && !r.endless);
+  }
   writeSave();
   return top.indexOf(rec) + 1;
 }
@@ -5118,7 +5215,7 @@ function topHTML(meRank = 0, d = S.diff) {
   const list = d === 'daily' ? dailyTop() : loadTop(d);
   if (!list.length) return '尚無紀錄';
   return list.map((r, i) =>
-    `<div class="${i + 1 === meRank ? 'me' : ''}">${i + 1}. ${r.score.toLocaleString()} 分　${fmtDate(r.ts)}${r.win ? '　🏆' : ''}${r.endless ? '∞' : ''}　${r.char && CHARS[r.char] ? charIco(r.char) : ''}${r.weapon && WEAPONS[r.weapon] ? WEAPONS[r.weapon].icon : ''}${(r.chips || []).map(k => CHIPS[k] ? CHIPS[k].icon : '').join('')}</div>`
+    `<div class="${i + 1 === meRank ? 'me' : ''}">${i + 1}. ${r.score.toLocaleString()} 分　${fmtDate(r.ts)}${r.endless ? `　∞ 第 ${r.wave} 關` : r.win ? '　🏆' : ''}　${r.char && CHARS[r.char] ? charIco(r.char) : ''}${r.weapon && WEAPONS[r.weapon] ? WEAPONS[r.weapon].icon : ''}${(r.chips || []).map(k => CHIPS[k] ? CHIPS[k].icon : '').join('')}</div>`
   ).join('');
 }
 
@@ -5492,7 +5589,7 @@ function chooseDoor(i) {
 }
 // 擊敗最終魔王後可以繼續挑戰無盡混沌（先拿一次金色天賦）
 function continueEndless() {
-  if (S.mode !== 'over' || !S.won || S.endless) return;
+  if (S.mode !== 'over' || !S.won || S.endless || S.daily) return;
   S.endless = true;
   $('over').classList.add('hide');
   S.mode = 'play';
@@ -5507,7 +5604,9 @@ function pauseGame() {
   press.dash = press.ult = press.jump = false;
   $('pauseTalents').innerHTML = weaponChip() + (chipsHTML() || '<span class="chip">尚未取得天賦</span>');
   $('pauseMut').innerHTML = (S.route.length ? '路線：' + S.route.map(k => REGIONS[k].name).join(' → ') + '<br>' : '') +
-    (S.daily ? `每日挑戰（${S.dailyCfg.date}）　` : '') + `難度：${D().name}` + (S.wave >= D().mut ? '<br>本局敵人進化：' + mutText() : '');
+    (S.daily ? `每日挑戰（${S.dailyCfg.date}）　` : '') + `難度：${D().name}` + (S.wave >= D().mut ? '<br>本局敵人進化：' + mutText() : '') +
+    (S.endless && heatK() ? `<br>混沌升溫：敵方傷害 ×${heatDmg().toFixed(2)}、回血效率 ${Math.round(healEff() * 100)}%` + (erosion() ? `、最大血量 -${erosion()}` : '') : '') +
+    (affixCount() ? '<br>混沌詞綴：' + affixText() : '');
   $('pause').classList.remove('hide');
   SND.setDuck(0.35);
 }
@@ -5615,7 +5714,7 @@ function resetGame() {
     charge: 0, shake: 0,
     oldPlats: [], newPlats: [],
     kills: 0, bossKills: 0, killsSinceHeal: 0,
-    buff: { frenzy: 0, rush: 0 }, supNext: [], waveMul: 1, ultCut: 0, ultRefill: false, pendingAffix: 0,
+    buff: { frenzy: 0, rush: 0 }, supNext: [], waveMul: 1, ultCut: 0, ultRefill: false, pendingAffix: 0, affix: {}, affixWave: 0, bossPlan: null,
     pickGold: false, choices: [], pickLock: 0,
     route: [], region: '', stage: null, endless: false, doorOpts: [], doorLock: 0, glitch: 0, runTs: 0,
     banked: 0, counted: false, fish: 0, evDone: [], challenge: null, evLock: 0, evOpts: [], evMode: ''
@@ -5634,7 +5733,7 @@ function resetGame() {
 function startGame() { if (S.mode === 'loadout') $('loadout').classList.add('hide'); resetGame(); }
 
 /* ---------- 線上排行與帳號畫面 ---------- */
-let onTab = 'normal', onSeq = 0, acctMsg = '';
+let onTab = 'normal', onKind = 'clear', onSeq = 0, acctMsg = '';
 const ON_TABS = () => [...DIFF_KEYS.map(k => [k, DIFFS[k].name]), ['daily-' + todayKey(), '今日挑戰']];
 function openOnline() {
   if (S.mode !== 'menu') return;
@@ -5725,11 +5824,22 @@ function renderOnline() {
     t.addEventListener('click', () => { onTab = k; renderOnline(); });
     tabs.appendChild(t);
   }
+  // 難度榜再分「通關榜／無盡榜」，今日挑戰只有 15 關
+  const kinds = $('onKinds');
+  kinds.innerHTML = '';
+  if (!onTab.startsWith('daily-')) for (const [k, name] of [['clear', '🏆 通關榜'], ['endless', '∞ 無盡榜']]) {
+    const t = document.createElement('div');
+    t.className = 'tab' + (k === onKind ? ' on' : '');
+    t.textContent = name;
+    t.addEventListener('click', () => { onKind = k; renderOnline(); });
+    kinds.appendChild(t);
+  }
+  const board = onTab.startsWith('daily-') || onKind === 'clear' ? onTab : onTab + '-endless';
   const list = $('onList');
   list.innerHTML = '';
   $('onStatus').textContent = '讀取中…';
   const seq = ++onSeq;
-  CLOUD.topScores(onTab, 20).then(rows => {
+  CLOUD.topScores(board, 10).then(rows => {
     if (seq !== onSeq || S.mode !== 'online') return;
     $('onStatus').textContent = rows.length ? '' : '還沒有人上傳成績';
     const me = AUTH.user && AUTH.user.uid;
@@ -5744,10 +5854,10 @@ function cloudAfterRun(rec) {
   const el = $('overCloud');
   if (!AUTH.user) { el.textContent = '在主選單右上角登入 Google 帳號，就能上傳成績、同步存檔。'; return; }
   if (!SAVE.name) { el.textContent = '還沒取暱稱，這局成績沒有上傳。'; return; }
-  const board = S.daily ? 'daily-' + S.dailyCfg.date : S.diff;
+  const board = S.daily ? 'daily-' + S.dailyCfg.date : rec.endless ? S.diff + '-endless' : S.diff;
   el.textContent = '上傳成績中…';
   CLOUD.submitScore(board, { name: SAVE.name, score: Math.round(rec.score), stage: rec.wave, win: !!rec.win, weapon: rec.weapon, char: rec.char, ver: VERSION })
-    .then(() => { el.textContent = `已上傳到線上排行（${S.daily ? '今日挑戰' : DIFFS[S.diff].name}）`; })
+    .then(() => { el.textContent = `已上傳到線上排行（${S.daily ? '今日挑戰' : DIFFS[S.diff].name + (rec.endless ? '・無盡榜' : '・通關榜')}）`; })
     .catch(() => { el.textContent = '成績沒有上傳成功（可能沒有網路），本機紀錄照常保存。'; });
   syncNow();
 }
@@ -6115,7 +6225,8 @@ function refreshMenu() {
   const dc = dailyCfg(), dt = dailyTop();
   $('dailyInfo').innerHTML = `📅 今日挑戰（${dc.date}）：${dailyText(dc)}` + (dt.length ? `<br>今日最佳：${dt[0].score.toLocaleString()} 分` : '');
   $('topMenuT').textContent = `最高分（${DIFFS[SAVE.last.diff].name}）`;
-  $('topMenu').innerHTML = topHTML(0, SAVE.last.diff);
+  const et = loadTop(SAVE.last.diff + '-endless');
+  $('topMenu').innerHTML = topHTML(0, SAVE.last.diff) + (et.length ? `<div>∞ 無盡最佳：${et[0].score.toLocaleString()} 分（第 ${et[0].wave} 關）</div>` : '');
   $('coreMenu').textContent = `🌿 貓薄荷晶核：${SAVE.cores}`;
 }
 function openShop() {
@@ -6409,6 +6520,7 @@ function goMenu(force) {
   $('menu').scrollTop = 0;
 }
 // 結算：失敗（gameOver）或擊敗最終魔王（victory）共用
+const CLEAR_PAR = 900;   // 通關時間獎勵的基準秒數
 function endRun(win) {
   if (S.mode === 'over') return;
   S.mode = 'over';
@@ -6417,14 +6529,16 @@ function endRun(win) {
   hideBanner();
   P.group.visible = true;
   hideBuffFx();
-  let bonus = 0;
+  let bonus = 0, tbonus = 0;
   if (win) {
-    bonus = Math.round((2000 + Math.ceil(P.hp) * 100) * D().mul);
+    // 通關獎勵：剩餘血量＋通關時間（15 分鐘內，每快 1 秒 +8）
+    tbonus = Math.round(Math.max(0, CLEAR_PAR - S.time) * 8 * D().mul);
+    bonus = Math.round((2000 + Math.ceil(P.hp) * 100) * D().mul) + tbonus;
     S.score += bonus;
   }
   const cleared = win ? S.wave : Math.max(0, S.wave - 1);
-  // 無盡混沌沿用通關時那一筆紀錄（同一局只佔一個名次）
-  const rec = { score: S.score, ts: S.endless && S.runTs ? S.runTs : Date.now(), wave: cleared, win: win || S.endless, endless: S.endless, weapon: S.weapon, chips: S.chips.slice(), char: S.char };
+  // 通關那一筆進通關榜，無盡混沌結束那一筆另外進無盡榜
+  const rec = { score: S.score, ts: Date.now(), wave: cleared, win: win || S.endless, endless: S.endless, weapon: S.weapon, chips: S.chips.slice(), char: S.char };
   S.runTs = rec.ts;
   const rank = saveTop(rec);
   // 分數換成貓薄荷晶核（無盡混沌只換通關之後多拿的分數）
@@ -6444,10 +6558,10 @@ function endRun(win) {
   SND.music('menu');
   cloudAfterRun(rec);
   $('overTitle').textContent = (S.daily ? '每日挑戰・' : '') + (S.endless ? '無盡混沌結束' : win ? '任務完成！' : '任務失敗');
-  $('endlessBtn').style.display = win && !S.endless ? '' : 'none';
+  $('endlessBtn').style.display = win && !S.endless && !S.daily ? '' : 'none';
   $('overStats').innerHTML =
     `<b style="font-size:26px;color:var(--gold)">${S.score.toLocaleString()} 分</b>${rank ? `　<span style="color:var(--gold)">第 ${rank} 名！</span>` : ''}<br>` +
-    (win ? `通關獎勵 +${bonus.toLocaleString()}（含剩餘血量）<br>` : '') +
+    (win ? `通關獎勵 +${bonus.toLocaleString()}（含剩餘血量${tbonus ? `、通關時間 +${tbonus.toLocaleString()}` : ''}）<br>` : '') +
     `${win ? '通關' : '撐過'} ${cleared} 關　時間 ${fmtTime(S.time)}　擊殺 ${S.kills}　頭目 ${S.bossKills}` +
     (S.route.length ? `<br>路線：${S.route.map(k => REGIONS[k].icon + REGIONS[k].name).join(' → ')}` : '') +
     statsLine(win) +
@@ -6455,7 +6569,7 @@ function endRun(win) {
     newDiff.map(k => `<br><span style="color:var(--gold)">🔓 解鎖難度「${DIFFS[k].name}」</span>`).join('') +
     got.map(a => `<br><span style="color:var(--gold)">${a.icon} 達成成就「${a.name}」：獲得${rewardText(a.reward)}</span>`).join('');
   $('overTalents').innerHTML = weaponChip() + (chipsHTML() || '<span class="chip">尚未取得天賦</span>');
-  $('topOver').innerHTML = S.daily ? `<b>今日挑戰前三名（${SAVE.daily.date}）</b><br>` + topHTML(rank, 'daily') : `<b>最高分（${D().name}）</b><br>` + topHTML(rank);
+  $('topOver').innerHTML = S.daily ? `<b>今日挑戰前三名（${SAVE.daily.date}）</b><br>` + topHTML(rank, 'daily') : S.endless ? `<b>無盡榜（${D().name}）</b><br>` + topHTML(rank, S.diff + '-endless') : `<b>通關榜（${D().name}）</b><br>` + topHTML(rank);
   refreshMenu();
   $('over').classList.remove('hide');
 }
@@ -6522,9 +6636,9 @@ function updateHud() {
   const sc = S.score.toLocaleString();
   if (sc + S.fish !== lastScore) { $('scoreHud').firstChild.textContent = sc; $('scoreSub').textContent = `分數　🐟${S.fish}`; lastScore = sc + S.fish; }
 
-  const boss = enemies.find(e => e.boss && e.state === 'live');
+  const bosses = enemies.filter(e => e.boss && e.state === 'live'), boss = bosses[0];
   $('bossBar').classList.toggle('show', !!boss);
-  if (boss) $('bossFill').style.width = Math.max(0, boss.hp / boss.maxHp * 100) + '%';
+  if (boss) { let h = 0, m = 0; for (const b of bosses) { h += Math.max(0, b.hp); m += b.maxHp; } $('bossFill').style.width = (h / m * 100) + '%'; }
 
   const bh = buffsHTML(), th = chipsHTML();
   if (bh !== lastBuffs) { $('buffs').innerHTML = bh; lastBuffs = bh; }
