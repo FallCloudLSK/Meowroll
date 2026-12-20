@@ -446,7 +446,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.31.0', RELEASE = '2026-12-20';
+const VERSION = 'v0.32.0', RELEASE = '2026-12-20';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -604,7 +604,7 @@ const WEAPONS = {
   claw:    { icon: '🐾', name: '標準爪砲', desc: '朝最近的敵人單發射擊，射程遠', ult: '全向衝擊波：推開周圍敵人並清除敵方子彈', talents: ['rapid', 'power', 'split', 'pierce'] },
   shotgun: { icon: '🖐️', name: '散彈貓掌', desc: '短距離扇形一次 5 發，越近越痛、擊退強', ult: '原地連轟三圈彈幕', talents: ['pellet', 'knock', 'close'] },
   beam:    { icon: '🔦', name: '光束鬚', desc: '蓄力後射出直線雷射，穿透一整排敵人，會被平台擋住', ult: '旋轉雷射 3 秒，掃過的敵人與子彈都會被清掉', talents: ['width', 'qcharge', 'burn'] },
-  yarn:    { icon: '🧶', name: '環繞毛線球', desc: '2 顆毛線球繞著身體一伸一縮地旋轉，碰到就有傷害；每 2.5 秒甩出一顆打 6 格內的敵人。能纏住俯衝的飛行敵人，讓牠掉到地上 1.2 秒', ult: '毛線球邊轉邊沿著波浪軌跡向外彈射、收回，遠近來回 3 次', talents: ['balls', 'radius', 'spin'] },
+  yarn:    { icon: '🧶', name: '環繞毛線球', desc: '2 顆毛線球繞著身體一伸一縮地旋轉，碰到就有傷害；每 2.5 秒甩出一顆打 6 格內的敵人。能纏住俯衝的飛行敵人，讓牠掉到地上 1.2 秒', ult: '毛線球邊轉邊沿著波浪軌跡向外彈射、收回，遠近來回 3 次；第一次甩出時慢慢膨脹變大，最後一次收回時縮回原尺寸', talents: ['balls', 'radius', 'spin'] },
   homing:  { icon: '🐟', name: '追蹤飛魚', desc: '慢慢射出會追蹤的飛魚，命中後爆炸', ult: '齊射一大群紫色飛魚（至少 8 條，大招擴張每級 +2 條），平均鎖定場上的敵人，敵人少時同一隻會被多條鎖定', talents: ['fishN', 'blast', 'splitf'] },
   pulse:   { icon: '💢', name: '震波肉球', desc: '每秒一次身邊範圍脈衝，擊退周圍敵人，貼身的敵人受到 1.5 倍傷害，也打得到俯衝的飛行敵人。衝刺撞到第一隻敵人時也會放出一次震波（每次衝刺一次，不佔自動震波的冷卻）', ult: '跳起砸地放出大震波，擊暈敵人；之後 8 秒（大招擴張每級 +2 秒）衝刺震波強化，跳躍落地也會產生震波', talents: ['pulseR', 'pulseF', 'stun'] }
 };
@@ -623,7 +623,7 @@ const EVOS = {
   shotgun: { chip: 'longdash',  icon: '🌪️', name: '疾風連掌', desc: '每次衝刺結束時，向四周放出一圈散彈' },
   beam:    { chip: 'dashfire',  icon: '🔥', name: '灼地光束', desc: '每道光束都留下更強、更久的灼燒地面' },
   yarn:    { chip: 'magnet',    icon: '🧶', name: '巨型毛球', desc: '毛線球 +2 顆、變大，而且會擋下敵方子彈' },
-  homing:  { chip: 'glass',     icon: '🐋', name: '鯨群齊射', desc: '飛魚爆炸後再分出 3 條小飛魚' },
+  homing:  { chip: 'glass',     icon: '🐋', name: '鯨群齊射', desc: '飛魚命中後彈跳一次（地面留下水波），躍起後再飛向射程內另一個目標（沒有別的目標就打原本的），第二次命中也會爆炸，但不再分裂小魚' },
   pulse:   { chip: 'slam',      icon: '🌋', name: '地震肉球', desc: '每第 3 次脈衝範圍加倍，擊暈時間更久' }
 };
 const WEAPON_KEYS = Object.keys(WEAPONS);
@@ -646,7 +646,7 @@ const TAL = {
   qcharge: { icon: '⏩', name: '急速蓄力', desc: '蓄力時間 -12%', w: 'beam' },
   burn:    { icon: '♨️', name: '灼燒地面', desc: '光束在地上留下灼燒帶 2 秒，每級傷害更高', w: 'beam' },
   balls:   { icon: '🧶', name: '加球', desc: '毛線球 +1 顆', w: 'yarn' },
-  radius:  { icon: '⭕', name: '擴大軌道', desc: '旋轉半徑變大、毛線球變大、傷害 +0.5', w: 'yarn' },
+  radius:  { icon: '⭕', name: '擴大軌道', desc: '旋轉半徑變大、傷害 +0.5，甩毛線球的追蹤範圍變大；Lv1、Lv3、Lv5 時一次多甩出 1 顆', w: 'yarn' },
   spin:    { icon: '🌪️', name: '高速旋轉', desc: '轉速 +15%，甩出毛線球更頻繁', w: 'yarn' },
   fishN:   { icon: '🎣', name: '魚群', desc: '每次多射 1 條飛魚', w: 'homing' },
   blast:   { icon: '💣', name: '爆裂', desc: '爆炸範圍變大、傷害 +0.5', w: 'homing' },
@@ -2556,7 +2556,8 @@ function recalcStats() {
   A.yarnDmg = BASE.yarnDmg + 0.5 * T.radius;
   A.spin = BASE.spin * (1 + 0.15 * T.spin);
   A.flingInt = BASE.flingInt * (1 - 0.12 * T.spin);
-  A.yarnSize = 1 + 0.15 * T.radius;
+  A.flingR = BASE.flingR + 1 * T.radius;
+  A.flingK = 1 + (T.radius >= 1) + (T.radius >= 3) + (T.radius >= 5);
   A.fishN = 1 + T.fishN;
   A.fishDmg = BASE.fishDmg + 0.5 * T.blast;
   A.blastR = BASE.blastR + 0.4 * T.blast;
@@ -3216,34 +3217,44 @@ function interruptDive(e, tangle = 0) {
 const isDiving = e => (e.kind === 'bee' && (e.diveT > 0 || e.tele > 0)) || (e.kind === 'owl' && e.os === 'dive');
 // r：旋轉半徑；dmg：接觸傷害。每顆球對每隻敵人有各自的命中間隔
 // 一般攻擊時軌道會在 55%～100% 之間一伸一縮，掃過圈內死角；每 2.5 秒（高速旋轉會縮短）把一顆球甩向 6 格內最近的敵人
-// 擴大軌道會讓毛線球變大
+// 擴大軌道：甩毛線的追蹤範圍變大，Lv1／3／5 一次多甩 1 顆（從等分位置的球甩出）；大招時球先膨脹再縮回
 function updateYarn(dt, r = A.orbR, dmg = A.yarnDmg, src = 'weapon') {
-  const evoBig = S.evolved && S.weapon === 'yarn', n = A.yarnN, big = (evoBig ? 1.6 : 1) * (A.yarnSize || 1);
+  const evoBig = S.evolved && S.weapon === 'yarn', n = A.yarnN;
+  let big = evoBig ? 1.6 : 1;
+  // 大招：第一次甩出（前 1/6）慢慢膨脹，最後一次收回（後 1/6）慢慢縮回
+  if (src === 'ult' && S.ult && S.ult.kind === 'yarn') {
+    const u = S.ult, sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+    big *= 1 + 0.8 * sm(u.t / (u.dur / 6)) * sm((u.dur - u.t) / (u.dur / 6));
+  }
   setYarnBalls(n);
   P.yarnAng += A.spin * dt;
   const normal = src === 'weapon';
   if (normal) { P.yarnBr = (P.yarnBr || 0) + dt; r *= 0.775 + 0.225 * Math.sin(P.yarnBr * Math.PI * 2 / 1.6); }
   const cy = P.pos.y + R;
   // 甩毛線
-  let fl = P.fling;
+  if (!P.flings) P.flings = [];
   if (normal) {
     P.flingCd = (P.flingCd ?? A.flingInt) - dt;
-    if (!fl && P.flingCd <= 0) {
-      let best = null, bd = BASE.flingR;
-      for (const e of enemies) {
-        if (!targetable(e)) continue;
-        const d = Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z);
-        if (d < bd) { bd = d; best = e; }
-      }
-      if (best) { fl = P.fling = { t: 0, e: best, hit: false, x: best.pos.x, y: best.pos.y + best.hr, z: best.pos.z }; P.flingCd = A.flingInt; SND.sfx('shotgun'); }
-      else P.flingCd = 0.2;
+    if (!P.flings.length && P.flingCd <= 0) {
+      const cand = enemies.filter(e => targetable(e) && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) < A.flingR)
+        .sort((a, b) => Math.hypot(a.pos.x - P.pos.x, a.pos.z - P.pos.z) - Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z));
+      if (cand.length) {
+        // 一次甩 k 顆：從等分位置的球甩出，優先打不同敵人
+        const k = Math.min(A.flingK || 1, n);
+        for (let j = 0; j < k; j++) {
+          const e = cand[j % cand.length];
+          P.flings.push({ i: Math.round(j * n / k) % n, t: 0, e, hit: false, x: e.pos.x, y: e.pos.y + e.hr, z: e.pos.z });
+        }
+        P.flingCd = A.flingInt; SND.sfx('shotgun');
+      } else P.flingCd = 0.2;
     }
-  } else if (fl) fl = P.fling = null;
+  } else P.flings.length = 0;
   for (let i = 0; i < n; i++) {
     const a = P.yarnAng + i * Math.PI * 2 / n;
     const g = yarnBalls[i];
     let ox = P.pos.x + Math.cos(a) * r, oy = cy, oz = P.pos.z + Math.sin(a) * r;
-    if (fl && i === 0) {
+    const fl = P.flings.find(f => f.i === i);
+    if (fl) {
       fl.t += dt;
       const e = fl.e;
       if (!e.dead && targetable(e)) { fl.x = e.pos.x; fl.y = e.pos.y + e.hr; fl.z = e.pos.z; }
@@ -3257,7 +3268,7 @@ function updateYarn(dt, r = A.orbR, dmg = A.yarnDmg, src = 'weapon') {
           burst(fl.x, fl.y, fl.z, 0xff7ab8, 6);
         }
       }
-      if (fl.t >= 0.5) P.fling = fl = null;
+      if (fl.t >= 0.5) P.flings.splice(P.flings.indexOf(fl), 1);
     }
     g.position.set(ox, oy, oz);
     g.rotation.y += dt * 6; g.rotation.x += dt * 3;
@@ -3299,7 +3310,7 @@ function makeFish(x, y, z, vx, vy, vz, o) {
   g.position.set(x, y, z);
   g.scale.setScalar(o.scale || (o.small ? 0.6 : 1));
   scene.add(g);
-  fishes.push({ g, vel: new THREE.Vector3(vx, vy, vz), life: o.life || 4, dmg: o.dmg, r: o.r, small: !!o.small, src: o.src || 'weapon', tgt: o.tgt || null, split: o.split ?? A.splitN, kind: o.kind || '' });
+  fishes.push({ g, vel: new THREE.Vector3(vx, vy, vz), life: o.life || 4, dmg: o.dmg, r: o.r, small: !!o.small, src: o.src || 'weapon', tgt: o.tgt || null, split: o.split ?? A.splitN, kind: o.kind || '', bounce: !!o.bounce, hop: 0 });
 }
 function fireHoming() {
   const t = findTarget(26);
@@ -3308,7 +3319,7 @@ function fireHoming() {
   for (let i = 0; i < n; i++) {
     const a = (i - (n - 1) / 2) * 0.6 + (Math.random() - 0.5) * 0.2;
     const c = Math.cos(a), sn = Math.sin(a);
-    makeFish(P.pos.x, P.pos.y + R + 0.3, P.pos.z, (t.dx * c - t.dz * sn) * 6, 4, (t.dx * sn + t.dz * c) * 6, { dmg: A.fishDmg, r: A.blastR, tgt: t.e });
+    makeFish(P.pos.x, P.pos.y + R + 0.3, P.pos.z, (t.dx * c - t.dz * sn) * 6, 4, (t.dx * sn + t.dz * c) * 6, { dmg: A.fishDmg, r: A.blastR, tgt: t.e, bounce: S.evolved && S.weapon === 'homing' });
   }
   SND.sfx('jump');
   return true;
@@ -3318,7 +3329,10 @@ function fishBlast(f, hitE = null) {
   for (const e of enemies.slice()) {
     if (!targetable(e)) continue;
     const dx = e.pos.x - p.x, dy = e.pos.y + e.hr - p.y, dz = e.pos.z - p.z;
-    if (Math.hypot(dx, dy, dz) < f.r + e.hr) hitEnemy(e, f.dmg, dx, dz, 4, true, f.src);
+    if (Math.hypot(dx, dy, dz) >= f.r + e.hr) continue;
+    // 大招飛魚打頭目：不受子彈傷害上限影響，但一隻頭目至多吃到鎖定牠的飛魚數量的一半，其餘只有爆炸效果
+    if (f.src === 'ult' && e.boss && e.ultLeft !== undefined) { if (e.ultLeft > 0) { e.ultLeft--; hitEnemy(e, f.dmg, dx, dz, 4, false, 'ult'); } }
+    else hitEnemy(e, f.dmg, dx, dz, 4, true, f.src);
   }
   effect(p.x, Math.max(0.1, p.y - 0.5), p.z, 0xff9a3d, f.r, 0.25);
   burst(p.x, p.y, p.z, 0xffb74d, f.small ? 4 : 8, true);
@@ -3326,9 +3340,6 @@ function fishBlast(f, hitE = null) {
   if (f.small) return;
   // 分裂魚：分出青色小魚，優先追附近「其他」敵人；附近沒有別的敵人就繞回來打原目標
   if (f.split > 0) splitFish(p, f.split, hitE || f.tgt, f.src);
-  // 鯨群齊射：再分出 3 條小飛魚
-  if (S.evolved && S.weapon === 'homing' && f.src === 'weapon')
-    for (let i = 0; i < 3; i++) { const a = i * 2.09 + Math.random(); makeFish(p.x, p.y + 0.3, p.z, Math.cos(a) * 5, 3, Math.sin(a) * 5, { dmg: f.dmg * 0.4, r: f.r * 0.7, small: true, life: 2.5 }); }
 }
 const SPLIT_R = 8;
 function splitFish(p, n, orig, src) {
@@ -3347,10 +3358,33 @@ function mkBullet(x, y, z, vx, vy, vz, dmg, src) {
   scene.add(m);
   return { mesh: m, vel: new THREE.Vector3(vx, vy, vz), life: 0.5, dmg, pierce: 0, kb: 2, close: 0, ox: x, oz: z, hit: new Set(), src };
 }
+// 鯨群齊射（飛魚進化）：命中後彈跳一次，地面留下水波，躍起後飛向射程內另一個目標（盡量不和別條撞同一個）
+const HOP_R = 12;
+function fishHop(f, hitE) {
+  const p = f.g.position;
+  f.bounce = false; f.split = 0; f.hop = 0.4; f.life = 3; f.hopped = true;
+  effect(p.x, 0.08, p.z, 0x6fd8ff, 1.5, 0.55);
+  effect(p.x, 0.1, p.z, 0xe8fbff, 0.9, 0.45);
+  burst(p.x, 0.3, p.z, 0x9be4ff, 6);
+  const d = e => Math.hypot(e.pos.x - p.x, e.pos.z - p.z);
+  const taken = new Set(fishes.filter(o => o !== f && o.hopped).map(o => o.tgt));
+  const cand = enemies.filter(e => targetable(e) && e !== hitE && d(e) < HOP_R).sort((a, b) => d(a) - d(b));
+  f.tgt = cand.find(e => !taken.has(e)) || cand[0] || (targetable(hitE) ? hitE : null);
+  let hx = Math.random() - 0.5, hz = Math.random() - 0.5;
+  if (f.tgt) { hx = f.tgt.pos.x - p.x; hz = f.tgt.pos.z - p.z; }
+  const L = Math.hypot(hx, hz) || 1;
+  f.vel.set(hx / L * 3, 9, hz / L * 3);
+}
 function updateFishes(dt) {
   for (let i = fishes.length - 1; i >= 0; i--) {
     const f = fishes[i];
     f.life -= dt;
+    if (f.hop > 0) {
+      f.hop -= dt; f.vel.y -= 14 * dt;
+      const q = f.g.position; q.addScaledVector(f.vel, dt);
+      f.g.lookAt(q.x + f.vel.x, q.y + f.vel.y, q.z + f.vel.z);
+      continue;
+    }
     if (!f.tgt || !targetable(f.tgt)) {
       let best = null, bd = 1e9;
       for (const e of enemies) { if (!targetable(e)) continue; const d = e.pos.distanceToSquared(f.g.position); if (d < bd) { bd = d; best = e; } }
@@ -3368,6 +3402,7 @@ function updateFishes(dt) {
       if (!targetable(e)) continue;
       if (Math.hypot(e.pos.x - p.x, e.pos.y + e.hr - p.y, e.pos.z - p.z) < e.hr + 0.35) { boom = true; hitE = e; break; }
     }
+    if (boom && f.bounce && hitE) { fishBlast(f, hitE); fishHop(f, hitE); continue; }
     if (boom) { fishBlast(f, hitE); scene.remove(f.g); fishes.splice(i, 1); }
   }
 }
@@ -3437,6 +3472,8 @@ function fireUlt() {
     const d2 = e => (e.pos.x - P.pos.x) ** 2 + (e.pos.z - P.pos.z) ** 2;
     const list = enemies.filter(targetable).sort((a, b) => d2(a) - d2(b)).slice(0, 20);
     const n = Math.max(list.length, A.ultFish);
+    for (const e of enemies) if (e.boss) e.ultLeft = undefined;
+    for (const e of list) if (e.boss) { const k = Math.floor(n / list.length) + (list.indexOf(e) < n % list.length ? 1 : 0); e.ultLeft = Math.max(1, Math.floor(k / 2)); }
     for (let i = 0; i < n; i++) {
       const a = i / n * Math.PI * 2;
       makeFish(P.pos.x, P.pos.y + R + 0.5, P.pos.z, Math.cos(a) * 6, 6 + (i % 3) * 1.2, Math.sin(a) * 6, { dmg: A.ultDmg, r: 2.2, tgt: list.length ? list[i % list.length] : null, src: 'ult', split: 0, mat: ultFishMat, scale: 1.15, life: 4.5 });
@@ -3983,6 +4020,7 @@ function hitEnemy(e, dmg, dx = 0, dz = 0, kb = 0, isBullet = false, src = isBull
   if (e.puff > 0) dmg *= 0.5;
   const raw = e.boss && isBullet ? bossBulletDamage(e, dmg) : dmg;
   const dealt = sround(raw);
+  if (GUIDE_SRC.has(src)) playerHitSomething();
   S.dmgBy[src] = (S.dmgBy[src] || 0) + Math.max(0, Math.min(dealt, e.hp));
   e.hp -= dealt;
   e.flash = 0.12;
@@ -3996,6 +4034,50 @@ function hitEnemy(e, dmg, dx = 0, dz = 0, kb = 0, isBullet = false, src = isBull
   SND.sfx('hit');
   if (e.hp <= 0.001) killEnemy(e);
   else if (e.kind === 'squirrel' && e.ss === 'walk' && e.climbCd <= 0) squirrelClimb(e);
+}
+/* ---------- 敵人指引箭頭 ---------- */
+// 畫面裡沒有敵人、攻擊距離內沒有敵人、或 5 秒沒打到任何敵人（任一成立）：頭上出現微閃的紅色三角箭頭指向最近的敵人（生成中的也算），打到敵人才消失
+let guideArrow = null;
+const GUIDE_SRC = new Set(['weapon', 'ult', 'dash', 'chip']);
+function atkRange() {
+  const w = S.weapon;
+  if (w === 'shotgun') return A.sgRange + 1.5;
+  if (w === 'beam') return BASE.beamLen;
+  if (w === 'yarn') return A.orbR + (A.flingR || BASE.flingR);
+  if (w === 'homing') return 26;
+  if (w === 'pulse') return A.pulseR + 0.5;
+  return 28;
+}
+function playerHitSomething() { P.idleT = 0; P.guideOn = false; P.guideQuiet = 1.5; }
+function updateGuide(dt) {
+  if (!guideArrow) {
+    const sh = new THREE.Shape(); sh.moveTo(0, 0.42); sh.lineTo(-0.3, -0.2); sh.lineTo(0, -0.08); sh.lineTo(0.3, -0.2); sh.lineTo(0, 0.42);
+    const geo = new THREE.ShapeGeometry(sh); geo.rotateX(Math.PI / 2);
+    guideArrow = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xff2a3a, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: false, depthWrite: false }));
+    guideArrow.renderOrder = 6; guideArrow.visible = false; scene.add(guideArrow);
+  }
+  const live = S.mode === 'play' && S.phase === 'fight';
+  let near = null, nd = 1e9, onScreen = false, inRange = false;
+  if (live) {
+    const rng = atkRange();
+    for (const e of enemies) {
+      if (e.dead) continue;
+      const d = Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z);
+      if (d < nd) { nd = d; near = e; }
+      if (!onScreen) { _v.set(e.pos.x, e.pos.y + R * e.size, e.pos.z).project(camera); if (Math.abs(_v.x) <= 1 && Math.abs(_v.y) <= 1 && _v.z < 1) onScreen = true; }
+      if (!inRange && targetable(e) && d <= rng + e.hr) inRange = true;
+    }
+  }
+  P.guideQuiet = Math.max(0, (P.guideQuiet || 0) - dt);
+  if (!near) { P.guideOn = false; P.idleT = 0; guideArrow.visible = false; return; }
+  P.idleT = (P.idleT || 0) + dt;
+  if (!P.guideOn && P.guideQuiet <= 0 && (!onScreen || !inRange || P.idleT >= 5)) P.guideOn = true;
+  guideArrow.visible = !!P.guideOn;
+  if (!P.guideOn) return;
+  const dx = near.pos.x - P.pos.x, dz = near.pos.z - P.pos.z, L = Math.hypot(dx, dz) || 1;
+  guideArrow.position.set(P.pos.x + dx / L * 0.8, P.pos.y + R * 2 + 0.55 + 0.06 * Math.sin(S.time * 4), P.pos.z + dz / L * 0.8);
+  guideArrow.rotation.y = Math.atan2(dx, dz);
+  guideArrow.material.opacity = 0.65 + 0.3 * Math.abs(Math.sin(S.time * 3.2));
 }
 function killEnemy(e) {
   if (e.dead) return;
@@ -5774,7 +5856,7 @@ function clearWorld() {
   P.shield = false;
   P.inv = 0; P.hurtT = 0; P.dashT = 0; P.dashCd = 0; P.atkT = 0;
   P.dashN = A.dashMax; P.bounceCd = 0; P.airJumped = false; P.slamming = false; P.lagT = 0; P.dive = false; P.slowT = 0;
-  P.yarnAng = 0; P.yarnR = 0; P.fling = null; P.flingCd = BASE.flingInt; P.yarnBr = 0; P.pulseN = 0; P.airT = 0; P.dpId = -1; P.dpN = 0; P.noHitT = 0; P.poisonT = 0;
+  P.yarnAng = 0; P.yarnR = 0; P.flings = []; P.flingCd = BASE.flingInt; P.yarnBr = 0; P.pulseN = 0; P.airT = 0; P.dpId = -1; P.dpN = 0; P.idleT = 0; P.guideOn = false; P.guideQuiet = 0; if (guideArrow) guideArrow.visible = false; P.noHitT = 0; P.poisonT = 0;
   P.face.set(0, 0, 1);
   P.group.visible = true;
   hideBuffFx();
@@ -6851,6 +6933,8 @@ function update(rdt) {
   let dt = rdt;
   if (live && S.hitstop > 0) { S.hitstop = Math.max(0, S.hitstop - rdt); dt = rdt * 0.08; }
   const dtE = live ? dt : 0;
+  // 天賦三選一時玩家定格，但敵人消失、粒子這些背景動畫繼續跑完
+  const dtFx = live ? dt : S.mode === 'pick' ? rdt : 0;
   if (S.mode === 'boot') updateDemo(rdt);
   if (S.mode === 'pick') updatePickLock(rdt);
   if (S.mode === 'doors') updateDoorLock(rdt);
@@ -6869,18 +6953,19 @@ function update(rdt) {
     updateGlitch(rdt);
     updateHostiles(dt);
     playerContacts();
+    updateGuide(dt);
     if (S.mode === 'play') {
       if (S.phase === 'trans') updateTrans(dt);
       else updateWaves(dt);
     }
     if (S.mode === 'play') updateItems(dt);
   }
-  updateDying(dtE);
-  updateParticles(dtE);
-  updateEffects(dtE);
-  updateFlashes(dtE);
-  updateLasers(dtE);
-  updateTexts(dtE);
+  updateDying(dtFx);
+  updateParticles(dtFx);
+  updateEffects(dtFx);
+  updateFlashes(dtFx);
+  updateLasers(dtFx);
+  updateTexts(dtFx);
   updateBars();
   updateHud();
   updateSkills();
