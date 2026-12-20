@@ -58,6 +58,7 @@ body.canfs .fsBtn{display:inline-block}
 .artIco{width:1em;height:1em;object-fit:contain;vertical-align:-0.15em;display:inline-block}
 .artIco.face{border-radius:22%}
 .artIco.full{width:2.3em;height:3.45em}
+.artIco.ico{width:1.2em;height:1.2em;vertical-align:-0.25em}
 .card b .race{display:block;font-size:12px;font-weight:normal;opacity:.75;margin-top:2px}
 .card p.bio{font-style:italic;opacity:.85}
 .card b{display:block;font-size:20px;margin:8px 0}
@@ -445,7 +446,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.30.0', RELEASE = '2026-12-20';
+const VERSION = 'v0.31.0', RELEASE = '2026-12-20';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -802,7 +803,7 @@ writeSave();
 // 只防一般人直接下載圖檔，不是真正的保護（金鑰就在這份程式裡）
 const ART_BASE = (typeof globalThis.__ART_BASE === 'string') ? globalThis.__ART_BASE : 'https://meowroll-assets.fallcloud-lsk.workers.dev/';   // 素材包網址前綴（Cloudflare Worker，只讓 GitHub Pages 的遊戲讀取），結尾要有 /；空字串＝不載入
 // 素材包檔名帶內容雜湊：Worker 會把檔案快取一年，換圖時一定要換新檔名
-const ART_PACKS = { core: 'core-07158518.mrp' };
+const ART_PACKS = { icon: 'icon-36b7aa24.mrp', core: 'core-07158518.mrp' };
 const ART_SALT = 'meowroll-art|v1|FallCloud&Claude';
 const ART = { url: {}, packs: {}, listeners: [] };
 const artOn = () => !!ART_BASE && SAVE.gfx !== 'lite';
@@ -852,6 +853,15 @@ function artTex(key) {
   return artTexCache[key];
 }
 const charIco = (k, cls = '') => artIco('portrait_' + k, CHARS[k] ? CHARS[k].icon : '', 'face ' + cls);
+// 圖示：資料表每一項多一個 ico（介面用 HTML：有素材圖就是 <img>，沒有就是原本的 Emoji）；icon 仍是 Emoji，給純文字與畫布用
+function artIcons(table, cat, idKey) {
+  for (const [k, v] of Object.entries(table)) {
+    const id = idKey ? v[idKey] : k;
+    Object.defineProperty(v, 'ico', { get() { return artIco('icon_' + cat + '_' + id, v.icon, 'ico'); }, configurable: true });
+  }
+}
+const uiIco = (k, emoji) => artIco('icon_ui_' + k, emoji, 'ico');
+const CORE_ICO = () => uiIco('cores', '🌿');
 
 /* ---------- 成就（達成就送東西；已經有的解鎖改送 100 晶核） ---------- */
 const TT = () => SAVE.totals;
@@ -869,6 +879,8 @@ const ACH = [
   { id: 'crab100',icon: '🦀', name: '背後偷襲',   desc: '從側面或背後打倒 100 隻螃蟹', prog: () => [Math.min(TT().crabBack || 0, 100), 100], reward: { shell: 'jade' } },
   { id: 'endless',icon: '♾️', name: '混沌行者',   desc: '無盡混沌撐到第 20 關',         prog: () => [Math.min(TT().maxStage, 20), 20], reward: { trail: 'rainbow' } }
 ];
+artIcons(REGIONS, 'region'); artIcons({ chaos: CHAOS }, 'region'); artIcons(WEAPONS, 'weapon'); artIcons(EVOS, 'evo');
+artIcons(TAL, 'talent'); artIcons(CHIPS, 'chip'); artIcons(STAT_TREE, 'stat'); artIcons(ACH, 'ach', 'id');
 function rewardText(r) {
   if (r.cores) return `${r.cores} 晶核`;
   if (r.chip) return `晶片「${CHIPS[r.chip].name}」`;
@@ -2412,7 +2424,10 @@ const ITEM_KINDS = Object.keys(ITEM);
 const randItemKind = () => ITEM_KINDS[Math.floor(Math.random() * ITEM_KINDS.length)];
 const items = [];
 const iconTex = {};
+artIcons(ITEM, 'item');
 function iconTexture(kind) {
+  const at = artTex('icon_item_' + kind);   // 有素材圖就用圖
+  if (at) return at;
   if (iconTex[kind]) return iconTex[kind];
   const cv = document.createElement('canvas');
   cv.width = cv.height = 128;
@@ -5285,7 +5300,7 @@ function topHTML(meRank = 0, d = S.diff) {
   const list = d === 'daily' ? dailyTop() : loadTop(d);
   if (!list.length) return '尚無紀錄';
   return list.map((r, i) =>
-    `<div class="${i + 1 === meRank ? 'me' : ''}">${i + 1}. ${r.score.toLocaleString()} 分　${fmtDate(r.ts)}${r.endless ? `　∞ 第 ${r.wave} 關` : r.win ? '　🏆' : ''}　${r.char && CHARS[r.char] ? charIco(r.char) : ''}${r.weapon && WEAPONS[r.weapon] ? WEAPONS[r.weapon].icon : ''}${(r.chips || []).map(k => CHIPS[k] ? CHIPS[k].icon : '').join('')}</div>`
+    `<div class="${i + 1 === meRank ? 'me' : ''}">${i + 1}. ${r.score.toLocaleString()} 分　${fmtDate(r.ts)}${r.endless ? `　∞ 第 ${r.wave} 關` : r.win ? '　' + uiIco('trophy', '🏆') : ''}　${r.char && CHARS[r.char] ? charIco(r.char) : ''}${r.weapon && WEAPONS[r.weapon] ? WEAPONS[r.weapon].icon : ''}${(r.chips || []).map(k => CHIPS[k] ? CHIPS[k].icon : '').join('')}</div>`
   ).join('');
 }
 
@@ -5302,13 +5317,13 @@ function weaponChip() {
   const w = WEAPONS[S.weapon], ch = CHARS[S.char];
   const name = S.evolved ? '★' + EVOS[S.weapon].name : w.name;
   return `<span class="chip" style="border-color:var(--gold)" title="${ch.race}：${ch.passive}">${charIco(S.char)} ${ch.name}</span>` +
-    `<span class="chip" style="border-color:var(--gold)" title="${w.name}">${w.icon} ${name}</span>` +
-    S.tempChips.map(k => `<span class="chip" title="臨時晶片">${CHIPS[k].icon} ${CHIPS[k].name}（臨時）</span>`).join('') +
-    S.chips.map(k => `<span class="chip" style="border-color:var(--gold)" title="${CHIPS[k].name}：${CHIPS[k].desc}">${CHIPS[k].icon} ${CHIPS[k].name}</span>`).join('');
+    `<span class="chip" style="border-color:var(--gold)" title="${w.name}">${S.evolved ? EVOS[S.weapon].ico : w.ico} ${name}</span>` +
+    S.tempChips.map(k => `<span class="chip" title="臨時晶片">${CHIPS[k].ico} ${CHIPS[k].name}（臨時）</span>`).join('') +
+    S.chips.map(k => `<span class="chip" style="border-color:var(--gold)" title="${CHIPS[k].name}：${CHIPS[k].desc}">${CHIPS[k].ico} ${CHIPS[k].name}</span>`).join('');
 }
 function chipsHTML() {
   return TAL_KEYS.filter(k => T[k] > 0)
-    .map(k => `<span class="chip" title="${TAL[k].name}：${TAL[k].desc}">${TAL[k].icon} Lv${T[k]}</span>`)
+    .map(k => `<span class="chip" title="${TAL[k].name}：${TAL[k].desc}">${TAL[k].ico} Lv${T[k]}</span>`)
     .join('');
 }
 function buffsHTML() {
@@ -5403,7 +5418,7 @@ function openPick(gold) {
       const ev = EVOS[S.weapon];
       const card = document.createElement('div');
       card.className = 'card gold';
-      card.innerHTML = `<div class="key">${i + 1}</div><div class="ico">${ev.icon}</div><b>★ 武器進化：${ev.name}</b><div class="lv">${WEAPONS[S.weapon].name} → ${ev.name}</div><p>${ev.desc}</p>`;
+      card.innerHTML = `<div class="key">${i + 1}</div><div class="ico">${ev.ico}</div><b>★ 武器進化：${ev.name}</b><div class="lv">${WEAPONS[S.weapon].name} → ${ev.name}</div><p>${ev.desc}</p>`;
       card.addEventListener('click', () => choosePick(i));
       box.appendChild(card);
       return;
@@ -5423,7 +5438,7 @@ function openPick(gold) {
     card.className = 'card' + (gold ? ' gold' : '');
     card.innerHTML =
       `<div class="key">${i + 1}</div>` +
-      `<div class="ico">${def.icon}</div>` +
+      `<div class="ico">${def.ico}</div>` +
       `<b>${def.name}</b>` +
       `<div class="lv">Lv ${T[k]} → ${next}</div>` +
       `<p>${def.desc}</p>`;
@@ -5487,6 +5502,7 @@ const EVENTS = {
   shop:      { icon: '🐟', name: '小魚乾商店', desc: `用本局撿到的小魚乾買一片臨時晶片（每片 ${FISH_PRICE} 條，本局有效）` },
   challenge: { icon: '⚔️', name: '挑戰房', desc: '30 秒內打倒 3 隻菁英，成功就拿一次金色天賦（+2 級）' }
 };
+artIcons(EVENTS, 'event');
 function openEvent() {
   S.mode = 'event';
   S.evMode = 'pick';
@@ -5508,7 +5524,7 @@ function renderEvent() {
       const d = EVENTS[k];
       const card = document.createElement('div');
       card.className = 'card';
-      card.innerHTML = `<div class="key">${i + 1}</div><div class="ico">${d.icon}</div><b>${d.name}</b><p>${d.desc}</p>`;
+      card.innerHTML = `<div class="key">${i + 1}</div><div class="ico">${d.ico}</div><b>${d.name}</b><p>${d.desc}</p>`;
       card.addEventListener('click', () => chooseEvent(i));
       box.appendChild(card);
     });
@@ -5518,7 +5534,7 @@ function renderEvent() {
       const c = CHIPS[k], can = S.fish >= FISH_PRICE;
       const card = document.createElement('div');
       card.className = 'card' + (can ? '' : ' lock');
-      card.innerHTML = `<div class="key">${i + 1}</div><div class="ico">${c.icon}</div><b>${c.name}</b><p>${c.desc}</p><p class="cost">代價：${c.cost}</p><p class="ult">🐟 ${FISH_PRICE}</p>`;
+      card.innerHTML = `<div class="key">${i + 1}</div><div class="ico">${c.ico}</div><b>${c.name}</b><p>${c.desc}</p><p class="cost">代價：${c.cost}</p><p class="ult">${uiIco('fish', '🐟')} ${FISH_PRICE}</p>`;
       card.addEventListener('click', () => chooseEvent(i));
       box.appendChild(card);
     });
@@ -5628,7 +5644,7 @@ function openDoors() {
     const r = REGIONS[k];
     const card = document.createElement('div');
     card.className = 'card';
-    card.innerHTML = `<div class="key">${i + 1}</div>` + (isNewContent(r) ? '<div class="newTag">NEW</div>' : '') + `<div class="ico">${r.icon}</div><b>${r.name}</b>` +
+    card.innerHTML = `<div class="key">${i + 1}</div>` + (isNewContent(r) ? '<div class="newTag">NEW</div>' : '') + `<div class="ico">${r.ico}</div><b>${r.name}</b>` +
       `<p class="dl"><span>地形</span>　${r.tDesc}</p>` +
       `<p class="dl"><span>陷阱</span>　${r.trDesc}</p>` +
       `<p class="dl"><span>敵人</span>　${r.enemies.map(e => KIND_NAME[e]).join('、')}</p>` +
@@ -5713,7 +5729,7 @@ function dailyCfg(date = todayKey()) {
   return { date, seed, char: pick(dailyKeys(CHARS, date)), weapon: pick(dailyKeys(WEAPONS, date)), chips: shuffle(dailyKeys(CHIPS, date)).slice(0, 2), route: shuffle(dailyKeys(REGIONS, date)).slice(0, REGION_COUNT) };
 }
 function dailyText(c) {
-  return `${charIco(c.char)}${CHARS[c.char].name}・${WEAPONS[c.weapon].icon}${WEAPONS[c.weapon].name}・${c.chips.map(k => CHIPS[k].icon + CHIPS[k].name).join('、')}<br>路線：${c.route.map(k => REGIONS[k].icon + REGIONS[k].name).join(' → ')}`;
+  return `${charIco(c.char)}${CHARS[c.char].name}・${WEAPONS[c.weapon].ico}${WEAPONS[c.weapon].name}・${c.chips.map(k => CHIPS[k].ico + CHIPS[k].name).join('、')}<br>路線：${c.route.map(k => REGIONS[k].ico + REGIONS[k].name).join(' → ')}`;
 }
 function dailyTop() {
   if (SAVE.daily.date !== todayKey()) { SAVE.daily = { date: todayKey(), top: [] }; }
@@ -5916,7 +5932,7 @@ function renderOnline() {
     const me = AUTH.user && AUTH.user.uid;
     list.innerHTML = rows.map((r, i) =>
       `<div class="rk${me && r.uid === me ? ' me' : ''}"><span class="n">${i + 1}.</span><span class="nm">${esc(r.name)}</span>` +
-      `<span>${CHARS[r.char] ? charIco(r.char) : ''}${WEAPONS[r.weapon] ? WEAPONS[r.weapon].icon : ''}</span>` +
+      `<span>${CHARS[r.char] ? charIco(r.char) : ''}${WEAPONS[r.weapon] ? WEAPONS[r.weapon].ico : ''}</span>` +
       `<span>第 ${esc(r.stage)} 關${r.win ? '🏆' : ''}</span><span class="sc">${Number(r.score).toLocaleString()}</span></div>`).join('');
   }).catch(() => { if (seq === onSeq) $('onStatus').textContent = '目前連不上線上排行（可能沒有網路），遊戲照常可以玩。'; });
 }
@@ -6002,6 +6018,7 @@ async function boot() {
   }
   // 2. 美術素材（背景下載，最多等 2.5 秒，沒等到就先用 Emoji，載好再換上）
   const artP = loadPack('core');
+  loadPack('icon');   // 圖示包不等，載好會自動換上
   // 3. 登入狀態與雲端存檔
   bootStatus('檢查雲端存檔…');
   await Promise.race([initAuth(), new Promise(r => setTimeout(r, 5000))]);
@@ -6298,7 +6315,7 @@ function refreshMenu() {
   $('topMenuT').textContent = `最高分（${DIFFS[SAVE.last.diff].name}）`;
   const et = loadTop(SAVE.last.diff + '-endless');
   $('topMenu').innerHTML = topHTML(0, SAVE.last.diff) + (et.length ? `<div>∞ 無盡最佳：${et[0].score.toLocaleString()} 分（第 ${et[0].wave} 關）</div>` : '');
-  $('coreMenu').textContent = `🌿 貓薄荷晶核：${SAVE.cores}`;
+  $('coreMenu').innerHTML = `${CORE_ICO()} 貓薄荷晶核：${SAVE.cores}`;
 }
 function openShop() {
   if (S.mode !== 'menu') return;
@@ -6338,8 +6355,8 @@ function shopRows() {
   } else if (shopTab === 'weapon') {
     for (const k of WEAPON_KEYS) {
       const w = WEAPONS[k], own = SAVE.own.weapons.includes(k);
-      rows.push(own ? srow(w.icon, w.name, w.desc, '已擁有', null, 'own', true)
-        : srow(w.icon, w.name, w.desc, `🌿 ${PRICE.weapon[k]}`, () => { if (spend(PRICE.weapon[k])) SAVE.own.weapons.push(k); }, '', SAVE.cores < PRICE.weapon[k]));
+      rows.push(own ? srow(w.ico, w.name, w.desc, '已擁有', null, 'own', true)
+        : srow(w.ico, w.name, w.desc, `🌿 ${PRICE.weapon[k]}`, () => { if (spend(PRICE.weapon[k])) SAVE.own.weapons.push(k); }, '', SAVE.cores < PRICE.weapon[k]));
     }
   } else if (shopTab === 'chip') {
     rows.push(SAVE.slot3 ? srow('🧩', '第 3 晶片格', '出發時可以裝 3 片晶片', '已擁有', null, 'own', true)
@@ -6348,19 +6365,19 @@ function shopRows() {
       const c = CHIPS[k], own = SAVE.own.chips.includes(k), lv = SAVE.chipLv[k] || 1;
       if (!own) {
         const a = ACH.find(x => x.reward.chip === k && !SAVE.ach[x.id]);
-        rows.push(srow(c.icon, c.name, `${c.desc}（代價：${c.cost}）` + (a ? `　也可由成就「${a.name}」取得` : ''), `🌿 ${PRICE.chip[k]}`,
+        rows.push(srow(c.ico, c.name, `${c.desc}（代價：${c.cost}）` + (a ? `　也可由成就「${a.name}」取得` : ''), `🌿 ${PRICE.chip[k]}`,
           () => { if (spend(PRICE.chip[k])) SAVE.own.chips.push(k); }, '', SAVE.cores < PRICE.chip[k]));
       } else if (lv < 3) {
         const cost = PRICE.chipUp[lv];
-        rows.push(srow(c.icon, `${c.name} Lv${lv} → Lv${lv + 1}`, `好處變大，代價不變：${c.desc}`, `🌿 ${cost}`,
+        rows.push(srow(c.ico, `${c.name} Lv${lv} → Lv${lv + 1}`, `好處變大，代價不變：${c.desc}`, `🌿 ${cost}`,
           () => { if (spend(cost)) SAVE.chipLv[k] = lv + 1; }, '', SAVE.cores < cost));
-      } else rows.push(srow(c.icon, `${c.name} Lv3`, c.desc, '已滿級', null, 'own', true));
+      } else rows.push(srow(c.ico, `${c.name} Lv3`, c.desc, '已滿級', null, 'own', true));
     }
   } else if (shopTab === 'stat') {
     for (const k of STAT_KEYS) {
       const d = STAT_TREE[k], lv = SAVE.stats[k];
-      if (lv >= 3) rows.push(srow(d.icon, `${d.name} Lv3`, d.desc + '（已滿級）', '已滿級', null, 'own', true));
-      else rows.push(srow(d.icon, `${d.name} Lv${lv} → Lv${lv + 1}`, d.desc + '（每級）', `🌿 ${d.cost[lv]}`,
+      if (lv >= 3) rows.push(srow(d.ico, `${d.name} Lv3`, d.desc + '（已滿級）', '已滿級', null, 'own', true));
+      else rows.push(srow(d.ico, `${d.name} Lv${lv} → Lv${lv + 1}`, d.desc + '（每級）', `🌿 ${d.cost[lv]}`,
         () => { if (spend(d.cost[lv])) SAVE.stats[k] = lv + 1; }, '', SAVE.cores < d.cost[lv]));
     }
   } else if (shopTab === 'look') {
@@ -6395,14 +6412,14 @@ function shopRows() {
   } else {
     for (const a of ACH) {
       const [v, need] = a.prog(), done = !!SAVE.ach[a.id];
-      rows.push(srow(a.icon, a.name, `${a.desc}　獎勵：${rewardText(a.reward)}` + (done ? '' : `　（${Math.min(v, need).toLocaleString()} / ${need.toLocaleString()}）`),
+      rows.push(srow(a.ico, a.name, `${a.desc}　獎勵：${rewardText(a.reward)}` + (done ? '' : `　（${Math.min(v, need).toLocaleString()} / ${need.toLocaleString()}）`),
         done ? '✓ 已達成' : '未達成', null, done ? 'own' : '', true));
     }
   }
   return rows;
 }
 function renderShop() {
-  $('coreShop').textContent = `🌿 貓薄荷晶核：${SAVE.cores}`;
+  $('coreShop').innerHTML = `${CORE_ICO()} 貓薄荷晶核：${SAVE.cores}`;
   const tabs = $('shopTabs');
   tabs.innerHTML = '';
   for (const [k, name] of SHOP_TABS) {
@@ -6459,7 +6476,7 @@ function renderChars() {
     const c = CHARS[k], own = SAVE.own.chars.includes(k);
     const card = document.createElement('div');
     card.className = 'card' + (useChar() === k ? ' sel' : '') + (own ? '' : ' lock');
-    card.innerHTML = `<div class="ico">${own ? artIco('full_' + k, charIco(k), 'full') : '🔒'}</div><b>${c.name}<small class="race">${c.race}</small></b><p class="bio">${c.bio}</p><p>${c.passive}</p><p class="ult">預設武器：${WEAPONS[c.weapon].name}</p>` +
+    card.innerHTML = `<div class="ico">${own ? artIco('full_' + k, charIco(k), 'full') : uiIco('lock', '🔒')}</div><b>${c.name}<small class="race">${c.race}</small></b><p class="bio">${c.bio}</p><p>${c.passive}</p><p class="ult">預設武器：${WEAPONS[c.weapon].name}</p>` +
       (own ? '' : `<p class="cost">在成長商店解鎖</p>`);
     card.addEventListener('click', () => chooseChar(k));
     box.appendChild(card);
@@ -6488,10 +6505,10 @@ function renderSummary() {
   const c = CHARS[useChar()], w = WEAPONS[useWeapon()], chips = useChips().slice(0, chipSlots());
   const rows = [
     ['char', charIco(useChar()), '角色', `${c.name}・${c.race}`, c.passive],
-    ['wpn', w.icon, '武器', w.name, '大招：' + w.ult],
+    ['wpn', w.ico, '武器', w.name, '大招：' + w.ult],
     ['chip', chips.length ? '🔧' : '➕', `晶片 ${chips.length} / ${chipSlots()}`,
       chips.length ? chips.map(k => CHIPS[k].name + ((SAVE.chipLv[k] || 1) > 1 ? ' Lv' + SAVE.chipLv[k] : '')).join('、') : '還沒裝晶片',
-      chips.length ? '<span class="chipIcos">' + chips.map(k => CHIPS[k].icon).join('') + '</span>' : '點這裡裝上晶片']
+      chips.length ? '<span class="chipIcos">' + chips.map(k => CHIPS[k].ico).join('') + '</span>' : '點這裡裝上晶片']
   ];
   for (const [pg, ico, label, name, sub] of rows) {
     const r = document.createElement('div');
@@ -6510,7 +6527,7 @@ function renderLoadout() {
     const card = document.createElement('div');
     const own = SAVE.own.weapons.includes(k);
     card.className = 'card' + (useWeapon() === k ? ' sel' : '') + (own ? '' : ' lock');
-    card.innerHTML = `<div class="key">${i + 1}</div><div class="ico">${own ? w.icon : '🔒'}</div><b>${w.name}</b>` +
+    card.innerHTML = `<div class="key">${i + 1}</div><div class="ico">${own ? w.ico : uiIco('lock', '🔒')}</div><b>${w.name}</b>` +
       `<p>${w.desc}</p><p class="ult">大招：${w.ult}</p>` + (own ? '' : `<p class="cost">在成長商店解鎖（${PRICE.weapon[k]} 晶核）</p>`);
     card.addEventListener('click', () => chooseWeapon(k));
     box.appendChild(card);
@@ -6548,8 +6565,8 @@ function renderChips() {
     const lv = SAVE.chipLv[k] || 1;
     // 這片晶片能讓目前選的武器進化：多一行醒目的說明
     const w = useWeapon(), ev = WEAPONS[w] && EVOS[w] && EVOS[w].chip === k ? EVOS[w] : null;
-    card.innerHTML = `<div class="ico">${own ? c.icon : '🔒'}</div><b>${c.name}${own && lv > 1 ? ' Lv' + lv : ''}</b><p>${c.desc}</p><p class="cost">代價：${c.cost}</p>` +
-      (ev ? `<p class="evoTip">可使${WEAPONS[w].name}進化為${ev.icon}${ev.name}：${ev.desc}</p>` : '') +
+    card.innerHTML = `<div class="ico">${own ? c.ico : uiIco('lock', '🔒')}</div><b>${c.name}${own && lv > 1 ? ' Lv' + lv : ''}</b><p>${c.desc}</p><p class="cost">代價：${c.cost}</p>` +
+      (ev ? `<p class="evoTip">可使${WEAPONS[w].name}進化為${ev.ico}${ev.name}：${ev.desc}</p>` : '') +
       (own ? '' : `<p class="cost">在成長商店解鎖</p>`);
     card.addEventListener('click', () => toggleChip(k));
     box.appendChild(card);
@@ -6637,11 +6654,11 @@ function endRun(win) {
     `<b style="font-size:26px;color:var(--gold)">${S.score.toLocaleString()} 分</b>${rank ? `　<span style="color:var(--gold)">第 ${rank} 名！</span>` : ''}<br>` +
     (win ? `通關獎勵 +${bonus.toLocaleString()}（含剩餘血量${tbonus ? `、通關時間 +${tbonus.toLocaleString()}` : ''}）<br>` : '') +
     `${win ? '通關' : '撐過'} ${cleared} 關　時間 ${fmtTime(S.time)}　擊殺 ${S.kills}　頭目 ${S.bossKills}` +
-    (S.route.length ? `<br>路線：${S.route.map(k => REGIONS[k].icon + REGIONS[k].name).join(' → ')}` : '') +
+    (S.route.length ? `<br>路線：${S.route.map(k => REGIONS[k].ico + REGIONS[k].name).join(' → ')}` : '') +
     statsLine(win) +
-    `<br>難度：${D().name}　<span style="color:#9bff6e">🌿 獲得 ${earned} 貓薄荷晶核（共 ${SAVE.cores}）</span>` +
+    `<br>難度：${D().name}　<span style="color:#9bff6e">${CORE_ICO()} 獲得 ${earned} 貓薄荷晶核（共 ${SAVE.cores}）</span>` +
     newDiff.map(k => `<br><span style="color:var(--gold)">🔓 解鎖難度「${DIFFS[k].name}」</span>`).join('') +
-    got.map(a => `<br><span style="color:var(--gold)">${a.icon} 達成成就「${a.name}」：獲得${rewardText(a.reward)}</span>`).join('');
+    got.map(a => `<br><span style="color:var(--gold)">${a.ico} 達成成就「${a.name}」：獲得${rewardText(a.reward)}</span>`).join('');
   $('overTalents').innerHTML = weaponChip() + (chipsHTML() || '<span class="chip">尚未取得天賦</span>');
   $('topOver').innerHTML = S.daily ? `<b>今日挑戰前三名（${SAVE.daily.date}）</b><br>` + topHTML(rank, 'daily') : S.endless ? `<b>無盡榜（${D().name}）</b><br>` + topHTML(rank, S.diff + '-endless') : `<b>通關榜（${D().name}）</b><br>` + topHTML(rank);
   refreshMenu();
@@ -6655,7 +6672,7 @@ function statsLine(win) {
   if (tot > 0) h += '<br><small>傷害來源：' + Object.entries(S.dmgBy).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
     .map(([k, v]) => `${SRC_NAME[k] || k} ${Math.round(v / tot * 100)}%`).join('、');
   const topT = TAL_KEYS.filter(k => T[k] > 0).sort((a, b) => T[b] - T[a])[0];
-  if (topT) h += `　最高天賦：${TAL[topT].icon}${TAL[topT].name} Lv${T[topT]}`;
+  if (topT) h += `　最高天賦：${TAL[topT].ico}${TAL[topT].name} Lv${T[topT]}`;
   if (!win && P.hp <= 0 && S.lastBy) h += `　倒在：${S.lastBy}`;
   return h + (h ? '</small>' : '');
 }
@@ -6916,7 +6933,7 @@ ART.listeners.push(artRefresh);
 $('gfxBtn').addEventListener('click', () => {
   SAVE.gfx = SAVE.gfx === 'lite' ? 'full' : 'lite';
   writeSave(); syncGfxUI(); artRefresh();
-  if (SAVE.gfx === 'full') loadPack('core');
+  if (SAVE.gfx === 'full') { loadPack('core'); loadPack('icon'); }
 });
 syncGfxUI();
 function toggleMute() { SAVE.audio.mute = !SAVE.audio.mute; SND.init(); SND.apply(); syncAudioUI(); writeSave(); }
