@@ -446,7 +446,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.32.0', RELEASE = '2026-12-20';
+const VERSION = 'v0.33.0', RELEASE = '2026-12-21';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -479,17 +479,17 @@ const BOSS_DATA = {
   beaver: { name: '河狸工頭', pats: [['charge', 'dam', 'logroll'], 'volley', 'ring'] },
   owlking:{ name: '貓頭鷹長老', pats: [['dive', 'feather', 'ring'], 'gust', 'spiral'] }
 };
-// 配色主題：sky 天空、g1/g2 地板格子、plat 平台、holo 全息光
+// 配色主題：key 場景素材包代碼、sky 天空、g1/g2 地板格子、plat 平台、holo 全息光
 const THEMES = [
-  { name: '草原', sky: 0x9fd8ff, g1: 0x8fd16a, g2: 0x7fc35c, plat: 0xd9b26f, holo: 0x00e5ff },
-  { name: '沙漠', sky: 0xffd6a5, g1: 0xe7c27a, g2: 0xd9ae5e, plat: 0xb5654a, holo: 0xffb74d },
-  { name: '花園', sky: 0xc9b8ff, g1: 0xb6a6f0, g2: 0xa895e6, plat: 0x6f5bb5, holo: 0xff7ad9 },
-  { name: '沼澤', sky: 0x8fd9c8, g1: 0x6fb9a0, g2: 0x5ea88f, plat: 0x2f6e66, holo: 0x9bff6e },
-  { name: '夜色', sky: 0x2a3556, g1: 0x4c5b7a, g2: 0x3f4d6b, plat: 0x9aa8c7, holo: 0x7fffd4 },
-  { name: '冰原', sky: 0xd8f2ff, g1: 0xeaf8ff, g2: 0xcfe9f7, plat: 0x8fc8e6, holo: 0x3fb8ff },
-  { name: '熔岩', sky: 0x3a1f1f, g1: 0x5a2e22, g2: 0x4a261c, plat: 0x8a5a3a, holo: 0xff7a1a },
-  { name: '溪谷', sky: 0xbfe8ff, g1: 0x9ccf7a, g2: 0x8cc36a, plat: 0x8a8f99, holo: 0x46d1ff },
-  { name: '森林', sky: 0x6f8f7e, g1: 0x5a8a4c, g2: 0x4f7a43, plat: 0x6b4a2f, holo: 0xc38bff }
+  { key: 'meadow', name: '草原', sky: 0x9fd8ff, g1: 0x8fd16a, g2: 0x7fc35c, plat: 0xd9b26f, holo: 0x00e5ff },
+  { key: 'desert', name: '沙漠', sky: 0xffd6a5, g1: 0xe7c27a, g2: 0xd9ae5e, plat: 0xb5654a, holo: 0xffb74d },
+  { key: 'garden', name: '花園', sky: 0xc9b8ff, g1: 0xb6a6f0, g2: 0xa895e6, plat: 0x6f5bb5, holo: 0xff7ad9 },
+  { key: 'swamp', name: '沼澤', sky: 0x8fd9c8, g1: 0x6fb9a0, g2: 0x5ea88f, plat: 0x2f6e66, holo: 0x9bff6e },
+  { key: 'night', name: '夜色', sky: 0x2a3556, g1: 0x4c5b7a, g2: 0x3f4d6b, plat: 0x9aa8c7, holo: 0x7fffd4 },
+  { key: 'ice', name: '冰原', sky: 0xd8f2ff, g1: 0xeaf8ff, g2: 0xcfe9f7, plat: 0x8fc8e6, holo: 0x3fb8ff },
+  { key: 'lava', name: '熔岩', sky: 0x3a1f1f, g1: 0x5a2e22, g2: 0x4a261c, plat: 0x8a5a3a, holo: 0xff7a1a },
+  { key: 'river', name: '溪谷', sky: 0xbfe8ff, g1: 0x9ccf7a, g2: 0x8cc36a, plat: 0x8a8f99, holo: 0x46d1ff },
+  { key: 'forest', name: '森林', sky: 0x6f8f7e, g1: 0x5a8a4c, g2: 0x4f7a43, plat: 0x6b4a2f, holo: 0xc38bff }
 ];
 // 區域：三關一組（兩關小兵＋一關頭目）。theme 為 THEMES 的索引；terrain 地形；traps 陷阱；enemies 特色敵人；boss 頭目
 const REGIONS = {
@@ -803,7 +803,9 @@ writeSave();
 // 只防一般人直接下載圖檔，不是真正的保護（金鑰就在這份程式裡）
 const ART_BASE = (typeof globalThis.__ART_BASE === 'string') ? globalThis.__ART_BASE : 'https://meowroll-assets.fallcloud-lsk.workers.dev/';   // 素材包網址前綴（Cloudflare Worker，只讓 GitHub Pages 的遊戲讀取），結尾要有 /；空字串＝不載入
 // 素材包檔名帶內容雜湊：Worker 會把檔案快取一年，換圖時一定要換新檔名
-const ART_PACKS = { icon: 'icon-36b7aa24.mrp', core: 'core-07158518.mrp' };
+const ART_PACKS = { icon: 'icon-36b7aa24.mrp', core: 'core-07158518.mrp',
+  // 場景材質：每個主題一包，進入該區域才載入
+  scene_meadow: 'scene_meadow-771c59be.mrp', scene_desert: 'scene_desert-ccdd5045.mrp', scene_garden: 'scene_garden-3d482181.mrp', scene_swamp: 'scene_swamp-0016cbd9.mrp', scene_night: 'scene_night-7b06bf51.mrp', scene_ice: 'scene_ice-afc29364.mrp', scene_lava: 'scene_lava-622d9aa1.mrp', scene_river: 'scene_river-77c3ef6c.mrp', scene_forest: 'scene_forest-2db7da4a.mrp' };
 const ART_SALT = 'meowroll-art|v1|FallCloud&Claude';
 const ART = { url: {}, packs: {}, listeners: [] };
 const artOn = () => !!ART_BASE && SAVE.gfx !== 'lite';
@@ -1268,15 +1270,37 @@ function checker(a, b) {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+// 場景材質（第 4 階段）：每個主題一個素材包 scene_<key>，有圖就換上，沒有就維持棋盤格與純色
+const TILE_FLOOR = 4, TILE_PLAT = 2;   // 一張材質在場上代表幾個單位（地板 512px＝4 格、平台 512px＝2 格）
+const sceneTex = key => { const t = artTex(key); if (t) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+// 地板材質上淡淡疊一層棋盤格，保留「投影場地」的格子感
+const gridMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false });
+const gridPlane = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), gridMat);
+gridPlane.rotation.x = -Math.PI / 2; gridPlane.position.y = 0.004; gridPlane.renderOrder = -1;
+scene.add(gridPlane);
+(() => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 2;
+  const g = cv.getContext('2d'); g.clearRect(0, 0, 2, 2); g.fillStyle = '#fff'; g.fillRect(0, 0, 1, 1); g.fillRect(1, 1, 1, 1);
+  const t = new THREE.CanvasTexture(cv); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10, 10);
+  gridMat.alphaMap = t;
+})();
+let groundChecker = null;
+function skinGround() {
+  const tx = theme.key ? sceneTex('floor_' + theme.key) : null;
+  if (tx) { tx.repeat.set(40 / TILE_FLOOR, 40 / TILE_FLOOR); groundMat.map = tx; gridMat.opacity = 0.07; }
+  else { if (!groundChecker) groundChecker = checker(theme.g1, theme.g2); groundMat.map = groundChecker; gridMat.opacity = 0; }
+  groundMat.needsUpdate = true;
+}
 function applyTheme(i = 0) {
   lastTheme = i;
   theme = THEMES[i];
   scene.background = new THREE.Color(theme.sky);
   scene.fog = new THREE.Fog(theme.sky, 30, 90);
-  const old = groundMat.map;
-  groundMat.map = checker(theme.g1, theme.g2);
-  groundMat.needsUpdate = true;
-  if (old) old.dispose();
+  if (groundChecker) groundChecker.dispose();
+  groundChecker = null;
+  skinGround();
+  if (theme.key) loadPack('scene_' + theme.key);   // 載好後 sceneRefresh 會換上材質
   scanLine.material.color.setHex(theme.holo);
   document.documentElement.style.setProperty('--acc', hex(theme.holo));
 }
@@ -1441,18 +1465,67 @@ function genLayout(terrain = 'open') {
   }
   return res;
 }
-function makePlat(l) {
+// 平台的側面與頂面是兩個材質；p.mat 把設定同時套到兩個（出現、消失的動畫沿用原本的寫法）
+class MatPair {
+  constructor(ms, lines) { this.ms = ms; this.lines = lines; }
+  get opacity() { return this.ms[0].opacity; }
+  set opacity(v) { for (const m of this.ms) m.opacity = v; if (this.lines) this.lines.opacity = 0.85 * v; }
+  set wireframe(v) { for (const m of this.ms) m.wireframe = v; }
+  get wireframe() { return this.ms[0].wireframe; }
+  set transparent(v) { for (const m of this.ms) m.transparent = v; }
+  set emissiveIntensity(v) { for (const m of this.ms) m.emissiveIntensity = v; }
+  dispose() { for (const m of this.ms) m.dispose(); }
+}
+// 方塊每一面的貼圖座標改成依實際尺寸重複（材質是共用的，不能各自設 repeat）；stretch 的面維持 0~1
+function boxUV(geo, sx, h, sz, tile, stretchTop) {
+  const uv = geo.attributes.uv, dims = [[sz, h], [sz, h], [sx, sz], [sx, sz], [sx, h], [sx, h]];
+  for (let f = 0; f < 6; f++) {
+    if (stretchTop && (f === 2 || f === 3)) continue;
+    const [w, hh] = dims[f];
+    for (let v = f * 4; v < f * 4 + 4; v++) uv.setXY(v, uv.getX(v) * w / tile, uv.getY(v) * hh / tile);
+  }
+  uv.needsUpdate = true;
+}
+function platColor(l) {
   const tall = l.h > 3.5;
-  const col = l.mush ? new THREE.Color(0xd65a5a) : tall ? new THREE.Color(theme.plat).multiplyScalar(0.75) : l.stone ? new THREE.Color(theme.plat) : l.h < 1 ? new THREE.Color(theme.g2).lerp(new THREE.Color(0x3fae5a), 0.5) : new THREE.Color(theme.plat);
-  const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.8, wireframe: true, transparent: true, opacity: 0.95, emissive: theme.holo, emissiveIntensity: 0.5 });
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(l.sx, l.h, l.sz), mat);
+  return l.mush ? new THREE.Color(0xd65a5a) : tall ? new THREE.Color(theme.plat).multiplyScalar(0.75) : l.stone ? new THREE.Color(theme.plat) : l.h < 1 ? new THREE.Color(theme.g2).lerp(new THREE.Color(0x3fae5a), 0.5) : new THREE.Color(theme.plat);
+}
+// 依平台種類選材質（側面, 頂面）；沒有素材圖就回傳 null
+function platTex(p) {
+  if (p.mush) { const t = sceneTex('tex_mushcap'); return t ? [t, t] : null; }
+  const k = p.themeKey; if (!k) return null;
+  const side = sceneTex('platside_' + k), top = sceneTex('plattop_' + k);
+  return side && top ? [side, top] : null;
+}
+// 套用或移除材質（素材包晚到、切換精簡模式時也會呼叫）
+function skinPlat(p) {
+  const tx = platTex(p), [side, top] = p.mat.ms;
+  if (tx) {
+    side.map = tx[0]; top.map = tx[1];
+    const c = p.h > 3.5 && !p.mush ? 0.8 : 1;
+    side.color.setRGB(c, c, c); top.color.setRGB(c, c, c);
+  } else { side.map = top.map = null; side.color.copy(p.col); top.color.copy(p.col); }
+  side.needsUpdate = top.needsUpdate = true;
+}
+function makePlat(l) {
+  const col = platColor(l);
+  const mk = () => new THREE.MeshStandardMaterial({ color: col, roughness: 0.8, wireframe: true, transparent: true, opacity: 0.95, emissive: theme.holo, emissiveIntensity: 0.5 });
+  const side = mk(), top = mk();
+  const geo = new THREE.BoxGeometry(l.sx, l.h, l.sz);
+  boxUV(geo, l.sx, l.h, l.sz, TILE_PLAT, !!l.trunk);
+  const mesh = new THREE.Mesh(geo, [side, side, top, top, side, side]);
   mesh.position.set(l.cx, 0, l.cz);
   mesh.scale.y = 0.001;
   mesh.castShadow = mesh.receiveShadow = true;
+  // 全息邊線：實心平台沿邊緣一圈發光線，保留「投影場地」的味道
+  const edge = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: theme.holo, transparent: true, opacity: 0.85 }));
+  mesh.add(edge);
   scene.add(mesh);
-  return { box: l.box, mesh, mat, solid: false, h: l.h, mush: !!l.mush, trunk: !!l.trunk };
+  const p = { box: l.box, mesh, mat: new MatPair([side, top], edge.material), edge, col, themeKey: theme.key, solid: false, h: l.h, mush: !!l.mush, trunk: !!l.trunk };
+  skinPlat(p);
+  return p;
 }
-function disposePlat(p) { scene.remove(p.mesh); p.mesh.geometry.dispose(); p.mat.dispose(); }
+function disposePlat(p) { scene.remove(p.mesh); p.mesh.geometry.dispose(); p.mat.dispose(); p.edge.geometry.dispose(); p.edge.material.dispose(); }
 function clearPlats() {
   for (const p of plats) disposePlat(p);
   for (const p of S.oldPlats) disposePlat(p);
@@ -1566,6 +1639,38 @@ function makeZoneMesh(type, r) {
   }
   return { g, mats, decal, mush };
 }
+// 長條平面：材質的「上」（v 方向）朝流動方向 (ux, uz)，寬 w、長 len
+function stripPlane(mat, w, len, ux, uz) {
+  const pl = new THREE.Mesh(GEO.burnP, mat);
+  pl.rotation.order = 'YXZ'; pl.rotation.y = Math.atan2(-ux, -uz); pl.rotation.x = -Math.PI / 2;
+  pl.scale.set(w, len, 1);
+  return pl;
+}
+// 輸送帶、溪流的捲動材質（每條各自複製一份，才能各自捲動）
+const STRIP_TEX = { belt: 'tex_belt', river: 'tex_stream' };
+const STRIP_OP = { belt: [0.55, 0.95], river: [0.5, 0.85] };   // [純色時, 有材質時] 的不透明度
+function skinStrip(zn) {
+  const src = sceneTex(STRIP_TEX[zn.type]), mat = zn.mats[0];
+  if (zn.tex) { zn.tex.dispose(); zn.tex = null; }
+  if (src) {
+    const t = src.clone(); t.needsUpdate = true;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, zn.len / zn.w);
+    zn.tex = t; mat.map = t; mat.color.setHex(0xffffff);
+  } else { mat.map = null; mat.color.setHex(zn.type === 'belt' ? 0x5a5e68 : ZONE_DEF.river.color); }
+  mat.needsUpdate = true;
+  zn.op = STRIP_OP[zn.type][zn.tex ? 1 : 0];
+  // 輸送帶的材質本身畫了箭頭，就不再放立體箭頭
+  const showAr = !(zn.tex && zn.type === 'belt');
+  zn.arrows.forEach(a => { a.visible = showAr; });
+}
+// 素材包載好、或切換完整／精簡時：把目前場上的地板、平台、長條重新套一次
+function sceneRefresh() {
+  skinGround();
+  for (const p of plats) skinPlat(p);
+  for (const p of S.oldPlats || []) skinPlat(p);
+  for (const zn of zones) if (zn.pl) { skinStrip(zn); if (zn.on || zn.mats[0].opacity > 0) zn.mats[0].opacity = zn.op; }
+}
+ART.listeners.push(name => { if (String(name).startsWith('scene_')) sceneRefresh(); });
 // 輸送帶：長條區域，站在上面會被往箭頭方向推
 function makeBelt(list) {
   for (let k = 0; k < 60; k++) {
@@ -1578,7 +1683,7 @@ function makeBelt(list) {
     const s = Math.random() < 0.5 ? 1 : -1, ux = hor ? s : 0, uz = hor ? 0 : s;
     const g = new THREE.Group();
     const mat = matBasic(0x5a5e68, { transparent: true, opacity: 0, depthWrite: false });
-    const pl = new THREE.Mesh(GEO.burnP, mat); pl.rotation.x = -Math.PI / 2; pl.scale.set(sx, sz, 1); pl.position.y = 0.04; g.add(pl);
+    const pl = stripPlane(mat, w, len, ux, uz); pl.position.y = 0.04; g.add(pl);
     const am = matBasic(0xffd54a, { transparent: true, opacity: 0, depthWrite: false });
     const arrows = [];
     for (let i = 0; i < 4; i++) {
@@ -1589,7 +1694,8 @@ function makeBelt(list) {
     }
     g.position.set(x, 0, z);
     scene.add(g);
-    list.push({ type: 'belt', x, z, r: 0, sx, sz, ux, uz, len, g, mats: [mat, am], arrows, on: false });
+    const zn = { type: 'belt', x, z, r: 0, sx, sz, ux, uz, len, w, g, mats: [mat, am], arrows, pl, on: false };
+    skinStrip(zn); list.push(zn);
     if (list.filter(o => o.type === 'belt').length >= 2) return;
   }
 }
@@ -1600,7 +1706,7 @@ function makeRiver(list) {
   const x = rv.hor ? 0 : rv.c, z = rv.hor ? rv.c : 0, ux = rv.hor ? rv.dir : 0, uz = rv.hor ? 0 : rv.dir;
   const g = new THREE.Group();
   const mat = matBasic(ZONE_DEF.river.color, { transparent: true, opacity: 0, depthWrite: false });
-  const pl = new THREE.Mesh(GEO.burnP, mat); pl.rotation.x = -Math.PI / 2; pl.scale.set(sx, sz, 1); pl.position.y = 0.035; g.add(pl);
+  const pl = stripPlane(mat, rv.w, len, ux, uz); pl.position.y = 0.035; g.add(pl);
   const am = matBasic(0xe8f8ff, { transparent: true, opacity: 0, depthWrite: false });
   const arrows = [];
   for (let lane = -1; lane <= 1; lane++) for (let i = 0; i < 6; i++) {
@@ -1611,7 +1717,8 @@ function makeRiver(list) {
   }
   g.position.set(x, 0, z);
   scene.add(g);
-  list.push({ type: 'river', x, z, r: 0, sx, sz, ux, uz, len, g, mats: [mat, am], arrows, on: false });
+  const zn = { type: 'river', x, z, r: 0, sx, sz, ux, uz, len, w: rv.w, g, mats: [mat, am], arrows, pl, on: false };
+  skinStrip(zn); list.push(zn);
 }
 // 瀑布水花：沿著溪的兩岸，週期噴起水柱
 function makeSplash(list) {
@@ -1662,7 +1769,7 @@ function makeZones(reg) {
   return list;
 }
 function clearZones(list) {
-  for (const zn of list) { scene.remove(zn.g); zn.mats.forEach(m => m.dispose()); if (zn.decal) zn.decal.material.dispose(); }
+  for (const zn of list) { scene.remove(zn.g); zn.mats.forEach(m => m.dispose()); if (zn.decal) zn.decal.material.dispose(); if (zn.tex) zn.tex.dispose(); }
   list.length = 0;
 }
 // (x,z) 是否站在某種陷阱上（只算已生效的）
@@ -1675,7 +1782,7 @@ function zoneAt(x, z, type) {
 }
 function setZoneAlpha(k) {
   for (const zn of zones) {
-    if (zn.sx) { zn.mats[0].opacity = (zn.type === 'river' ? 0.5 : 0.55) * k; zn.mats[1].opacity = (zn.type === 'river' ? 0.7 : 0.9) * k; continue; }
+    if (zn.sx) { zn.mats[0].opacity = zn.op * k; zn.mats[1].opacity = (zn.type === 'river' ? 0.7 : 0.9) * k; continue; }
     zn.mats[0].opacity = (zn.decal ? 0 : 0.45) * k; zn.mats[1].opacity = 0.8 * k;
     for (let i = 2; i < zn.mats.length; i++) zn.mats[i].opacity = k;
     if (zn.decal) zn.decal.material.opacity = k;
@@ -1686,7 +1793,9 @@ function updateZones(dt) {
   for (const zn of zones) {
     if (!zn.on) continue;
     if (zn.sx) {
-      zn.mats[0].opacity = zn.type === 'river' ? 0.5 : 0.55;
+      zn.mats[0].opacity = zn.op;
+      // 材質往流動方向捲動（一張材質＝寬度那麼長，速度和推力一樣）
+      if (zn.tex) zn.tex.offset.y = (zn.tex.offset.y - PUSH_SPD[zn.type] / zn.w * dt) % 1;
       const sp = zn.type === 'river' ? 3 / zn.len : 0.6;
       zn.arrows.forEach((ar, i) => {
         const u = ar.userData, f = ((t * sp + (u.ph ?? i / 4)) % 1) - 0.5, lat = u.lat || 0;
@@ -5717,6 +5826,8 @@ function openDoors() {
   press.dash = press.ult = press.jump = false;
   const left = REGION_KEYS.filter(k => !S.route.includes(k) && regionOpen(k)).sort(() => Math.random() - 0.5);
   S.doorOpts = left.slice(0, 2);
+  // 先載兩扇門後面區域的場景材質（選完門就不必等）
+  for (const k of S.doorOpts) { const th = THEMES[REGIONS[k].theme]; if (th && th.key) loadPack('scene_' + th.key); }
   const n = S.route.length + 1;
   $('doorTitle').textContent = n === 1 ? '選擇出發的區域' : `第 ${n} 個區域：選一扇門`;
   const box = $('doorCards');
@@ -7017,8 +7128,8 @@ function artRefresh() {
 ART.listeners.push(artRefresh);
 $('gfxBtn').addEventListener('click', () => {
   SAVE.gfx = SAVE.gfx === 'lite' ? 'full' : 'lite';
-  writeSave(); syncGfxUI(); artRefresh();
-  if (SAVE.gfx === 'full') { loadPack('core'); loadPack('icon'); }
+  writeSave(); syncGfxUI(); artRefresh(); sceneRefresh();
+  if (SAVE.gfx === 'full') { loadPack('core'); loadPack('icon'); if (theme.key) loadPack('scene_' + theme.key); }
 });
 syncGfxUI();
 function toggleMute() { SAVE.audio.mute = !SAVE.audio.mute; SND.init(); SND.apply(); syncAudioUI(); writeSave(); }
