@@ -83,6 +83,8 @@ body.touch #btns{display:block}
 .ring{position:absolute;left:0;top:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none;overflow:visible}
 .ring circle{fill:none;stroke:var(--acc);stroke-width:4;stroke-dasharray:194.8;stroke-dashoffset:194.8;transition:stroke-dashoffset .15s;filter:drop-shadow(0 0 4px var(--acc))}
 .full{animation:pulse .8s infinite alternate}
+/* 補給卡 */
+.card.supply{border-style:dashed}
 @keyframes pulse{from{box-shadow:0 0 6px var(--acc)}to{box-shadow:0 0 22px var(--acc),inset 0 0 12px var(--acc)}}
 .cool{filter:grayscale(1) brightness(.6)}
 .flash{animation:flashA .5s}
@@ -441,7 +443,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.27.0', RELEASE = '2026-12-20';
+const VERSION = 'v0.28.0', RELEASE = '2026-12-20';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -1737,7 +1739,7 @@ function updateTrans(dt) {
     rebuild();
     relocatePlayer();
   }
-  if (t >= 3) { S.phase = 'fight'; hideBanner(); }
+  if (t >= 3) { S.phase = 'fight'; hideBanner(); startWaveSupply(); }
 }
 
 /* ---------- 幾何與材質（沿用上一版：透明防護罩＋內部動物） ---------- */
@@ -2071,7 +2073,7 @@ function tickBuffs(dt) {
   S.buffTick = S.buffTick || {};
   for (const k of BUFF_ORDER) {
     const v = S.buff[k] || 0;
-    if (v <= 0) continue;
+    if (v <= 0 || k === 'score') continue;
     const nv = Math.max(0, v - dt);
     S.buff[k] = nv;
     if (k === 'inv') continue;
@@ -2145,7 +2147,8 @@ function updateBuffFx(dt) {
     shieldWire.rotation.y += dt * 0.8; shieldWire.rotation.x += dt * 0.3;
     shieldBubble.material.opacity = 0.14 + 0.06 * Math.sin(S.time * 3);
   }
-  // 得分加成：頭頂三顆小金星
+  // 得分加成：頭頂三顆小金星；倒數環顯示這一關還剩多少敵人
+  if ((S.waveMul || 1) > 1 && S.phase === 'fight') { b.score = Math.max(0.01, S.total - S.killedW); buffMax.score = S.total; } else b.score = 0;
   const sc = b.score || 0;
   scoreStars.visible = sc > 0 && !lite && buffBlink(sc) > 0.5;
   if (scoreStars.visible) scoreStars.children.forEach((m, i) => {
@@ -2441,7 +2444,7 @@ function recalcStats() {
   A.bounceCd = chipV('bounce');
   A.slamMul = chipV('slam');
   A.leechN = T.leech > 0 ? 8 - T.leech : 0;
-  A.ultNeed = Math.max(3, Math.max(5, BASE.ultNeed - T.charge) - chipV('overclock'));
+  A.ultNeed = Math.max(S.ultCut ? 2 : 3, Math.max(5, BASE.ultNeed - T.charge) - chipV('overclock') - (S.ultCut || 0));
   A.ultRange = BASE.ultRange * (1 + 0.15 * T.ult);
   A.ultDmg = BASE.ultDmg + T.ult - (chipOn('overclock') ? 1 : 0);
   // 局外能力樹
@@ -2814,7 +2817,7 @@ function readInput() {
 /* ---------- 玩家受傷 ---------- */
 // kx,kz 為擊退方向（從傷害來源指向玩家）
 function hurtPlayer(n, kx, kz) {
-  if (S.mode !== 'play' || P.inv > 0 || P.dashT > 0 || P.hp <= 0) return;
+  if (S.mode !== 'play' || P.inv > 0 || P.dashT > 0 || P.hp <= 0 || (S.buff.inv || 0) > 0) return;
   n = sround(n * D().dmg);
   if (n <= 0 && !P.shield) {
     // 機率取整成 0：擦過，不扣血，但照樣給無敵時間，避免同一次碰撞每幀重骰
@@ -3269,7 +3272,7 @@ function clearHostilesNear(x, z, r) {
   }
 }
 function fireUlt() {
-  S.charge = 0;
+  S.charge = S.ultRefill ? Math.floor(A.ultNeed / 2) : 0;
   if (S.tutRun) TUT.ultUsed = true;
   SND.sfx('ult');
   if (S.weapon === 'shotgun') { S.ult = { kind: 'shotgun', n: 3, t: 0 }; clearHostilesNear(P.pos.x, P.pos.z, A.ultRange); }
@@ -3882,7 +3885,7 @@ function addScore(e) {
   let pts;
   if (e.boss) pts = (e.final ? 1500 : 300) * e.lv;
   else pts = (PTS[e.kind] || 10) * (e.elite ? 3 : 1) * (e.mut ? 1.5 : 1);
-  pts = Math.round(pts * (1 + 0.1 * (S.wave - 1)) * D().mul);
+  pts = Math.round(pts * (1 + 0.1 * (S.wave - 1)) * D().mul * (S.waveMul || 1));
   S.score += pts;
   if (e.boss || e.elite) damageText(e.pos.x, e.pos.y + R * e.size * 2 + 0.8, e.pos.z, '+' + pts, '#ffd54a');
 }
@@ -5066,6 +5069,7 @@ function updateWaves(dt) {
   if (S.spawnedW >= S.total && enemies.length === 0) {
     S.phase = 'pick';
     clearCombat();
+    endWaveSupply();
     if (S.final) victory();
     else openPick(S.boss);
   }
@@ -5144,8 +5148,67 @@ function buffsHTML() {
   let h = '';
   if (S.buff.frenzy > 0) h += `<span class="chip">⚡ ${S.buff.frenzy.toFixed(1)}s</span>`;
   if (S.buff.rush > 0) h += `<span class="chip">💨 ${S.buff.rush.toFixed(1)}s</span>`;
-  if (P.shield) h += `<span class="chip" style="border-color:#4d8dff">🛡️ 護盾</span>`;
+  if (P.shield) h += `<span class="chip" style="border-color:#ffd54a">🛡️ 護盾</span>`;
+  if ((S.waveMul || 1) > 1) h += `<span class="chip" style="border-color:#ffd54a">⭐ 分數 ×${S.waveMul}</span>`;
+  if ((S.buff.inv || 0) > 0) h += `<span class="chip">✨ 無敵 ${S.buff.inv.toFixed(1)}s</span>`;
   return h;
+}
+/* ---------- 補給卡：天賦不夠三選一時補上空位 ---------- */
+// type：save 保命類、score 分數類、other 其他。g：金色（頭目關、挑戰房、無盡開場）版本的說明
+const SUPPLY = {
+  heal:    { type: 'save',  icon: '🥫', name: '急救罐頭', desc: '立刻回復 40% 最大血量', g: '立刻回復 70% 最大血量' },
+  shield:  { type: 'save',  icon: '🛡️', name: '護盾罐',   desc: '立刻得到護盾，下一關開場 3 秒無敵', g: '立刻得到護盾，下一關開場 5 秒無敵' },
+  frenzy:  { type: 'other', icon: '⚡', name: '狂熱罐',   desc: '下一關開場狂熱 20 秒', g: '下一關開場狂熱 30 秒' },
+  rush:    { type: 'other', icon: '💨', name: '疾衝罐',   desc: '下一關開場疾衝 20 秒', g: '下一關開場疾衝 30 秒' },
+  battery: { type: 'other', icon: '🔋', name: '滿充電池', desc: '大招立刻充滿，下一關大招所需擊殺 -3', g: '大招立刻充滿，下一關每次放完大招充回一半' },
+  score:   { type: 'score', icon: '⭐', name: '得分加成', desc: '下一整關分數 ×1.5', g: '下一整關分數 ×2' },
+  gamble:  { type: 'score', icon: '🎲', name: '混沌賭注', desc: '下一關多一個混沌詞綴，那一關分數 ×2', g: '下一關多兩個混沌詞綴，那一關分數 ×3', endless: true }
+};
+// 補 n 張補給卡：至少 2 張時保證 1 張保命類、1 張分數類
+function rollSupply(n) {
+  if (n <= 0) return [];
+  const keys = Object.keys(SUPPLY).filter(k => !SUPPLY[k].endless || S.endless);
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const out = [];
+  if (n >= 2) {
+    out.push(pick(keys.filter(k => SUPPLY[k].type === 'save')));
+    out.push(pick(keys.filter(k => SUPPLY[k].type === 'score')));
+  }
+  const rest = keys.filter(k => !out.includes(k)).sort(() => Math.random() - 0.5);
+  while (out.length < n && rest.length) out.push(rest.pop());
+  return out.sort(() => Math.random() - 0.5).map(k => 'SUP_' + k);
+}
+function applySupply(k, gold) {
+  const nx = S.supNext || (S.supNext = []);
+  if (k === 'heal') {
+    // 不受無盡混沌回血效率影響
+    const n = Math.round(A.maxHp * (gold ? 0.7 : 0.4));
+    P.hp = Math.min(A.maxHp, P.hp + n);
+    damageText(P.pos.x, P.pos.y + R * 2.4, P.pos.z, '+' + n, '#66ff88');
+  } else if (k === 'shield') { P.shield = true; nx.push({ k: 'inv', v: gold ? 5 : 3 }); }
+  else if (k === 'frenzy') nx.push({ k: 'frenzy', v: gold ? 30 : 20 });
+  else if (k === 'rush') nx.push({ k: 'rush', v: gold ? 30 : 20 });
+  else if (k === 'battery') { S.charge = A.ultNeed; nx.push(gold ? { k: 'refill' } : { k: 'ultCut', v: 3 }); }
+  else if (k === 'score') nx.push({ k: 'mul', v: gold ? 2 : 1.5 });
+  else if (k === 'gamble') { nx.push({ k: 'mul', v: gold ? 3 : 2 }); S.pendingAffix = (S.pendingAffix || 0) + (gold ? 2 : 1); }
+}
+// 下一關正式開打時套用補給卡的效果
+function startWaveSupply() {
+  const nx = S.supNext || [];
+  S.supNext = [];
+  for (const it of nx) {
+    if (it.k === 'inv' || it.k === 'frenzy' || it.k === 'rush') giveBuff(it.k, it.v);
+    else if (it.k === 'mul') S.waveMul = Math.max(S.waveMul || 1, 1) * it.v;
+    else if (it.k === 'ultCut') S.ultCut = (S.ultCut || 0) + it.v;
+    else if (it.k === 'refill') S.ultRefill = true;
+  }
+  if (S.ultCut) { recalcStats(); S.charge = Math.min(S.charge, A.ultNeed); }
+  if ((S.waveMul || 1) > 1) damageText(P.pos.x, P.pos.y + R * 3, P.pos.z, `本關分數 ×${S.waveMul}`, '#ffd54a');
+}
+// 一關打完：本關限定的補給卡效果結束
+function endWaveSupply() {
+  S.waveMul = 1; S.ultRefill = false; S.buff.score = 0;
+  if (S.ultCut) { S.ultCut = 0; recalcStats(); }
 }
 function openPick(gold) {
   if (S.mode === 'over') return;
@@ -5161,12 +5224,9 @@ function openPick(gold) {
   S.choices = pool.slice(0, 3);
   // 武器進化條件達成時，第一張卡換成進化
   if (canEvolve()) { if (S.choices.length >= 3) S.choices[0] = 'EVO'; else S.choices.unshift('EVO'); }
-  // 天賦全滿又沒有進化可選：不再拿滿級天賦充數，直接進下一關
-  if (!S.choices.length) {
-    damageText(P.pos.x, P.pos.y + R * 3, P.pos.z, '天賦已全滿', '#ffd54a');
-    advanceWave();
-    return;
-  }
+  // 天賦不夠三張：空位補上補給卡（不再拿滿級天賦充數）
+  if (!S.tutRun) S.choices.push(...rollSupply(3 - S.choices.length));
+  if (!S.choices.length) { advanceWave(); return; }
   const box = $('cards');
   box.innerHTML = '';
   box.classList.add('locked');
@@ -5176,6 +5236,15 @@ function openPick(gold) {
       const card = document.createElement('div');
       card.className = 'card gold';
       card.innerHTML = `<div class="key">${i + 1}</div><div class="ico">${ev.icon}</div><b>★ 武器進化：${ev.name}</b><div class="lv">${WEAPONS[S.weapon].name} → ${ev.name}</div><p>${ev.desc}</p>`;
+      card.addEventListener('click', () => choosePick(i));
+      box.appendChild(card);
+      return;
+    }
+    if (k.startsWith('SUP_')) {
+      const sp = SUPPLY[k.slice(4)];
+      const card = document.createElement('div');
+      card.className = 'card supply' + (gold ? ' gold' : '');
+      card.innerHTML = `<div class="key">${i + 1}</div><div class="ico">${sp.icon}</div><b>${sp.name}</b><div class="lv">${{ save: '補給・保命', score: '補給・分數', other: '補給' }[sp.type]}</div><p>${gold ? sp.g : sp.desc}</p>`;
       card.addEventListener('click', () => choosePick(i));
       box.appendChild(card);
       return;
@@ -5218,6 +5287,8 @@ function choosePick(i) {
     S.evolved = true;
     recalcStats();
     damageText(P.pos.x, P.pos.y + R * 3, P.pos.z, `★ ${EVOS[S.weapon].name}`, '#ffd54a');
+  } else if (k.startsWith('SUP_')) {
+    applySupply(k.slice(4), S.pickGold);
   } else {
     const n = S.pickGold ? 2 : 1;
     T[k] = Math.min(MAX_LV, T[k] + n);
@@ -5544,7 +5615,7 @@ function resetGame() {
     charge: 0, shake: 0,
     oldPlats: [], newPlats: [],
     kills: 0, bossKills: 0, killsSinceHeal: 0,
-    buff: { frenzy: 0, rush: 0 },
+    buff: { frenzy: 0, rush: 0 }, supNext: [], waveMul: 1, ultCut: 0, ultRefill: false, pendingAffix: 0,
     pickGold: false, choices: [], pickLock: 0,
     route: [], region: '', stage: null, endless: false, doorOpts: [], doorLock: 0, glitch: 0, runTs: 0,
     banked: 0, counted: false, fish: 0, evDone: [], challenge: null, evLock: 0, evOpts: [], evMode: ''
