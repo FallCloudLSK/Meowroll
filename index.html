@@ -57,6 +57,7 @@ body.canfs .fsBtn{display:inline-block}
 .card .ico{font-size:44px}
 .artIco{width:1em;height:1em;object-fit:contain;vertical-align:-0.15em;display:inline-block}
 .artIco.face{border-radius:22%}
+.artIco.full{width:2.3em;height:3.45em}
 .card b .race{display:block;font-size:12px;font-weight:normal;opacity:.75;margin-top:2px}
 .card p.bio{font-style:italic;opacity:.85}
 .card b{display:block;font-size:20px;margin:8px 0}
@@ -440,7 +441,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.23.0', RELEASE = '2026-12-20';
+const VERSION = 'v0.24.0', RELEASE = '2026-12-20';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -727,7 +728,9 @@ writeSave();
 // 素材包 .mrp：'MRP1'（4 bytes）＋ IV（12 bytes）＋ AES-GCM 密文
 // 解密後：索引長度（4 bytes，little endian）＋ 索引 JSON { 代碼: [位移, 長度, MIME] } ＋ 圖檔資料
 // 只防一般人直接下載圖檔，不是真正的保護（金鑰就在這份程式裡）
-const ART_BASE = (typeof globalThis.__ART_BASE === 'string') ? globalThis.__ART_BASE : '';   // 素材包網址前綴，結尾要有 /；空字串＝還沒上線
+const ART_BASE = (typeof globalThis.__ART_BASE === 'string') ? globalThis.__ART_BASE : 'https://meowroll-assets.fallcloud-lsk.workers.dev/';   // 素材包網址前綴（Cloudflare Worker，只讓 GitHub Pages 的遊戲讀取），結尾要有 /；空字串＝不載入
+// 素材包檔名帶內容雜湊：Worker 會把檔案快取一年，換圖時一定要換新檔名
+const ART_PACKS = { core: 'core-ae52451a.mrp' };
 const ART_SALT = 'meowroll-art|v1|FallCloud&Claude';
 const ART = { url: {}, packs: {}, listeners: [] };
 const artOn = () => !!ART_BASE && SAVE.gfx !== 'lite';
@@ -755,7 +758,8 @@ function loadPack(name) {
   if (!artOn()) return Promise.resolve(false);
   if (!ART.packs[name]) ART.packs[name] = (async () => {
     try {
-      const r = await fetch(ART_BASE + name + '.mrp?v=' + encodeURIComponent(VERSION));
+      if (!ART_PACKS[name]) throw new Error('沒有這個素材包');
+      const r = await fetch(ART_BASE + ART_PACKS[name]);
       if (!r.ok) throw new Error('HTTP ' + r.status);
       await openPack(await r.arrayBuffer());
       ART.listeners.forEach(f => { try { f(name); } catch (e) { /* 畫面更新失敗不影響遊戲 */ } });
@@ -766,6 +770,15 @@ function loadPack(name) {
 }
 // 介面用：有素材圖就用 <img>，沒有就用原本的 Emoji
 const artIco = (key, emoji, cls = '') => artOn() && ART.url[key] ? `<img class="artIco ${cls}" src="${ART.url[key]}" alt="">` : emoji;
+// 3D 用：有素材圖就回傳材質（共用、不要 dispose），沒有就回傳 null
+const artTexCache = {};
+function artTex(key) {
+  if (!artOn() || !ART.url[key]) return null;
+  if (!artTexCache[key]) {
+    try { const tx = new THREE.TextureLoader().load(ART.url[key]); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; artTexCache[key] = tx; } catch (e) { return null; }
+  }
+  return artTexCache[key];
+}
 const charIco = (k, cls = '') => artIco('portrait_' + k, CHARS[k] ? CHARS[k].icon : '', 'face ' + cls);
 
 /* ---------- 成就（達成就送東西；已經有的解鎖改送 100 晶核） ---------- */
@@ -1377,22 +1390,22 @@ function relocatePlayer() {
 /* ---------- 陷阱區域：流沙（減速）、毒沼（扣血）、彈跳花（彈高） ---------- */
 const zones = [];
 const ZONE_DEF = {
-  sand:   { color: 0xc99a4a, r: [2.4, 3.2], n: [2, 3] },
-  poison: { color: 0x8a3cff, r: [2.0, 2.8], n: [2, 3] },
+  sand:   { color: 0x9a4a2a, r: [2.4, 3.2], n: [2, 3] },
+  poison: { color: 0x5a2a7a, r: [2.0, 2.8], n: [2, 3] },
   spring: { color: 0xff7ad9, r: [0.9, 0.9], n: [3, 3] },
-  ice:    { color: 0xbfeaff, r: [3.0, 4.5], n: [3, 4] },
+  ice:    { color: 0xeef8ff, r: [3.0, 4.5], n: [3, 4] },
   spike:  { color: 0xff5a3c, r: [1.1, 1.3], n: [3, 4] },
   vent:   { color: 0xff9a1a, r: [1.3, 1.6], n: [2, 3] },
   belt:   { color: 0x6b6f7a, r: [0, 0], n: [2, 2] },
   river:  { color: 0x3fa9e0, r: [0, 0], n: [1, 1] },
-  splash: { color: 0x7fd8ff, r: [1.2, 1.4], n: [3, 4] },
-  spore:  { color: 0xb06bff, r: [1.8, 2.4], n: [3, 3] }
+  splash: { color: 0xf2fbff, r: [1.2, 1.4], n: [3, 4] },
+  spore:  { color: 0xc9a227, r: [1.8, 2.4], n: [3, 3] }
 };
 // 長條區域（輸送帶、溪流）：站在上面會被往箭頭方向推，spd 為推動速度
 const PUSH_SPD = { belt: 3.2, river: 3.0 };
 // 週期陷阱的節奏：idle 待機 → warn 亮紅色預警 → hot 造成傷害
 const CYCLE = { spike: [2.2, 0.9, 0.7], vent: [3.0, 1.0, 1.0], splash: [3.4, 1.0, 0.5], spore: [3.5, 1.0, 3.0] };
-const CYCLE_FX = { vent: [0xff9a1a, 0xff7a1a, '火焰噴口', 3], splash: [0x9be4ff, 0xbff0ff, '瀑布水花', 1.6], spore: [0xc38bff, 0xb06bff, '孢子蘑菇', 2] };
+const CYCLE_FX = { vent: [0xff9a1a, 0xff7a1a, '火焰噴口', 3], splash: [0x9be4ff, 0xbff0ff, '瀑布水花', 1.6], spore: [0xd8b54a, 0xe6cf7a, '孢子蘑菇', 2] };
 function makeZoneMesh(type, r) {
   const g = new THREE.Group();
   const col = ZONE_DEF[type].color;
@@ -1402,6 +1415,14 @@ function makeZoneMesh(type, r) {
   rim.rotation.x = -Math.PI / 2; rim.position.y = 0.05; rim.scale.setScalar(r);
   g.add(disc, rim);
   const mats = [disc.material, rim.material];
+  // 陷阱貼花（有素材圖時）：掛在圓盤底下，圓盤只剩預警時的閃色
+  let decal = null;
+  const dtx = artTex('trap_' + type);
+  if (dtx) {
+    decal = new THREE.Mesh(GEO.zoneC, new THREE.MeshBasicMaterial({ map: dtx, transparent: true, opacity: 0, depthWrite: false }));
+    decal.position.z = -0.006; decal.scale.setScalar(1.08);
+    disc.add(decal);
+  }
   if (type === 'spike') {
     const sm = new THREE.MeshStandardMaterial({ color: 0xd8d8e0, metalness: 0.6, roughness: 0.3, transparent: true, opacity: 0 });
     for (let i = 0; i < 7; i++) {
@@ -1431,7 +1452,7 @@ function makeZoneMesh(type, r) {
     mats.push(pm, cm);
   }
   scene.add(g);
-  return { g, mats };
+  return { g, mats, decal };
 }
 // 輸送帶：長條區域，站在上面會被往箭頭方向推
 function makeBelt(list) {
@@ -1527,7 +1548,7 @@ function makeZones(reg) {
   return list;
 }
 function clearZones(list) {
-  for (const zn of list) { scene.remove(zn.g); zn.mats.forEach(m => m.dispose()); }
+  for (const zn of list) { scene.remove(zn.g); zn.mats.forEach(m => m.dispose()); if (zn.decal) zn.decal.material.dispose(); }
   list.length = 0;
 }
 // (x,z) 是否站在某種陷阱上（只算已生效的）
@@ -1541,8 +1562,9 @@ function zoneAt(x, z, type) {
 function setZoneAlpha(k) {
   for (const zn of zones) {
     if (zn.sx) { zn.mats[0].opacity = (zn.type === 'river' ? 0.5 : 0.55) * k; zn.mats[1].opacity = (zn.type === 'river' ? 0.7 : 0.9) * k; continue; }
-    zn.mats[0].opacity = 0.45 * k; zn.mats[1].opacity = 0.8 * k;
+    zn.mats[0].opacity = (zn.decal ? 0 : 0.45) * k; zn.mats[1].opacity = 0.8 * k;
     for (let i = 2; i < zn.mats.length; i++) zn.mats[i].opacity = k;
+    if (zn.decal) zn.decal.material.opacity = k;
   }
 }
 function updateZones(dt) {
@@ -1567,12 +1589,12 @@ function updateZones(dt) {
       zn.ct = ((zn.ct ?? Math.random() * a) + dt) % (a + b + c);
       const ph = zn.ct < a ? 'idle' : zn.ct < a + b ? 'warn' : 'hot';
       if (ph === 'warn') zn.mats[0].opacity = 0.3 + 0.35 * Math.abs(Math.sin(t * 14));
-      else zn.mats[0].opacity = ph === 'hot' ? 0.75 : 0.25;
+      else zn.mats[0].opacity = zn.decal ? (ph === 'hot' ? 0.3 : 0) : ph === 'hot' ? 0.75 : 0.25;
       if (zn.type === 'spike') zn.g.children.slice(2).forEach(sp => { sp.position.y = ph === 'hot' ? 0.35 : ph === 'warn' ? -0.15 : -0.4; });
       else { const fx = CYCLE_FX[zn.type], col = zn.g.children[2]; col.scale.y = ph === 'hot' ? 1 : 0.01; zn.mats[2].opacity = ph === 'hot' ? 0.55 + 0.2 * Math.sin(t * 30) : 0; if (ph === 'hot' && Math.random() < 0.5) burst(zn.x, 0.5 + Math.random() * 2, zn.z, fx[0], 1); }
       // 孢子雲：雲裡移速 -40%，每 1.5 秒扣 1 血
       if (zn.type === 'spore') {
-        if (ph === 'hot' && Math.random() < 0.6) burst(zn.x + rnd(-zn.r, zn.r) * 0.6, 0.3 + Math.random() * 1.5, zn.z + rnd(-zn.r, zn.r) * 0.6, 0xd9b3ff, 1);
+        if (ph === 'hot' && Math.random() < 0.6) burst(zn.x + rnd(-zn.r, zn.r) * 0.6, 0.3 + Math.random() * 1.5, zn.z + rnd(-zn.r, zn.r) * 0.6, 0xe6cf7a, 1);
         if (ph === 'hot' && Math.hypot(P.pos.x - zn.x, P.pos.z - zn.z) < zn.r && P.pos.y < 2) {
           P.slowT = Math.max(P.slowT || 0, 0.15);
           P.sporeT = (P.sporeT || 0) + dt;
@@ -1595,8 +1617,8 @@ function updateZones(dt) {
       continue;
     }
     if (zn.type === 'poison') {
-      zn.mats[0].opacity = 0.4 + 0.12 * Math.sin(t * 3 + zn.x);
-      if (Math.random() < dt * 4) burst(zn.x + rnd(-zn.r, zn.r) * 0.7, 0.1, zn.z + rnd(-zn.r, zn.r) * 0.7, 0xb36bff, 1);
+      if (!zn.decal) zn.mats[0].opacity = 0.4 + 0.12 * Math.sin(t * 3 + zn.x);
+      if (Math.random() < dt * 4) burst(zn.x + rnd(-zn.r, zn.r) * 0.7, 0.1, zn.z + rnd(-zn.r, zn.r) * 0.7, 0x9bff3c, 1);
     } else if (zn.type === 'sand') {
       zn.g.rotation.y += dt * 0.4;
     } else if (zn.type === 'spring') {
@@ -5954,7 +5976,7 @@ function renderChars() {
     const c = CHARS[k], own = SAVE.own.chars.includes(k);
     const card = document.createElement('div');
     card.className = 'card' + (useChar() === k ? ' sel' : '') + (own ? '' : ' lock');
-    card.innerHTML = `<div class="ico">${own ? charIco(k) : '🔒'}</div><b>${c.name}<small class="race">${c.race}</small></b><p class="bio">${c.bio}</p><p>${c.passive}</p><p class="ult">預設武器：${WEAPONS[c.weapon].name}</p>` +
+    card.innerHTML = `<div class="ico">${own ? artIco('full_' + k, charIco(k), 'full') : '🔒'}</div><b>${c.name}<small class="race">${c.race}</small></b><p class="bio">${c.bio}</p><p>${c.passive}</p><p class="ult">預設武器：${WEAPONS[c.weapon].name}</p>` +
       (own ? '' : `<p class="cost">在成長商店解鎖</p>`);
     card.addEventListener('click', () => chooseChar(k));
     box.appendChild(card);
