@@ -452,7 +452,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.34.0', RELEASE = '2026-12-21';
+const VERSION = 'v0.35.0', RELEASE = '2026-12-21';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -847,9 +847,9 @@ function addCores(n) {
 // 只防一般人直接下載圖檔，不是真正的保護（金鑰就在這份程式裡）
 const ART_BASE = (typeof globalThis.__ART_BASE === 'string') ? globalThis.__ART_BASE : 'https://meowroll-assets.fallcloud-lsk.workers.dev/';   // 素材包網址前綴（Cloudflare Worker，只讓 GitHub Pages 的遊戲讀取），結尾要有 /；空字串＝不載入
 // 素材包檔名帶內容雜湊：Worker 會把檔案快取一年，換圖時一定要換新檔名
-const ART_PACKS = { icon: 'icon-36b7aa24.mrp', core: 'core-07158518.mrp',
+const ART_PACKS = { icon: 'icon-36b7aa24.mrp', core: 'core-bbd67c27.mrp', fx: 'fx-541cd88f.mrp',
   // 場景材質：每個主題一包，進入該區域才載入
-  scene_meadow: 'scene_meadow-771c59be.mrp', scene_desert: 'scene_desert-ccdd5045.mrp', scene_garden: 'scene_garden-3d482181.mrp', scene_swamp: 'scene_swamp-0016cbd9.mrp', scene_night: 'scene_night-7b06bf51.mrp', scene_ice: 'scene_ice-afc29364.mrp', scene_lava: 'scene_lava-622d9aa1.mrp', scene_river: 'scene_river-77c3ef6c.mrp', scene_forest: 'scene_forest-2db7da4a.mrp' };
+  scene_meadow: 'scene_meadow-771c59be.mrp', scene_desert: 'scene_desert-ccdd5045.mrp', scene_garden: 'scene_garden-3d482181.mrp', scene_swamp: 'scene_swamp-0016cbd9.mrp', scene_night: 'scene_night-f62134fe.mrp', scene_ice: 'scene_ice-afc29364.mrp', scene_lava: 'scene_lava-622d9aa1.mrp', scene_river: 'scene_river-77c3ef6c.mrp', scene_forest: 'scene_forest-2db7da4a.mrp' };
 const ART_SALT = 'meowroll-art|v1|FallCloud&Claude';
 const ART = { url: {}, packs: {}, listeners: [] };
 const artOn = () => !!ART_BASE && SAVE.gfx !== 'lite';
@@ -1866,7 +1866,7 @@ function updateZones(dt) {
       if (ph === 'warn') zn.mats[0].opacity = 0.3 + 0.35 * Math.abs(Math.sin(t * 14));
       else zn.mats[0].opacity = zn.decal ? (ph === 'hot' ? 0.3 : 0) : ph === 'hot' ? 0.75 : 0.25;
       if (zn.type === 'spike') zn.g.children.slice(2).forEach(sp => { sp.position.y = ph === 'hot' ? 0.35 : ph === 'warn' ? -0.15 : -0.4; });
-      else { const fx = CYCLE_FX[zn.type], col = zn.g.children[2]; col.scale.y = ph === 'hot' ? 1 : 0.01; zn.mats[2].opacity = ph === 'hot' ? 0.55 + 0.2 * Math.sin(t * 30) : 0; if (ph === 'hot' && Math.random() < 0.5) burst(zn.x, 0.5 + Math.random() * 2, zn.z, fx[0], 1); }
+      else { const fx = CYCLE_FX[zn.type], col = zn.g.children[2]; col.scale.y = ph === 'hot' ? 1 : 0.01; zn.mats[2].opacity = ph === 'hot' ? 0.55 + 0.2 * Math.sin(t * 30) : 0; if (ph === 'hot' && Math.random() < 0.5) burst(zn.x, 0.5 + Math.random() * 2, zn.z, fx[0], 1); if (zn.type === 'splash' && ph === 'hot' && Math.random() < dt * 4) glowFx('fx_splash', zn.x, 1 + Math.random() * 1.5, zn.z, zn.r, zn.r * 2, 0.6); }
       // 孢子雲：雲裡移速 -40%，每 1.5 秒扣 1 血
       if (zn.type === 'spore') {
         // 蘑菇在預警時一鼓一鼓的，噴發時膨起來
@@ -1875,6 +1875,7 @@ function updateZones(dt) {
           m.scale.set(b * (2 - k) * 0.5 + b * k * 0.5, b * k, b * (2 - k) * 0.5 + b * k * 0.5);
         });
         if (ph === 'hot' && Math.random() < 0.6) burst(zn.x + rnd(-zn.r, zn.r) * 0.6, 0.3 + Math.random() * 1.5, zn.z + rnd(-zn.r, zn.r) * 0.6, 0xe6cf7a, 1);
+        if (ph === 'hot' && Math.random() < dt * 5) glowFx('fx_spore', zn.x + rnd(-zn.r, zn.r) * 0.5, 0.6 + Math.random(), zn.z + rnd(-zn.r, zn.r) * 0.5, zn.r * 0.8, zn.r * 1.6, 0.9);
         if (ph === 'hot' && Math.hypot(P.pos.x - zn.x, P.pos.z - zn.z) < zn.r && P.pos.y < 2) {
           P.slowT = Math.max(P.slowT || 0, 0.15);
           P.sporeT = (P.sporeT || 0) + dt;
@@ -2092,6 +2093,7 @@ function makeAnimal(kind, elite, look = 'pig') {
   const coreMat = new THREE.MeshStandardMaterial({ color: cc, roughness: 0.55 });
   const shellMat = new THREE.MeshStandardMaterial({ color: sc, transparent: true, opacity: 0.3, roughness: 0.15, depthWrite: false });
   const ringMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: sc, emissiveIntensity: 0.6 });
+  skinAnimal(coreMat, shellMat, shape, cc, sc);
   const group = new THREE.Group(), shellG = new THREE.Group(), coreG = new THREE.Group();
   group.add(shellG, coreG);
   shellG.add(new THREE.Mesh(GEO.shell, shellMat));
@@ -2243,7 +2245,7 @@ function makeAnimal(kind, elite, look = 'pig') {
       coreG.add(sp);
     }
   }
-  return { group, shellG, coreG, coreMat, shellMat, ringMat, wings, mats: [coreMat, shellMat, ringMat] };
+  return { group, shellG, coreG, coreMat, shellMat, ringMat, wings, mats: [coreMat, shellMat, ringMat], furKey: shape };
 }
 
 /* ---------- 實體 ---------- */
@@ -2298,6 +2300,77 @@ function updateBars() {
     e.bar.firstChild.style.width = Math.max(0, e.hp / e.maxHp * 100) + '%';
   }
 }
+
+/* ---------- 美術第 5 階段：花紋、球殼、發光子彈與特效（素材包 fx；沒有圖就照舊用純色球） ---------- */
+// 花紋：攤平的 2:1 圖包在球上；圖的正中央轉到動物正面（+z）
+function furTex(shape) {
+  const t = artTex('fur_' + shape); if (!t) return null;
+  if (!t.userData.fur) { t.wrapS = THREE.RepeatWrapping; t.offset.x = 0.25; t.userData.fur = true; }
+  return t;
+}
+// 球殼：蜂巢能量紋（黑底白線），當自發光貼圖，顏色沿用原本的球殼色
+function shellTex() {
+  const t = artTex('tex_shell'); if (!t) return null;
+  if (!t.userData.shell) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 2); t.userData.shell = true; }
+  return t;
+}
+function skinAnimal(coreMat, shellMat, shape, cc, sc) {
+  const f = furTex(shape), h = shellTex();
+  coreMat.map = f; coreMat.color.setHex(f ? 0xffffff : cc);
+  shellMat.emissiveMap = h;
+  if (h && !shellMat.userData.hex) { shellMat.emissive.setHex(sc); shellMat.emissiveIntensity = 0.55; shellMat.userData.hex = true; }
+  if (!h && shellMat.userData.hex) { shellMat.emissive.setHex(0); shellMat.emissiveIntensity = 0; shellMat.userData.hex = false; }
+  coreMat.needsUpdate = shellMat.needsUpdate = true;
+}
+// 素材包晚到或切換完整／精簡：場上的角色與敵人重新套一次
+function reskinAnimals() {
+  const list = [...enemies];
+  if (P.coreMat) list.push(P);
+  for (const a of list) {
+    if (!a || !a.coreMat || !a.shellMat) continue;
+    const shape = a.furKey || a.look || 'pig', pal = PAL[shape]; if (!pal) continue;
+    skinAnimal(a.coreMat, a.shellMat, shape, pal[0], pal[1]);
+  }
+}
+// 發光精靈：黑底的圖用疊加混合，不必去背。同一張圖、同一個顏色、同一個角度共用一個材質
+const glowMats = {};
+function glowMat(key, color = 0xffffff, rot = 0) {
+  const t = artTex(key); if (!t) return null;
+  const id = key + '|' + color + '|' + rot;
+  return glowMats[id] || (glowMats[id] = new THREE.SpriteMaterial({ map: t, color, rotation: rot, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+}
+function glowSprite(key, size, color, rot) {
+  const m = glowMat(key, color, rot); if (!m) return null;
+  const sp = new THREE.Sprite(m); sp.scale.setScalar(size); return sp;
+}
+// 有方向的子彈（冰刃、羽毛）：圖的「上」轉到畫面上的飛行方向；角度取 16 等分，共用材質
+// 鏡頭從 +z 斜 45 度往下看：世界 +x 是畫面右、世界 -z 是畫面上（縮短成 cos45）
+const dirRot = (vx, vz) => { const a = Math.atan2(-vx, -vz * Math.SQRT1_2); return Math.round(a / (Math.PI / 8)) * (Math.PI / 8); };
+// 敵方子彈外觀：依開槍的敵人（curBy 是敵人或頭目的名字）
+const HB_ART = [['機械鼠', 'b_spark'], ['企鵝', 'b_ice'], ['貓頭鷹', 'b_feather'], ['松鼠', 'b_acorn']];
+const hbArt = by => { for (const [n, k] of HB_ART) if (String(by || '').includes(n)) return k; return 'b_enemy'; };
+// 一次性的發光特效：放大＋淡出
+const glows = [];
+function glowFx(key, x, y, z, s0, s1, dur, color = 0xffffff, rot = 0) {
+  if (glows.length > 120) return null;
+  const base = glowMat(key, color); if (!base) return null;
+  const mat = rot ? base.clone() : base; if (rot) mat.rotation = rot;
+  const sp = new THREE.Sprite(mat); sp.position.set(x, y, z); sp.scale.setScalar(s0);
+  scene.add(sp);
+  const g = { sp, t: 0, dur, s0, s1, own: !!rot }; glows.push(g); return g;
+}
+function updateGlows(dt) {
+  for (let i = glows.length - 1; i >= 0; i--) {
+    const g = glows[i]; g.t += dt;
+    const k = Math.min(1, g.t / g.dur);
+    g.sp.scale.setScalar(g.s0 + (g.s1 - g.s0) * (1 - (1 - k) * (1 - k)));
+    if (g.own) g.sp.material.opacity = 1 - k * k; else g.sp.material.opacity = 1;
+    if (!g.own) { const f = 1 - k * k; g.sp.scale.multiplyScalar(0.35 + 0.65 * f); }
+    if (k >= 1) { scene.remove(g.sp); if (g.own) g.sp.material.dispose(); glows.splice(i, 1); }
+  }
+}
+function clearGlows() { for (const g of glows) { scene.remove(g.sp); if (g.own) g.sp.material.dispose(); } glows.length = 0; }
+ART.listeners.push(name => { if (name === 'fx') reskinAnimals(); });
 
 /* ---------- 特效：粒子 ---------- */
 const particles = [], texts = [], effects = [], dying = [], matCache = {};
@@ -2419,7 +2492,9 @@ function updateBuffFx(dt) {
     if (!lite && Math.random() < dt * 14) burst(x, y + 0.3, z, Math.random() < 0.5 ? 0xff7a1a : 0xffd54a, 1);
   } else {
     P.shellMat.color.setHex(base);
-    P.shellMat.emissive.setHex(0x000000); P.shellMat.emissiveIntensity = 0;
+    // 有蜂巢紋時讓紋路用外殼色發光，沒有就不發光
+    if (P.shellMat.userData.hex) { P.shellMat.emissive.setHex(base); P.shellMat.emissiveIntensity = 0.55; }
+    else { P.shellMat.emissive.setHex(0x000000); P.shellMat.emissiveIntensity = 0; }
     P.shellMat.opacity = 0.3;
   }
   // 疾衝：外殼的環發青藍光，平常移動也留拖尾
@@ -2485,19 +2560,22 @@ function updateTexts(dt) {
 }
 
 /* ---------- 特效：地面擴散環 ---------- */
-function effect(x, y, z, color, max, dur) {
-  const m = new THREE.Mesh(GEO.ringU, matBasic(color, { transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
+function effect(x, y, z, color, max, dur, key = 'fx_ring') {
+  // 有發光環的圖就用貼圖平面（疊加混合、染成原本的顏色），沒有就用原本的細環
+  const tx = artTex(key);
+  const m = tx ? new THREE.Mesh(GEO.burnP, matBasic(color, { map: tx, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }))
+    : new THREE.Mesh(GEO.ringU, matBasic(color, { transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
   m.rotation.x = -Math.PI / 2;
   m.position.set(x, y, z);
   scene.add(m);
-  effects.push({ m, t: 0, dur, max });
+  effects.push({ m, t: 0, dur, max, k2: tx ? 2.2 : 1 });
 }
 function updateEffects(dt) {
   for (let i = effects.length - 1; i >= 0; i--) {
     const ef = effects[i];
     ef.t += dt;
     const k = Math.min(1, ef.t / ef.dur);
-    ef.m.scale.setScalar(0.5 + k * ef.max);
+    ef.m.scale.setScalar((0.5 + k * ef.max) * (ef.k2 || 1));
     ef.m.material.opacity = 0.9 * (1 - k);
     if (k >= 1) { scene.remove(ef.m); ef.m.material.dispose(); effects.splice(i, 1); }
   }
@@ -2510,6 +2588,7 @@ function impactFx(x, y, z, size = 1) {
   m.position.set(x, y, z);
   scene.add(m);
   flashes.push({ m, t: 0, dur: 0.18, max: 1.5 * size });
+  glowFx('fx_hit', x, y, z, 1.2 * size, 2.6 * size, 0.25);
   for (let i = 0; i < 6; i++) {
     const st = new THREE.Mesh(GEO.star, matBasic(i % 2 ? 0x7fe9ff : 0xffffff, { transparent: true, depthWrite: false }));
     st.position.set(x, y, z);
@@ -2634,7 +2713,7 @@ function applyItem(kind) {
   SND.sfx('item');
   const def = ITEM[kind];
   const px = P.pos.x, py = P.pos.y + 2.2, pz = P.pos.z;
-  if (kind === 'heal') P.hp = Math.min(A.maxHp, P.hp + sround(3 * healEff()));
+  if (kind === 'heal') { P.hp = Math.min(A.maxHp, P.hp + sround(3 * healEff())); glowFx('fx_heal', P.pos.x, P.pos.y + R * 1.6, P.pos.z, 1.2, 2.4, 0.7); }
   else if (kind === 'charge') S.charge = Math.min(A.ultNeed, S.charge + 3);
   else if (kind === 'frenzy') giveBuff('frenzy', 8);
   else if (kind === 'rush') giveBuff('rush', 8);
@@ -2798,7 +2877,7 @@ function setPlayerLook(shape) {
   const a = makeAnimal(shape, false, shape);
   scene.remove(P.group);
   P.mats.forEach(m => m.dispose());
-  Object.assign(P, { group: a.group, shellG: a.shellG, coreG: a.coreG, coreMat: a.coreMat, shellMat: a.shellMat, ringMat: a.ringMat, wings: a.wings, mats: a.mats, look: shape });
+  Object.assign(P, { group: a.group, shellG: a.shellG, coreG: a.coreG, coreMat: a.coreMat, shellMat: a.shellMat, ringMat: a.ringMat, wings: a.wings, mats: a.mats, look: shape, furKey: a.furKey });
   scene.add(a.group);
   P.group.position.set(P.pos.x, P.pos.y + R, P.pos.z);
 }
@@ -3188,8 +3267,10 @@ function shoot(dx, dy, dz, a, o) {
   const c = Math.cos(a), s = Math.sin(a);
   const vx = dx * c - dz * s, vz = dx * s + dz * c;
   const cx = P.pos.x, cy = P.pos.y + R, cz = P.pos.z;
-  const m = new THREE.Mesh(bulletGeo, o.mat || bulletMat);
-  if (o.scale) m.scale.setScalar(o.scale);
+  // 有發光子彈圖就用精靈（爪印能量彈／肉球散彈），沒有就用原本的小球
+  const gk = o.mat === pelletMat ? 'b_pellet' : !o.mat ? 'b_claw' : null;
+  const m = (gk && glowSprite(gk, (gk === 'b_claw' ? 1.15 : 0.85) * (o.scale || 1))) || new THREE.Mesh(bulletGeo, o.mat || bulletMat);
+  if (o.scale && m.isMesh) m.scale.setScalar(o.scale);
   m.position.set(cx + vx * 0.9, cy + dy * 0.9, cz + vz * 0.9);
   scene.add(m);
   bullets.push({ mesh: m, vel: new THREE.Vector3(vx * o.sp, dy * o.sp, vz * o.sp), life: o.life, dmg: o.dmg, pierce: o.pierce || 0,
@@ -3341,6 +3422,9 @@ function chainZap(from, dmg) {
     .sort((a, b) => a.d - b.d).slice(0, 2);
   for (const { o } of near) {
     laserFx(from.pos.x, from.pos.y + from.hr, from.pos.z, o.pos.x, o.pos.y + o.hr, o.pos.z, 0.08, 0x9ad8ff, 0.15);
+    { const dx = o.pos.x - from.pos.x, dz = o.pos.z - from.pos.z, L = Math.hypot(dx, dz);
+      // 閃電圖是橫的：轉到畫面上的方向
+      glowFx('fx_zap', (from.pos.x + o.pos.x) / 2, from.pos.y + from.hr, (from.pos.z + o.pos.z) / 2, L, L, 0.15, 0xffffff, dirRot(dx, dz) + Math.PI / 2); }
     hitEnemy(o, dmg, 0, 0, 0, true);
   }
 }
@@ -3515,8 +3599,8 @@ function splitFish(p, n, orig, src) {
   }
 }
 function mkBullet(x, y, z, vx, vy, vz, dmg, src) {
-  const m = new THREE.Mesh(bulletGeo, pelletMat);
-  m.scale.setScalar(0.6);
+  const m = glowSprite('b_pellet', 0.6) || new THREE.Mesh(bulletGeo, pelletMat);
+  if (m.isMesh) m.scale.setScalar(0.6);
   m.position.set(x, y, z);
   scene.add(m);
   return { mesh: m, vel: new THREE.Vector3(vx, vy, vz), life: 0.5, dmg, pierce: 0, kb: 2, close: 0, ox: x, oz: z, hit: new Set(), src };
@@ -3574,12 +3658,13 @@ function updateFishes(dt) {
 // 震波的樣子：一般是粉紅肉球震波；青青是振翅水波（藍白兩圈＋水花）
 function pulseFx(r, dur, n, cube = false) {
   if (S.char === 'kingfisher') {
-    effect(P.pos.x, 0.1, P.pos.z, 0x6fd8ff, r, dur);
+    effect(P.pos.x, 0.1, P.pos.z, 0x6fd8ff, r, dur, 'b_pulse');
+    glowFx('fx_splash', P.pos.x, P.pos.y + 0.4, P.pos.z, 1, r * 0.9, dur);
     effect(P.pos.x, 0.12, P.pos.z, 0xe8fbff, r * 0.62, dur * 0.8);
     burst(P.pos.x, P.pos.y + 0.3, P.pos.z, 0x9be4ff, n);
     burst(P.pos.x, P.pos.y + 0.5, P.pos.z, 0xffffff, Math.ceil(n / 3), true);
   } else {
-    effect(P.pos.x, 0.1, P.pos.z, 0xff9ad0, r, dur);
+    effect(P.pos.x, 0.1, P.pos.z, 0xff9ad0, r, dur, 'b_pulse');
     burst(P.pos.x, P.pos.y + 0.3, P.pos.z, 0xff9ad0, n, cube);
   }
 }
@@ -3919,7 +4004,10 @@ const bubbleGeo = new THREE.SphereGeometry(0.38, 12, 10);
 const bubbleMat = matBasic(0xbfefff, { transparent: true, opacity: 0.55, depthWrite: false });
 function fireHostile(x, y, z, vx, vz, dmg = 1, o = {}) {
   vx *= D().bspd * (1 + 0.12 * afx('rain')); vz *= D().bspd * (1 + 0.12 * afx('rain'));
-  const m = new THREE.Mesh(o.mesh === 'bubble' ? bubbleGeo : hbGeo, o.mesh === 'bubble' ? bubbleMat : hbMat);
+  // 有圖就依開槍的敵人換外觀（泡泡、電彈、冰刃、羽毛、橡實，其餘紅色尖刺球）
+  const gk = o.mesh === 'bubble' ? 'b_bubble' : hbArt(curBy), dirArt = gk === 'b_ice' || gk === 'b_feather';
+  const m = glowSprite(gk, gk === 'b_bubble' ? 1.05 : dirArt ? 0.95 : 0.75, 0xffffff, dirArt ? dirRot(vx, vz) : 0)
+    || new THREE.Mesh(o.mesh === 'bubble' ? bubbleGeo : hbGeo, o.mesh === 'bubble' ? bubbleMat : hbMat);
   m.position.set(x, y, z);
   scene.add(m);
   hostiles.push({ m, vx, vz, life: o.life || 4, dmg, by: curBy, slow: o.slow || 0, home: o.home || 0 });
@@ -4333,6 +4421,7 @@ function explode(e) {
   const r = e.elite ? 3.2 : 2.5;
   shockwave(e.pos.x, e.pos.z, r, 2);
   burst(e.pos.x, 0.4, e.pos.z, 0xffaa33, 16, true);
+  glowFx('fx_boom', e.pos.x, 0.8, e.pos.z, r * 0.8, r * 2.2, 0.45);
   S.shake = Math.max(S.shake, 0.25);
   if (e.mut === 'A') ringShot(e, 8, 7, Math.random());
   for (const o of enemies.slice()) {
@@ -4793,6 +4882,7 @@ function addSmoke(x, z) {
   m.rotation.x = -Math.PI / 2; m.position.set(x, 0.07, z); m.scale.setScalar(1.6);
   scene.add(m);
   smokes.push({ x, z, r: 1.6, life: 3, m });
+  glowFx('fx_smoke', x, 0.8, z, 1.6, 3.6, 1.2);
 }
 function updateSmokes(dt) {
   for (let i = smokes.length - 1; i >= 0; i--) {
@@ -6070,6 +6160,7 @@ function clearWorld() {
   particles.length = 0;
   for (const ef of effects) { scene.remove(ef.m); ef.m.material.dispose(); }
   effects.length = 0;
+  clearGlows();
   for (const t of texts) t.el.remove();
   texts.length = 0;
   for (const f of flashes) { scene.remove(f.m); f.m.material.dispose(); }
@@ -6329,6 +6420,7 @@ async function boot() {
   // 2. 美術素材（背景下載，最多等 2.5 秒，沒等到就先用 Emoji，載好再換上）
   const artP = loadPack('core');
   loadPack('icon');   // 圖示包不等，載好會自動換上
+  loadPack('fx');     // 花紋、球殼、子彈與特效包也不等
   // 3. 登入狀態與雲端存檔
   bootStatus('檢查雲端存檔…');
   await Promise.race([initAuth(), new Promise(r => setTimeout(r, 5000))]);
@@ -7190,7 +7282,7 @@ function update(rdt) {
   }
   updateDying(dtFx);
   updateParticles(dtFx);
-  updateEffects(dtFx);
+  updateEffects(dtFx); updateGlows(dtFx);
   updateFlashes(dtFx);
   updateLasers(dtFx);
   updateTexts(dtFx);
@@ -7245,8 +7337,8 @@ function artRefresh() {
 ART.listeners.push(artRefresh);
 $('gfxBtn').addEventListener('click', () => {
   SAVE.gfx = SAVE.gfx === 'lite' ? 'full' : 'lite';
-  writeSave(); syncGfxUI(); artRefresh(); sceneRefresh();
-  if (SAVE.gfx === 'full') { loadPack('core'); loadPack('icon'); if (theme.key) loadPack('scene_' + theme.key); }
+  writeSave(); syncGfxUI(); artRefresh(); sceneRefresh(); reskinAnimals();
+  if (SAVE.gfx === 'full') { loadPack('core'); loadPack('icon'); loadPack('fx'); if (theme.key) loadPack('scene_' + theme.key); }
 });
 syncGfxUI();
 function toggleMute() { SAVE.audio.mute = !SAVE.audio.mute; SND.init(); SND.apply(); syncAudioUI(); writeSave(); }
