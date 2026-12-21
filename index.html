@@ -260,6 +260,20 @@ body.pad .card .key{display:block}
 .tutTip.hide{display:none}
 body.ovl .tutHint{visibility:hidden}
 #menu{padding-top:calc(56px + env(safe-area-inset-top))}
+/* 第 6 階段插圖：主選單背景、選門插圖、頭目登場、圖鑑、結算（沒有圖時這些元素都不出現） */
+body.keyart #menu{background:linear-gradient(rgba(2,10,18,.25),rgba(2,10,18,.7)),var(--keyW) center/cover no-repeat}
+@media (orientation:portrait){body.keyart #menu{background-image:linear-gradient(rgba(2,10,18,.25),rgba(2,10,18,.7)),var(--keyT)}}
+.doorArt{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:10px;margin:0 0 6px}
+@media (orientation:portrait) and (max-width:700px){.doorArt{aspect-ratio:5/2}}
+.overArt{display:block;margin:0 auto -4px;width:min(60vw,300px);aspect-ratio:3/2;object-fit:contain}
+.overArt.hide{display:none}
+.artIco.codexPic{width:2.2em;height:2.2em;object-fit:contain;vertical-align:middle}
+#bossIntro{position:fixed;inset:0;z-index:12;pointer-events:none;display:flex;align-items:center;justify-content:center;gap:2vw}
+#bossIntro.hide{display:none}
+#bossIntro .bi{display:flex;flex-direction:column;align-items:center;animation:bossIn 2.2s ease forwards}
+#bossIntro img{height:min(52vh,420px);filter:drop-shadow(0 0 18px rgba(255,51,68,.8))}
+#bossIntro b{margin-top:-10px;padding:4px 18px;border-radius:20px;background:rgba(40,0,8,.8);border:2px solid #ff3344;color:#ffd54a;font-size:22px;letter-spacing:2px}
+@keyframes bossIn{0%{opacity:0;transform:translateX(30vw) scale(.9)}15%{opacity:1;transform:none}80%{opacity:1;transform:none}100%{opacity:0;transform:translateX(-10vw)}}
 </style>
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
@@ -428,7 +442,9 @@ body.ovl .tutHint{visibility:hidden}
   <p class="pcHint"><span class="kbT">方向鍵選擇・J 確定（也可以按 1 / 2）</span><span class="padT">十字鍵或左搖桿選擇・A 確定</span></p>
 </div></div>
 
+<div id="bossIntro" class="hide"></div>
 <div id="over" class="overlay hide"><div class="panel">
+  <img id="overArt" class="overArt hide" alt="">
   <h1 id="overTitle"></h1>
   <p id="overStats"></p>
   <div id="overTalents" class="row"></div>
@@ -452,7 +468,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.35.0', RELEASE = '2026-12-21';
+const VERSION = 'v0.36.0', RELEASE = '2026-12-22';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -586,7 +602,7 @@ function endlessBossPlan(w = S.wave) {
 }
 function spawnBossWave() {
   const pl = S.bossPlan;
-  if (!pl) { spawnEnemy('boss'); return 1; }
+  if (!pl) { const e = spawnEnemy('boss'); if (e) bossIntro([e.look]); return 1; }
   const pool = (RUN.bosses.length ? RUN.bosses : BOSS_LOOKS).slice().sort(() => Math.random() - 0.5);
   const list = [];
   for (let i = 0; i < pl.n; i++) {
@@ -603,6 +619,7 @@ function spawnBossWave() {
     spawnEnemy(pickType(), clamp(b.pos.x + Math.cos(a) * 3, -18, 18), clamp(b.pos.z + Math.sin(a) * 3, -18, 18), true);
   }
   if (list.length > 1) $('bossName').textContent = '頭目：' + list.map(e => BOSS_NAME[e.look]).join('＋') + ` Lv${list[0].lv}`;
+  bossIntro(list.map(e => e.look));
   return pl.n + (pl.guards || 0);
 }
 // 武器：大招綁在武器上；talents 為該武器的專屬天賦
@@ -847,7 +864,7 @@ function addCores(n) {
 // 只防一般人直接下載圖檔，不是真正的保護（金鑰就在這份程式裡）
 const ART_BASE = (typeof globalThis.__ART_BASE === 'string') ? globalThis.__ART_BASE : 'https://meowroll-assets.fallcloud-lsk.workers.dev/';   // 素材包網址前綴（Cloudflare Worker，只讓 GitHub Pages 的遊戲讀取），結尾要有 /；空字串＝不載入
 // 素材包檔名帶內容雜湊：Worker 會把檔案快取一年，換圖時一定要換新檔名
-const ART_PACKS = { icon: 'icon-36b7aa24.mrp', core: 'core-bbd67c27.mrp', fx: 'fx-541cd88f.mrp',
+const ART_PACKS = { icon: 'icon-36b7aa24.mrp', core: 'core-bbd67c27.mrp', fx: 'fx-541cd88f.mrp', art: 'art-b3e15857.mrp',
   // 場景材質：每個主題一包，進入該區域才載入
   scene_meadow: 'scene_meadow-771c59be.mrp', scene_desert: 'scene_desert-ccdd5045.mrp', scene_garden: 'scene_garden-3d482181.mrp', scene_swamp: 'scene_swamp-0016cbd9.mrp', scene_night: 'scene_night-f62134fe.mrp', scene_ice: 'scene_ice-afc29364.mrp', scene_lava: 'scene_lava-622d9aa1.mrp', scene_river: 'scene_river-77c3ef6c.mrp', scene_forest: 'scene_forest-2db7da4a.mrp' };
 const ART_SALT = 'meowroll-art|v1|FallCloud&Claude';
@@ -898,6 +915,32 @@ function artTex(key) {
   }
   return artTexCache[key];
 }
+// 插圖網址：有圖回傳 blob 網址，沒有（或精簡模式）回傳空字串
+const artPic = key => artOn() && ART.url[key] ? ART.url[key] : '';
+// 頭目登場：大圖＋名牌，從右邊滑進來約 2 秒（不暫停遊戲；沒有圖就不出現）
+let bossIntroT = 0;
+function bossIntro(looks) {
+  const box = document.getElementById('bossIntro'); if (!box) return;
+  const html = [...new Set(looks)].slice(0, 3).map(k => { const pic = artPic('art_boss_' + k); return pic ? `<div class="bi"><img src="${pic}" alt=""><b>${BOSS_NAME[k] || ''}</b></div>` : ''; }).join('');
+  if (!html) return;
+  box.innerHTML = html; box.classList.remove('hide');
+  clearTimeout(bossIntroT); bossIntroT = setTimeout(() => box.classList.add('hide'), 2300);
+}
+// 主選單背景、分頁小圖示：插圖包載好或切換完整／精簡時更新
+function artExtras() {
+  const w = artPic('art_keyW'), t = artPic('art_keyT') || w;
+  document.body.classList.toggle('keyart', !!w);
+  if (w) { document.documentElement.style.setProperty('--keyW', `url(${w})`); document.documentElement.style.setProperty('--keyT', `url(${t})`); }
+  const fav = artPic('art_favicon');
+  if (fav) {
+    for (const rel of ['icon', 'apple-touch-icon']) {
+      let l = document.querySelector(`link[rel="${rel}"]`);
+      if (!l) { l = document.createElement('link'); l.rel = rel; document.head.appendChild(l); }
+      l.href = fav;
+    }
+  }
+}
+ART.listeners.push(name => { if (name === 'art') artExtras(); });
 const charIco = (k, cls = '') => artIco('portrait_' + k, CHARS[k] ? CHARS[k].icon : '', 'face ' + cls);
 // 圖示：資料表每一項多一個 ico（介面用 HTML：有素材圖就是 <img>，沒有就是原本的 Emoji）；icon 仍是 Emoji，給純文字與畫布用
 function artIcons(table, cat, idKey) {
@@ -6044,7 +6087,8 @@ function openDoors() {
     const r = REGIONS[k];
     const card = document.createElement('div');
     card.className = 'card';
-    card.innerHTML = `<div class="key">${i + 1}</div>` + (isNewContent(r) ? '<div class="newTag">NEW</div>' : '') + `<div class="ico">${r.ico}</div><b>${r.name}</b>` +
+    const pic = artPic('art_region_' + k);   // 有選門插圖就放在卡片最上面
+    card.innerHTML = `<div class="key">${i + 1}</div>` + (isNewContent(r) ? '<div class="newTag">NEW</div>' : '') + (pic ? `<img class="doorArt" src="${pic}" alt="">` : '') + `<div class="ico">${r.ico}</div><b>${r.name}</b>` +
       `<p class="dl"><span>地形</span>　${r.tDesc}</p>` +
       `<p class="dl"><span>陷阱</span>　${r.trDesc}</p>` +
       `<p class="dl"><span>敵人</span>　${r.enemies.map(e => KIND_NAME[e]).join('、')}</p>` +
@@ -6421,6 +6465,8 @@ async function boot() {
   const artP = loadPack('core');
   loadPack('icon');   // 圖示包不等，載好會自動換上
   loadPack('fx');     // 花紋、球殼、子彈與特效包也不等
+  loadPack('art');    // 插圖包（主選單背景、頭目登場、圖鑑、結算）
+  loadPack('doors');  // 選門插圖包（還沒有時不載入）
   // 3. 登入狀態與雲端存檔
   bootStatus('檢查雲端存檔…');
   await Promise.race([initAuth(), new Promise(r => setTimeout(r, 5000))]);
@@ -6802,13 +6848,13 @@ function shopRows() {
       const d = ENEMY_DATA[k], c = cx.e[k], kills = SAVE.totals.kind[k] || 0;
       if (!c) { rows.push(srow('❔', '？？？', '還沒遇過', '', null, '', true)); continue; }
       const mA = c.A ? d.muts[0][0] : '？？？', mB = c.B ? d.muts[1][0] : '？？？';
-      rows.push(srow('🐾', d.name, `擊殺 ${kills.toLocaleString()}　進化 A：${mA}　進化 B：${mB}`, c.A && c.B ? '✓ 完整' : '', null, c.A && c.B ? 'own' : '', true));
+      rows.push(srow(artIco('art_foe_' + k, '🐾', 'codexPic'), d.name, `擊殺 ${kills.toLocaleString()}　進化 A：${mA}　進化 B：${mB}`, c.A && c.B ? '✓ 完整' : '', null, c.A && c.B ? 'own' : '', true));
     }
     for (const k of BOSS_LOOKS) {
       const seen = cx.b[k];
       if (!seen) { rows.push(srow('❔', '頭目：？？？', '還沒遇過', '', null, '', true)); continue; }
       const all = BOSS_PATS[k][0].concat(BOSS_PATS[k].slice(1));
-      rows.push(srow('👑', `頭目：${BOSS_NAME[k]}`, '看過的招式：' + all.map(m => seen.includes(m) ? MOVE_NAME[m] : '？？？').join('、'),
+      rows.push(srow(artIco('art_bossico_' + k, '👑', 'codexPic'), `頭目：${BOSS_NAME[k]}`, '看過的招式：' + all.map(m => seen.includes(m) ? MOVE_NAME[m] : '？？？').join('、'),
         seen.length >= all.length ? '✓ 完整' : `${seen.length} / ${all.length}`, null, seen.length >= all.length ? 'own' : '', true));
     }
   } else {
@@ -7051,6 +7097,9 @@ function endRun(win) {
   SND.music('menu');
   cloudAfterRun(rec);
   $('overTitle').textContent = (S.daily ? '每日挑戰・' : '') + (S.endless ? '無盡混沌結束' : win ? '任務完成！' : '任務失敗');
+  // 結算插圖：通關（含無盡）舉獎盃、失敗暈倒；這局有達成成就時改放金牌
+  { const pic = artPic(got.length ? 'art_ach' : win || S.endless ? 'art_win' : 'art_lose'), im = $('overArt');
+    im.classList.toggle('hide', !pic); if (pic) im.src = pic; }
   $('endlessBtn').style.display = win && !S.endless && !S.daily ? '' : 'none';
   $('overStats').innerHTML =
     `<b style="font-size:26px;color:var(--gold)">${S.score.toLocaleString()} 分</b>${rank ? `　<span style="color:var(--gold)">第 ${rank} 名！</span>` : ''}<br>` +
@@ -7337,8 +7386,8 @@ function artRefresh() {
 ART.listeners.push(artRefresh);
 $('gfxBtn').addEventListener('click', () => {
   SAVE.gfx = SAVE.gfx === 'lite' ? 'full' : 'lite';
-  writeSave(); syncGfxUI(); artRefresh(); sceneRefresh(); reskinAnimals();
-  if (SAVE.gfx === 'full') { loadPack('core'); loadPack('icon'); loadPack('fx'); if (theme.key) loadPack('scene_' + theme.key); }
+  writeSave(); syncGfxUI(); artRefresh(); sceneRefresh(); reskinAnimals(); artExtras();
+  if (SAVE.gfx === 'full') { loadPack('core'); loadPack('icon'); loadPack('fx'); loadPack('art'); loadPack('doors'); if (theme.key) loadPack('scene_' + theme.key); }
 });
 syncGfxUI();
 function toggleMute() { SAVE.audio.mute = !SAVE.audio.mute; SND.init(); SND.apply(); syncAudioUI(); writeSave(); }
