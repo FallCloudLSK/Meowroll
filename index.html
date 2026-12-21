@@ -149,6 +149,11 @@ body.pad .card .key{display:block}
 .rk .sc{font-weight:bold;color:var(--gold)}
 .rk.me{background:rgba(255,213,74,.12)}
 .card.lock{opacity:.45;filter:grayscale(.8);cursor:default}
+.card.mini{width:160px;min-height:0;padding:14px 10px}
+.card.mini .ico{font-size:34px}
+.card.mini b{font-size:17px;margin:4px 0}
+.card.mini p{font-size:14px;line-height:1.5;margin:4px 0}
+.evWarn{color:var(--gold);text-shadow:0 0 6px var(--gold)}
 .card.lock:hover,.card.lock:active{transform:none}
 .lockBar{width:60%;height:3px;margin:12px auto 0;background:rgba(255,255,255,.12);overflow:hidden;transition:opacity .3s}
 .lockBar i{display:block;height:100%;width:0;background:var(--acc);box-shadow:0 0 6px var(--acc)}
@@ -369,6 +374,7 @@ body.ovl .tutHint{visibility:hidden}
 <div id="pick" class="overlay hide"><div class="panel">
   <h1 id="pickTitle">選擇天賦</h1>
   <div id="cards" class="cards"></div>
+  <button class="btn-main" id="pickReroll" style="display:none"></button>
   <div id="pickLockBar"><i></i></div>
   <p class="pcHint"><span class="kbT">方向鍵選擇・J 確定（也可以按 1 / 2 / 3）</span><span class="padT">十字鍵或左搖桿選擇・A 確定</span></p>
 </div></div>
@@ -446,7 +452,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.33.1', RELEASE = '2026-12-21';
+const VERSION = 'v0.34.0', RELEASE = '2026-12-21';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -656,18 +662,24 @@ const TAL = {
   stun:    { icon: '😵', name: '擊暈', desc: '脈衝讓敵人暈 0.15 秒，每級更久；每次衝刺可多觸發 1 次衝刺震波', w: 'pulse' }
 };
 // 晶片：出發前裝上，v = 晶片等級 1~3 時的數值（之後局外升級用），cost 為代價說明
+// 晶片：desc／cost 是 Lv1 的說明；d／c 依等級帶入數字；up 是升級時改變的項目（商店顯示前後對照）
+const pctTxt = v => Math.round(v * 100) + '%';
 const CHIPS = {
-  dash2:    { icon: '⏭️', name: '雙段衝刺', desc: '衝刺可以存 2 次', cost: '衝刺冷卻 +20%', v: [0.2, 0.15, 0.1] },
-  longdash: { icon: '🚀', name: '長距衝刺', desc: '衝刺距離 +40%', cost: '無', v: [0.4, 0.5, 0.6] },
-  bounce:   { icon: '🦘', name: '彈跳迴避', desc: '空中可再跳一次：第二跳 0.5 秒無敵，並放出小震波推開周圍敵人', cost: '第二跳冷卻 3 秒', v: [3, 2.6, 2.2] },
-  slam:     { icon: '☄️', name: '重力砸地', desc: '空中按跳躍向下砸，落地放出震波；從越高處砸下震波越大', cost: '落地後 0.4 秒不能移動或衝刺', v: [1, 1.2, 1.4] },
-  armor:    { icon: '🧱', name: '厚裝甲', desc: '最大血量 +4', cost: '移速 -10%', v: [4, 5, 6] },
-  glass:    { icon: '🔮', name: '玻璃砲', desc: '全部傷害 +30%', cost: '最大血量 -3', v: [0.3, 0.35, 0.4] },
-  dashfire: { icon: '🔥', name: '衝刺尾焰', desc: '衝刺路徑留下灼燒地面', cost: '衝刺傷害 -1', v: [0.6, 0.8, 1.0] },
-  magnet:   { icon: '🧲', name: '磁力核心', desc: '拾取範圍大增，道具停留更久', cost: '無', v: [3.5, 4.5, 5.5] },
-  overclock:{ icon: '⚙️', name: '超頻充能', desc: '大招所需擊殺 -3', cost: '大招傷害 -1', v: [3, 4, 5] },
-  regen:    { icon: '♻️', name: '再生護盾', desc: '10 秒沒受傷生成 1 層護盾', cost: '無', v: [10, 8.5, 7] }
+  dash2:    { icon: '⏭️', name: '雙段衝刺', desc: '衝刺可以存 2 次', cost: '衝刺冷卻 +20%', c: v => `衝刺冷卻 +${pctTxt(v)}`, up: ['代價（衝刺冷卻增加）', v => '+' + pctTxt(v)], v: [0.2, 0.15, 0.1] },
+  longdash: { icon: '🚀', name: '長距衝刺', desc: '衝刺距離 +40%', cost: '無', d: v => `衝刺距離 +${pctTxt(v)}`, up: ['衝刺距離', v => '+' + pctTxt(v)], v: [0.4, 0.5, 0.6] },
+  bounce:   { icon: '🦘', name: '彈跳迴避', desc: '空中可再跳一次：第二跳 0.5 秒無敵，並放出小震波推開周圍敵人', cost: '第二跳冷卻 3 秒', c: v => `第二跳冷卻 ${v} 秒`, up: ['代價（第二跳冷卻）', v => v + ' 秒'], v: [3, 2.6, 2.2] },
+  slam:     { icon: '☄️', name: '重力砸地', desc: '空中按跳躍向下砸，落地放出震波；從越高處砸下震波越大', cost: '落地後 0.4 秒不能移動或衝刺', d: v => '空中按跳躍向下砸，落地放出震波；從越高處砸下震波越大' + (v > 1 ? `（震波範圍與傷害 ×${v}）` : ''), up: ['震波範圍與傷害', v => '×' + v], v: [1, 1.2, 1.4] },
+  armor:    { icon: '🧱', name: '厚裝甲', desc: '最大血量 +4', cost: '移速 -10%', d: v => `最大血量 +${v}`, up: ['最大血量', v => '+' + v], v: [4, 5, 6] },
+  glass:    { icon: '🔮', name: '玻璃砲', desc: '全部傷害 +30%', cost: '最大血量 -3', d: v => `全部傷害 +${pctTxt(v)}`, up: ['全部傷害', v => '+' + pctTxt(v)], v: [0.3, 0.35, 0.4] },
+  dashfire: { icon: '🔥', name: '衝刺尾焰', desc: '衝刺路徑留下灼燒地面', cost: '衝刺傷害 -1', d: v => `衝刺路徑留下灼燒地面，每秒 ${+(v * 2).toFixed(1)} 傷害、持續 2.5 秒`, up: ['灼燒每秒傷害', v => String(+(v * 2).toFixed(1))], v: [0.6, 0.8, 1.0] },
+  magnet:   { icon: '🧲', name: '磁力核心', desc: '拾取範圍大增，道具停留更久', cost: '無', d: v => `拾取範圍變成 ${v}（原本 1.1），道具停留 16 秒（原本 10 秒）`, up: ['拾取範圍', v => String(v)], v: [3.5, 4.5, 5.5] },
+  overclock:{ icon: '⚙️', name: '超頻充能', desc: '大招所需擊殺 -3', cost: '大招傷害 -1', d: v => `大招所需擊殺 -${v}（最少要 3 次）`, up: ['大招所需擊殺', v => '-' + v], v: [3, 4, 5] },
+  regen:    { icon: '♻️', name: '再生護盾', desc: '10 秒沒受傷生成 1 層護盾', cost: '無', d: v => `${v} 秒沒受傷生成 1 層護盾`, up: ['生成護盾所需時間', v => v + ' 秒'], v: [10, 8.5, 7] }
 };
+const chipDesc = (k, lv = 1) => CHIPS[k].d ? CHIPS[k].d(CHIPS[k].v[clamp(lv, 1, 3) - 1]) : CHIPS[k].desc;
+const chipCost = (k, lv = 1) => CHIPS[k].c ? CHIPS[k].c(CHIPS[k].v[clamp(lv, 1, 3) - 1]) : CHIPS[k].cost;
+const chipUpTxt = (k, a, b) => { const u = CHIPS[k].up, v = CHIPS[k].v; return `${u[0]}：${u[1](v[a - 1])} → ${u[1](v[b - 1])}`; };
+for (const k of Object.keys(CHIPS)) { CHIPS[k].desc = chipDesc(k, 1); CHIPS[k].cost = chipCost(k, 1); }
 const CHIP_KEYS = Object.keys(CHIPS);
 // 局外成長：價格（貓薄荷晶核）。開局送標準爪砲與 3 片晶片
 const START_CHIPS = ['dash2', 'bounce', 'armor'];
@@ -2682,7 +2694,8 @@ const A = {};
 // 晶片是否裝上、裝上時的數值（依晶片等級）
 // 身上的晶片：出發時裝的＋本局在小魚乾商店買的臨時晶片（臨時晶片固定 Lv1）
 const chipOn = k => S.chips.includes(k) || S.tempChips.includes(k);
-const chipLv = k => S.chips.includes(k) ? clamp(SAVE.chipLv[k] || 1, 1, 3) : S.tempChips.includes(k) ? 1 : 0;
+// 晶片等級：自己帶的吃成長商店等級、臨時晶片 Lv1，再加上休息站「晶片超頻」的本局加成（最高 Lv3）
+const chipLv = k => { const b = (S.chipBoost && S.chipBoost[k]) || 0; return S.chips.includes(k) ? clamp(clamp(SAVE.chipLv[k] || 1, 1, 3) + b, 1, 3) : S.tempChips.includes(k) ? clamp(1 + b, 1, 3) : 0; };
 const chipV = k => chipOn(k) ? CHIPS[k].v[chipLv(k) - 1] : 0;
 function recalcStats() {
   A.fireInt = BASE.fireInt * (1 - 0.12 * T.rapid);
@@ -2764,7 +2777,7 @@ const S = { tutRun: false,
   pickGold: false, choices: [], pickLock: 0,
   weapon: 'claw', chips: [], ult: null, diff: SAVE.last.diff, tempChips: [], evolved: false, char: 'cat',
   daily: false, dailyCfg: null,
-  fish: 0, evDone: [], challenge: null, evLock: 0, evOpts: [], evMode: '', dmgBy: {}, lastBy: '',
+  fish: 0, evDone: [], challenge: null, evLock: 0, evOpts: [], evMode: '', evKind: '', evBought: {}, evChallenge: false, rerolls: 0, chipBoost: {}, dmgBy: {}, lastBy: '',
   route: [], region: '', stage: null, endless: false, doorOpts: [], doorLock: 0, glitch: 0
 };
 
@@ -2843,7 +2856,8 @@ window.addEventListener('keydown', e => {
     const n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5 }[c];
     if (n !== undefined && WEAPON_KEYS[n] && ldPage !== 'chip') { chooseWeapon(WEAPON_KEYS[n]); return; }
   }
-  const dn = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3 }[c];
+  if (c === 'KeyR' && S.mode === 'pick') { rerollPick(); return; }
+  const dn = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5, Digit7: 6, Digit8: 7, Digit9: 8 }[c];
   if (dn !== undefined) {
     if (S.mode === 'pick') { choosePick(dn); return; }
     if (S.mode === 'doors') { chooseDoor(dn); return; }
@@ -5549,8 +5563,8 @@ function weaponChip() {
   const name = S.evolved ? '★' + EVOS[S.weapon].name : w.name;
   return `<span class="chip" style="border-color:var(--gold)" title="${ch.race}：${ch.passive}">${charIco(S.char)} ${ch.name}</span>` +
     `<span class="chip" style="border-color:var(--gold)" title="${w.name}">${S.evolved ? EVOS[S.weapon].ico : w.ico} ${name}</span>` +
-    S.tempChips.map(k => `<span class="chip" title="臨時晶片">${CHIPS[k].ico} ${CHIPS[k].name}（臨時）</span>`).join('') +
-    S.chips.map(k => `<span class="chip" style="border-color:var(--gold)" title="${CHIPS[k].name}：${CHIPS[k].desc}">${CHIPS[k].ico} ${CHIPS[k].name}</span>`).join('');
+    S.tempChips.map(k => { const lv = chipLv(k); return `<span class="chip" title="臨時晶片 Lv${lv}：${chipDesc(k, lv)}（代價：${chipCost(k, lv)}）">${CHIPS[k].ico} ${CHIPS[k].name}${lv > 1 ? ' Lv' + lv : ''}（臨時）</span>`; }).join('') +
+    S.chips.map(k => { const lv = chipLv(k); return `<span class="chip" style="border-color:var(--gold)" title="${CHIPS[k].name} Lv${lv}：${chipDesc(k, lv)}（代價：${chipCost(k, lv)}）">${CHIPS[k].ico} ${CHIPS[k].name}${lv > 1 ? ' Lv' + lv : ''}</span>`; }).join('');
 }
 function chipsHTML() {
   return TAL_KEYS.filter(k => T[k] > 0)
@@ -5676,6 +5690,9 @@ function openPick(gold) {
     card.addEventListener('click', () => choosePick(i));
     box.appendChild(card);
   });
+  const rr = $('pickReroll');
+  rr.style.display = S.rerolls > 0 && !S.tutRun ? '' : 'none';
+  rr.innerHTML = `🎟️ 重抽三張（剩 ${S.rerolls} 張）<span class="kbT">　R</span>`;
   const bar = $('pickLockBar');
   bar.style.opacity = '1';
   bar.firstChild.style.width = '0%';
@@ -5691,6 +5708,15 @@ function updatePickLock(dt) {
     $('cards').classList.remove('locked');
     $('pickLockBar').style.opacity = '0';
   }
+}
+// 天賦重抽券：重抽這次的三張（標題維持原本的，例如挑戰成功）
+function rerollPick() {
+  if (S.mode !== 'pick' || S.pickLock > 0 || S.rerolls <= 0) return;
+  const title = $('pickTitle').textContent;
+  S.rerolls--;
+  SND.sfx('door');
+  openPick(S.pickGold);
+  $('pickTitle').textContent = title;
 }
 function choosePick(i) {
   if (S.mode !== 'pick' || S.pickLock > 0) return;
@@ -5718,7 +5744,9 @@ function advanceWave() {
   if (S.tutRun) { tutAfterPick(); return; }
   // 打完區域頭目後、選門之前，先進休息站（每個區域一次）
   const cur = stageInfo(S.wave);
-  if (cur.boss && !cur.final && cur.ri < REGION_COUNT && !S.evDone.includes(cur.ri)) { S.evDone.push(cur.ri); openEvent(); return; }
+  if (cur.boss && !cur.final && cur.ri < REGION_COUNT && !S.evDone.includes(cur.ri)) { S.evDone.push(cur.ri); openEvent(cur.ri === REGION_COUNT - 1 ? 'last' : ''); return; }
+  // 通關後進無盡混沌：拿完金色天賦，再進最終休息站（無盡混沌裡沒有休息站）
+  if (S.endless && cur.final && !S.evDone.includes('end')) { S.evDone.push('end'); openEvent('final'); return; }
   S.wave++;
   if (needDoor(S.wave)) { openDoors(); return; }
   S.mode = 'play';
@@ -5726,17 +5754,38 @@ function advanceWave() {
 }
 
 
-/* ---------- 休息站（區域之間）：補給站、小魚乾商店、挑戰房 ---------- */
-const EV_LOCK = 0.6, FISH_PRICE = 35;
-const EVENTS = {
-  heal:      { icon: '🏥', name: '補給站', desc: '回復全部血量，並得到一層護盾' },
-  shop:      { icon: '🐟', name: '小魚乾商店', desc: `用本局撿到的小魚乾買一片臨時晶片（每片 ${FISH_PRICE} 條，本局有效）` },
-  challenge: { icon: '⚔️', name: '挑戰房', desc: '30 秒內打倒 3 隻菁英，成功就拿一次金色天賦（+2 級）' }
+/* ---------- 休息站（每個區域頭目之後一次；通關後進無盡混沌前再一次）：全部用小魚乾購買，每樣每次限買 1 個 ---------- */
+const EV_LOCK = 0.6, REROLL_MAX = 3;
+const REST = {
+  chip:      { icon: '🧩', art: 'icon_event_shop',      name: '臨時晶片',   desc: () => '從 3 片沒裝的晶片挑 1 片，這局有效（Lv1）。每買一片，下一片貴 20 條', price: () => 35 + 20 * S.tempChips.length },
+  boost:     { icon: '⚙️', art: 'icon_item_charge',     name: '晶片超頻',   desc: () => '身上一片晶片（含臨時晶片）這局升 1 級，最高 Lv3', price: () => 40 },
+  heal:      { icon: '🥫', art: 'icon_item_heal',       name: '急救罐頭',   desc: () => '回復 50% 最大血量', price: () => 20 },
+  shield:    { icon: '🛡️', art: 'icon_item_shield',     name: '護盾罐',     desc: () => '得到 1 層護盾', price: () => 15 },
+  reroll:    { icon: '🎟️', art: '',                     name: '天賦重抽券', desc: () => `選天賦時可以重抽一次三張，用不完會留著（最多帶 ${REROLL_MAX} 張，現在 ${S.rerolls} 張）`, price: () => 15 },
+  challenge: { icon: '⚔️', art: 'icon_event_challenge', name: '菁英挑戰券', desc: () => '離開休息站後進入挑戰房：30 秒內打倒 3 隻菁英，成功就拿一次金色天賦（+2 級）', price: () => 30 }
 };
-artIcons(EVENTS, 'event');
-function openEvent() {
+for (const v of Object.values(REST)) Object.defineProperty(v, 'ico', { get() { return v.art ? artIco(v.art, v.icon, 'ico') : v.icon; }, configurable: true });
+const REST_KEYS = Object.keys(REST);
+// 身上還能超頻的晶片
+const boostable = () => [...S.chips, ...S.tempChips].filter(k => CHIPS[k] && chipLv(k) < 3);
+// 買不了的原因（空字串 = 可以買）
+function restBlock(k) {
+  if (S.evBought[k]) return '這次已經買了';
+  if (k === 'chip' && !CHIP_KEYS.some(c => !chipOn(c))) return '晶片都裝上了';
+  if (k === 'boost' && !boostable().length) return '沒有能升級的晶片';
+  if (k === 'heal' && P.hp >= A.maxHp) return '血量已滿';
+  if (k === 'shield' && P.shield) return '已經有護盾';
+  if (k === 'reroll' && S.rerolls >= REROLL_MAX) return `最多帶 ${REROLL_MAX} 張`;
+  if (S.fish < REST[k].price()) return '小魚乾不夠';
+  return '';
+}
+function openEvent(kind = '') {
   S.mode = 'event';
-  S.evMode = 'pick';
+  S.evMode = 'main';
+  S.evKind = kind;
+  S.evBought = {};
+  S.evOpts = [];
+  S.evChallenge = false;
   S.evLock = EV_LOCK;
   keys.clear();
   press.dash = press.ult = press.jump = false;
@@ -5744,36 +5793,44 @@ function openEvent() {
   $('event').classList.remove('hide');
   $('event').scrollTop = 0;
 }
+function evCard(box, i, ico, name, body, cls = '') {
+  const card = document.createElement('div');
+  card.className = 'card mini' + cls;
+  card.innerHTML = `<div class="key">${i + 1}</div><div class="ico">${ico}</div><b>${name}</b>${body}`;
+  card.addEventListener('click', () => chooseEvent(i));
+  box.appendChild(card);
+}
 function renderEvent() {
   const box = $('evCards');
   box.innerHTML = '';
   box.classList.toggle('locked', S.evLock > 0);
-  $('evInfo').textContent = `🐟 小魚乾：${S.fish}　❤️ ${Math.ceil(P.hp)} / ${A.maxHp}`;
-  if (S.evMode === 'pick') {
-    $('evTitle').textContent = '休息站：選一項';
-    Object.keys(EVENTS).forEach((k, i) => {
-      const d = EVENTS[k];
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.innerHTML = `<div class="key">${i + 1}</div><div class="ico">${d.ico}</div><b>${d.name}</b><p>${d.desc}</p>`;
-      card.addEventListener('click', () => chooseEvent(i));
-      box.appendChild(card);
+  const note = S.evKind === 'final' ? '<br><span class="evWarn">這是最後一次花小魚乾的機會，無盡混沌裡沒有休息站</span>'
+    : S.evKind === 'last' ? `<br><span class="evWarn">這是通關前最後一個休息站${S.daily ? '' : '（通關後挑戰無盡混沌，出發前還有一次最終休息站）'}</span>` : '';
+  $('evInfo').innerHTML = `${uiIco('fish', '🐟')} 小魚乾：${S.fish}　❤️ ${Math.ceil(P.hp)} / ${A.maxHp}${P.shield ? '　🛡️' : ''}　🎟️ 重抽券 ${S.rerolls} / ${REROLL_MAX}` + note;
+  const fishTag = n => `<p class="ult">${uiIco('fish', '🐟')} ${n}</p>`;
+  if (S.evMode === 'main') {
+    $('evTitle').textContent = S.evKind === 'final' ? '最終休息站：用小魚乾買補給' : '休息站：用小魚乾買補給';
+    REST_KEYS.forEach((k, i) => {
+      const d = REST[k], why = restBlock(k), bought = !!S.evBought[k];
+      evCard(box, i, d.ico, d.name, `<p>${d.desc()}</p>` + (bought ? '<p class="cost">✓ 這次已經買了</p>' : fishTag(d.price()) + (why ? `<p class="cost">${why}</p>` : '')), why ? ' lock' : '');
     });
-  } else {
-    $('evTitle').textContent = '小魚乾商店';
+    evCard(box, REST_KEYS.length, '🚪', S.evChallenge ? '前往挑戰房' : '離開', `<p>${S.evChallenge ? '離開休息站，進入挑戰房' : '繼續前進'}</p>`, S.evChallenge ? ' gold' : '');
+  } else if (S.evMode === 'chip') {
+    const price = REST.chip.price(), can = S.fish >= price;
+    $('evTitle').textContent = '臨時晶片：挑一片';
     S.evOpts.forEach((k, i) => {
-      const c = CHIPS[k], can = S.fish >= FISH_PRICE;
-      const card = document.createElement('div');
-      card.className = 'card' + (can ? '' : ' lock');
-      card.innerHTML = `<div class="key">${i + 1}</div><div class="ico">${c.ico}</div><b>${c.name}</b><p>${c.desc}</p><p class="cost">代價：${c.cost}</p><p class="ult">${uiIco('fish', '🐟')} ${FISH_PRICE}</p>`;
-      card.addEventListener('click', () => chooseEvent(i));
-      box.appendChild(card);
+      const c = CHIPS[k];
+      evCard(box, i, c.ico, c.name, `<p>${chipDesc(k, 1)}</p><p class="cost">代價：${chipCost(k, 1)}</p>` + fishTag(price), can ? '' : ' lock');
     });
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.innerHTML = `<div class="key">${S.evOpts.length + 1}</div><div class="ico">🚪</div><b>離開</b><p>不買了，繼續前進</p>`;
-    card.addEventListener('click', () => chooseEvent(S.evOpts.length));
-    box.appendChild(card);
+    evCard(box, S.evOpts.length, '↩️', '返回', '<p>先不買晶片</p>');
+  } else {
+    $('evTitle').textContent = '晶片超頻：挑一片升級';
+    const list = boostable();
+    list.forEach((k, i) => {
+      const c = CHIPS[k], lv = chipLv(k);
+      evCard(box, i, c.ico, `${c.name} Lv${lv} → Lv${lv + 1}`, `<p>${chipUpTxt(k, lv, lv + 1)}</p>` + fishTag(REST.boost.price()));
+    });
+    evCard(box, list.length, '↩️', '返回', '<p>先不超頻</p>');
   }
 }
 function updateEvLock(dt) {
@@ -5785,33 +5842,53 @@ function closeEvent() {
   $('event').classList.add('hide');
   S.evMode = '';
 }
+function leaveEvent() {
+  const ch = S.evChallenge;
+  closeEvent(); S.mode = 'play';
+  SND.sfx('door');
+  if (ch) startChallenge(); else advanceWave();
+}
+function buyRest(k) {
+  S.fish -= REST[k].price();
+  S.evBought[k] = true;
+  SND.sfx('item');
+}
 function chooseEvent(i) {
   if (S.mode !== 'event' || S.evLock > 0) return;
-  if (S.evMode === 'pick') {
-    const k = Object.keys(EVENTS)[i];
-    if (!k) return;
-    SND.sfx('door');
-    if (k === 'heal') {
-      P.hp = A.maxHp; P.shield = true;
-      closeEvent(); S.mode = 'play'; advanceWave();
-      damageText(P.pos.x, P.pos.y + R * 2.4, P.pos.z, '血量全滿＋護盾', '#66ff88');
-    } else if (k === 'shop') {
-      S.evMode = 'shop';
-      S.evOpts = CHIP_KEYS.filter(c => !chipOn(c)).sort(() => Math.random() - 0.5).slice(0, 3);
-      S.evLock = 0.3;
+  if (S.evMode === 'main') {
+    if (i === REST_KEYS.length) { leaveEvent(); return; }
+    const k = REST_KEYS[i];
+    if (!k || restBlock(k)) return;
+    if (k === 'chip' || k === 'boost') {
+      if (k === 'chip' && !S.evOpts.length) S.evOpts = CHIP_KEYS.filter(c => !chipOn(c)).sort(() => Math.random() - 0.5).slice(0, 3);
+      S.evMode = k; S.evLock = 0.3;
+      SND.sfx('door');
       renderEvent();
-    } else startChallenge();
-  } else {
-    const k = S.evOpts[i];
-    if (k && S.fish >= FISH_PRICE) {
-      S.fish -= FISH_PRICE;
-      S.tempChips.push(k);
-      recalcStats();
-      P.hp = Math.min(A.maxHp, P.hp);
-      SND.sfx('item');
-    } else if (k) return;
-    closeEvent(); S.mode = 'play'; advanceWave();
+      return;
+    }
+    buyRest(k);
+    if (k === 'heal') {
+      const n = Math.round(A.maxHp * 0.5);
+      P.hp = Math.min(A.maxHp, P.hp + n);
+      damageText(P.pos.x, P.pos.y + R * 2.4, P.pos.z, '+' + n, '#66ff88');
+    } else if (k === 'shield') P.shield = true;
+    else if (k === 'reroll') S.rerolls = Math.min(REROLL_MAX, S.rerolls + 1);
+    else if (k === 'challenge') S.evChallenge = true;
+    renderEvent();
+    return;
   }
+  const list = S.evMode === 'chip' ? S.evOpts : boostable();
+  const c = list[i];
+  if (!c) { if (i === list.length) { S.evMode = 'main'; S.evLock = 0.3; renderEvent(); } return; }
+  const key = S.evMode;
+  if (S.fish < REST[key].price()) return;
+  buyRest(key);
+  if (key === 'chip') S.tempChips.push(c);
+  else S.chipBoost[c] = (S.chipBoost[c] || 0) + 1;
+  recalcStats();
+  P.hp = Math.min(A.maxHp, P.hp);
+  S.evMode = 'main'; S.evLock = 0.3;
+  renderEvent();
 }
 function startChallenge() {
   closeEvent();
@@ -5907,7 +5984,7 @@ function chooseDoor(i) {
   S.mode = 'play';
   startTransition();
 }
-// 擊敗最終魔王後可以繼續挑戰無盡混沌（先拿一次金色天賦）
+// 擊敗最終魔王後可以繼續挑戰無盡混沌（先拿一次金色天賦，再進最終休息站）
 function continueEndless() {
   if (S.mode !== 'over' || !S.won || S.endless || S.daily) return;
   S.endless = true;
@@ -6037,7 +6114,7 @@ function resetGame() {
     buff: { frenzy: 0, rush: 0 }, supNext: [], waveMul: 1, ultCut: 0, ultRefill: false, pendingAffix: 0, affix: {}, affixWave: 0, bossPlan: null,
     pickGold: false, choices: [], pickLock: 0,
     route: [], region: '', stage: null, endless: false, doorOpts: [], doorLock: 0, glitch: 0, runTs: 0,
-    banked: 0, counted: false, fish: 0, evDone: [], challenge: null, evLock: 0, evOpts: [], evMode: ''
+    banked: 0, counted: false, fish: 0, evDone: [], challenge: null, evLock: 0, evOpts: [], evMode: '', evKind: '', evBought: {}, evChallenge: false, rerolls: 0, chipBoost: {}
   });
   S.charge = S.tutRun ? 0 : Math.min(A.ultNeed, 2 * SAVE.stats.start);
   keys.clear();
@@ -6598,13 +6675,13 @@ function shopRows() {
       const c = CHIPS[k], own = SAVE.own.chips.includes(k), lv = SAVE.chipLv[k] || 1;
       if (!own) {
         const a = ACH.find(x => x.reward.chip === k && !SAVE.ach[x.id]);
-        rows.push(srow(c.ico, c.name, `${c.desc}（代價：${c.cost}）` + (a ? `　也可由成就「${a.name}」取得` : ''), `🌿 ${PRICE.chip[k]}`,
+        rows.push(srow(c.ico, c.name, `${chipDesc(k, 1)}（代價：${chipCost(k, 1)}）` + (a ? `　也可由成就「${a.name}」取得` : ''), `🌿 ${PRICE.chip[k]}`,
           () => { if (spend(PRICE.chip[k])) SAVE.own.chips.push(k); }, '', SAVE.cores < PRICE.chip[k]));
       } else if (lv < 3) {
         const cost = PRICE.chipUp[lv];
-        rows.push(srow(c.ico, `${c.name} Lv${lv} → Lv${lv + 1}`, `好處變大，代價不變：${c.desc}`, `🌿 ${cost}`,
+        rows.push(srow(c.ico, `${c.name} Lv${lv} → Lv${lv + 1}`, chipUpTxt(k, lv, lv + 1), `🌿 ${cost}`,
           () => { if (spend(cost)) SAVE.chipLv[k] = lv + 1; }, '', SAVE.cores < cost));
-      } else rows.push(srow(c.ico, `${c.name} Lv3`, c.desc, '已滿級', null, 'own', true));
+      } else rows.push(srow(c.ico, `${c.name} Lv3`, `${chipDesc(k, 3)}（代價：${chipCost(k, 3)}）`, '已滿級', null, 'own', true));
     }
   } else if (shopTab === 'stat') {
     for (const k of STAT_KEYS) {
@@ -6798,7 +6875,7 @@ function renderChips() {
     const lv = SAVE.chipLv[k] || 1;
     // 這片晶片能讓目前選的武器進化：多一行醒目的說明
     const w = useWeapon(), ev = WEAPONS[w] && EVOS[w] && EVOS[w].chip === k ? EVOS[w] : null;
-    card.innerHTML = `<div class="ico">${own ? c.ico : uiIco('lock', '🔒')}</div><b>${c.name}${own && lv > 1 ? ' Lv' + lv : ''}</b><p>${c.desc}</p><p class="cost">代價：${c.cost}</p>` +
+    card.innerHTML = `<div class="ico">${own ? c.ico : uiIco('lock', '🔒')}</div><b>${c.name}${own && lv > 1 ? ' Lv' + lv : ''}</b><p>${chipDesc(k, own ? lv : 1)}</p><p class="cost">代價：${chipCost(k, own ? lv : 1)}</p>` +
       (ev ? `<p class="evoTip">可使${WEAPONS[w].name}進化為${ev.ico}${ev.name}：${ev.desc}</p>` : '') +
       (own ? '' : `<p class="cost">在成長商店解鎖</p>`);
     card.addEventListener('click', () => toggleChip(k));
@@ -7182,6 +7259,7 @@ $('resumeBtn').addEventListener('click', resumeGame);
 $('restartBtn2').addEventListener('click', resetGame);
 $('retryBtn').addEventListener('click', resetGame);
 $('endlessBtn').addEventListener('click', continueEndless);
+$('pickReroll').addEventListener('click', rerollPick);
 $('menuBtn2').addEventListener('click', goMenu);
 $('menuBtn3').addEventListener('click', goMenu);
 
