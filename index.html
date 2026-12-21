@@ -468,7 +468,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.36.0', RELEASE = '2026-12-22';
+const VERSION = 'v0.36.1', RELEASE = '2026-12-22';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -864,7 +864,7 @@ function addCores(n) {
 // 只防一般人直接下載圖檔，不是真正的保護（金鑰就在這份程式裡）
 const ART_BASE = (typeof globalThis.__ART_BASE === 'string') ? globalThis.__ART_BASE : 'https://meowroll-assets.fallcloud-lsk.workers.dev/';   // 素材包網址前綴（Cloudflare Worker，只讓 GitHub Pages 的遊戲讀取），結尾要有 /；空字串＝不載入
 // 素材包檔名帶內容雜湊：Worker 會把檔案快取一年，換圖時一定要換新檔名
-const ART_PACKS = { icon: 'icon-36b7aa24.mrp', core: 'core-bbd67c27.mrp', fx: 'fx-541cd88f.mrp', art: 'art-b3e15857.mrp',
+const ART_PACKS = { icon: 'icon-36b7aa24.mrp', core: 'core-bbd67c27.mrp', fx: 'fx-541cd88f.mrp', art: 'art-b3e15857.mrp', doors: 'doors-6d0374c2.mrp',
   // 場景材質：每個主題一包，進入該區域才載入
   scene_meadow: 'scene_meadow-771c59be.mrp', scene_desert: 'scene_desert-ccdd5045.mrp', scene_garden: 'scene_garden-3d482181.mrp', scene_swamp: 'scene_swamp-0016cbd9.mrp', scene_night: 'scene_night-f62134fe.mrp', scene_ice: 'scene_ice-afc29364.mrp', scene_lava: 'scene_lava-622d9aa1.mrp', scene_river: 'scene_river-77c3ef6c.mrp', scene_forest: 'scene_forest-2db7da4a.mrp' };
 const ART_SALT = 'meowroll-art|v1|FallCloud&Claude';
