@@ -446,7 +446,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.33.0', RELEASE = '2026-12-21';
+const VERSION = 'v0.33.1', RELEASE = '2026-12-21';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -718,14 +718,31 @@ const BOSS_NAME = {}, BOSS_PATS = {};
 for (const [k, d] of Object.entries(BOSS_DATA)) { BOSS_NAME[k] = d.name; BOSS_PATS[k] = d.pats; }
 
 /* ---------- 存檔（localStorage，帶版本號，之後接 Firebase 可直接搬） ---------- */
-// v1：紀錄、上次配裝　v2：加上晶核、解鎖、能力樹、外觀、累計數據、成就　v3：紀錄分難度、各難度通關次數　v4：音量設定　v5：圖鑑　v6：角色　v7：每日挑戰紀錄　v8：暱稱與雲端備份碼　v9：改用 Google 帳號同步（upd 最後修改時間）　v10：新手教學　v11：螃蟹背擊計數（totals.crabBack）
+// v1：紀錄、上次配裝　v2：加上晶核、解鎖、能力樹、外觀、累計數據、成就　v3：紀錄分難度、各難度通關次數　v4：音量設定　v5：圖鑑　v6：角色　v7：每日挑戰紀錄　v8：暱稱與雲端備份碼　v9：改用 Google 帳號同步（upd 最後修改時間）　v10：新手教學　v11：螃蟹背擊計數（totals.crabBack）　v12：晶核帳本（coreBase、coreLog，每台裝置各記賺與花）
 const uniq = a => [...new Set(a)];
-const SAVE_KEY = 'meowroll.save', SAVE_VER = 11;
+const SAVE_KEY = 'meowroll.save', SAVE_VER = 12;
+// 這台裝置的代號（只存在本機），晶核帳本用它分開記每台裝置賺了多少、花了多少
+const DEV_KEY = 'meowroll.dev';
+const DEV_ID = (() => {
+  let d = null;
+  try { d = localStorage.getItem(DEV_KEY); } catch (e) { d = null; }
+  if (!d) {
+    d = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+    try { localStorage.setItem(DEV_KEY, d); } catch (e) { /* 無法儲存時這次就用暫時代號 */ }
+  }
+  return d;
+})();
+// 晶核 = 舊版留下的餘額 + 每台裝置賺的 − 每台裝置花的（同步時每台裝置的數字各取較大的，換裝置也不會互相蓋掉）
+function coreSum(s) {
+  let n = +s.coreBase || 0;
+  for (const v of Object.values(s.coreLog || {})) if (v && typeof v === 'object') n += (+v.e || 0) - (+v.s || 0);
+  return Math.max(0, Math.round(n));
+}
 function defaultSave() {
   return {
     v: SAVE_VER, tops: { easy: [], normal: [], hard: [], nightmare: [] }, last: { weapon: 'claw', chips: [], diff: 'normal', char: 'cat' }, chipLv: {},
     diffWins: { easy: 0, normal: 0, hard: 0, nightmare: 0 },
-    cores: 0, own: { weapons: ['claw'], chips: START_CHIPS.slice(), chars: ['cat'] }, slot3: false,
+    cores: 0, coreBase: 0, coreLog: {}, own: { weapons: ['claw'], chips: START_CHIPS.slice(), chars: ['cat'] }, slot3: false,
     stats: { hp: 0, move: 0, dashcd: 0, start: 0, dmg: 0 },
     look: { shell: 'cyan', trail: 'white', owned: ['cyan', 'white'] },
     totals: { runs: 0, wins: 0, kills: 0, bosses: 0, best: 0, maxStage: 0, kind: {}, bossKind: {}, crabBack: 0 },
@@ -748,7 +765,11 @@ function fillDefaults(o, d) {
 function migrateSave(s) {
   const oldTop = Array.isArray(s.top) ? s.top : null;
   const hadTut = !!s.tut;
+  // v11 以前沒有晶核帳本：原本的晶核數當成起始餘額
+  const legacyCores = !s.coreLog || typeof s.coreLog !== 'object' || Array.isArray(s.coreLog);
   fillDefaults(s, defaultSave());
+  if (legacyCores) { s.coreBase = Math.max(0, Math.round(+s.cores || 0)); s.coreLog = {}; }
+  s.cores = coreSum(s);
   // v0.19 以前已經玩過的存檔，不再問要不要新手教學
   if (!hadTut && s.totals.runs > 0) s.tut.asked = true;
   // v2 以前只有一份前三名，搬到「普通」
@@ -791,11 +812,22 @@ function loadSave() {
   return migrateSave(s);
 }
 const SAVE = loadSave();
-function writeSave() {
-  SAVE.upd = Date.now();
+function storeSave() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { /* 無法儲存時忽略 */ }
 }
-writeSave();
+function writeSave() {
+  SAVE.upd = Date.now();
+  storeSave();
+}
+// 開機時只存回本機，不更新最後修改時間：沒玩過的新裝置不會被當成「比較新」而蓋掉雲端存檔
+storeSave();
+// 晶核增減一律記到這台裝置的帳本（n 為負數就是花掉）
+function addCores(n) {
+  n = Math.round(n) || 0;
+  const l = SAVE.coreLog[DEV_ID] || (SAVE.coreLog[DEV_ID] = { e: 0, s: 0 });
+  if (n >= 0) l.e = (+l.e || 0) + n; else l.s = (+l.s || 0) - n;
+  SAVE.cores = coreSum(SAVE);
+}
 
 /* ---------- 美術素材：加密素材包（放在網路上，不放 GitHub），沒載到就用原本的 Emoji 與純色 ---------- */
 // 素材包 .mrp：'MRP1'（4 bytes）＋ IV（12 bytes）＋ AES-GCM 密文
@@ -893,10 +925,10 @@ function rewardText(r) {
   return '';
 }
 function giveReward(r) {
-  if (r.cores) SAVE.cores += r.cores;
-  else if (r.chip) { if (SAVE.own.chips.includes(r.chip)) SAVE.cores += 100; else SAVE.own.chips.push(r.chip); }
-  else if (r.weapon) { if (SAVE.own.weapons.includes(r.weapon)) SAVE.cores += 100; else SAVE.own.weapons.push(r.weapon); }
-  else if (r.char) { if (SAVE.own.chars.includes(r.char)) SAVE.cores += 100; else SAVE.own.chars.push(r.char); }
+  if (r.cores) addCores(r.cores);
+  else if (r.chip) { if (SAVE.own.chips.includes(r.chip)) addCores(100); else SAVE.own.chips.push(r.chip); }
+  else if (r.weapon) { if (SAVE.own.weapons.includes(r.weapon)) addCores(100); else SAVE.own.weapons.push(r.weapon); }
+  else if (r.char) { if (SAVE.own.chars.includes(r.char)) addCores(100); else SAVE.own.chars.push(r.char); }
   else if (r.shell || r.trail) { const k = r.shell || r.trail; if (!SAVE.look.owned.includes(k)) SAVE.look.owned.push(k); }
 }
 // 檢查成就，回傳這次新達成的
@@ -1155,7 +1187,7 @@ const CLOUD = (() => {
   return { submitScore, topScores, pullSave, pushSave };
 })();
 
-/* ---------- 雲端存檔合併：解鎖取聯集、等級與累計取最大、紀錄合併前三名；晶核與設定用比較新的那份 ---------- */
+/* ---------- 雲端存檔合併：解鎖取聯集、等級與累計取最大、紀錄合併前三名；晶核用帳本合併；設定用比較新的那份 ---------- */
 function mergeTops(a = [], b = []) {
   const m = new Map();
   for (const r of [...a, ...b]) if (r && typeof r.score === 'number') m.set(r.ts, r);
@@ -1171,6 +1203,14 @@ function mergeSave(local, cloud) {
   m.look.owned = uniq([...newer.look.owned, ...older.look.owned]);
   m.slot3 = newer.slot3 || older.slot3;
   m.chipLv = maxMap(newer.chipLv, older.chipLv);
+  // 晶核帳本：舊餘額取較大的，每台裝置的賺／花各取較大的
+  m.coreBase = Math.max(+newer.coreBase || 0, +older.coreBase || 0);
+  m.coreLog = {};
+  for (const lg of [older.coreLog, newer.coreLog]) for (const [d, v] of Object.entries(lg || {})) {
+    if (!v || typeof v !== 'object') continue;
+    const t = m.coreLog[d] || (m.coreLog[d] = { e: 0, s: 0 });
+    t.e = Math.max(t.e, +v.e || 0); t.s = Math.max(t.s, +v.s || 0);
+  }
   m.stats = maxMap(newer.stats, older.stats);
   m.diffWins = maxMap(newer.diffWins, older.diffWins);
   for (const k of ['runs', 'wins', 'kills', 'bosses', 'best', 'maxStage', 'crabBack']) m.totals[k] = Math.max(newer.totals[k] || 0, older.totals[k] || 0);
@@ -6469,7 +6509,7 @@ function tutFinish() {
   SND.sfx('win');
   const first = !SAVE.tut.done;
   SAVE.tut.done = true; SAVE.tut.asked = true;
-  if (first) SAVE.cores += TUT_REWARD;
+  if (first) addCores(TUT_REWARD);
   writeSave(); schedulePush();
   $('tutReward').textContent = first ? `🌿 +${TUT_REWARD} 貓薄荷晶核（共 ${SAVE.cores}）` : `🌿 貓薄荷晶核：${SAVE.cores}`;
   S.mode = 'tutend';
@@ -6528,7 +6568,7 @@ function closeShop() {
 }
 function spend(n) {
   if (SAVE.cores < n) return false;
-  SAVE.cores -= n;
+  addCores(-n);
   return true;
 }
 function srow(icon, name, desc, btn, act, cls = '', dis = false) {
@@ -6828,7 +6868,7 @@ function endRun(win) {
   // 分數換成貓薄荷晶核（無盡混沌只換通關之後多拿的分數）
   const earned = Math.floor(Math.max(0, S.score - S.banked) / 80 * coreMul());
   S.banked = S.score;
-  SAVE.cores += earned;
+  addCores(earned);
   const tt = SAVE.totals;
   if (!S.counted) { tt.runs++; S.counted = true; }
   const wasOpen = DIFF_KEYS.filter(k => diffOpen(k));
