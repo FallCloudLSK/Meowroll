@@ -537,7 +537,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.38.0', RELEASE = '2026-12-22';
+const VERSION = 'v0.39.0', RELEASE = '2026-12-22';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -608,7 +608,7 @@ const REGIONS = {
   river:  { icon: '🏞️', name: '溪谷瀑布', theme: 7, terrain: 'river', traps: ['river', 'splash'], enemies: ['puffer', 'crab', 'frog'], boss: 'beaver', tDesc: '溪流橫越場地，溪中有踏石', trDesc: '水流會推著走、瀑布水花', since: '2026-12-20' },
   forest: { icon: '🍄', name: '蘑菇森林', theme: 8, terrain: 'forest', traps: ['spore'], enemies: ['raccoon', 'squirrel', 'owl'], boss: 'owlking', tDesc: '粗樹幹擋子彈，大蘑菇可以彈高', trDesc: '孢子蘑菇噴出減速的孢子雲', since: '2026-12-20' },
   // 秘境：第三扇「秘境門」，過關方式和一般區域不同；goal 是過關目標
-  sky:    { icon: '☁️', name: '雲海群島', theme: 9, terrain: 'sky', traps: [], enemies: ['flysq', 'frog', 'owl', 'bee'], boss: 'cloudram', rift: true, beta: true, goal: '點亮 3 座風車', tDesc: '浮在雲上的小島，掉下去扣 1 血', trDesc: '有些島踩久了會下沉' },
+  sky:    { icon: '☁️', name: '雲海群島', theme: 9, terrain: 'sky', traps: [], enemies: ['flysq', 'frog', 'owl', 'bee'], boss: 'cloudram', rift: true, beta: true, goal: '清光敵人，也能踩碎牠們腳下的島', tDesc: '浮在雲上的小島，掉下去扣 1 血', trDesc: '跳躍和俯衝會踩裂島，碎掉後過一陣子才長回來' },
   pinball:{ icon: '🎯', name: '彈珠樂園', theme: 10, terrain: 'pinball', traps: [], enemies: ['arma', 'mouse', 'hedge', 'chick'], boss: 'armaking', rift: true, beta: true, goal: '衝刺撞亮 6 根柱子', tDesc: '衝刺撞到柱子和牆會反彈', trDesc: '四角的洞會吞掉小兵，把你彈到對面' },
   market: { icon: '🏮', name: '霓虹夜市', theme: 11, terrain: 'market', traps: [], enemies: ['fox', 'raccoon', 'mouse', 'squirrel'], boss: 'foxboss', rift: true, beta: true, goal: '護送攤車走完路線', tDesc: '攤位隔出彎彎的路，攤車沿著軌道走', trDesc: '地上的道具可能是狐狸假扮的' },
   beach:  { icon: '🏖️', name: '潮汐海灘', theme: 12, terrain: 'beach', traps: [], enemies: ['crab', 'gull', 'seal', 'puffer'], boss: 'octo', rift: true, beta: true, goal: '挖 5 顆珍珠帶回貝殼船', tDesc: '定時漲潮淹掉大半場地，礁石上安全', trDesc: '泡在水裡走得慢，還會嗆水扣血' }
@@ -724,10 +724,10 @@ const WEAPONS = {
   yarn:    { icon: '🧶', name: '環繞毛線球', desc: '2 顆毛線球繞身旋轉，還會甩出去打近處敵人；能把飛行敵人纏下來', ult: '毛線球變大，來回甩 3 次', talents: ['balls', 'radius', 'spin'] },
   homing:  { icon: '🐟', name: '追蹤飛魚', desc: '飛魚自動追蹤，命中爆炸，射速慢', ult: '齊射 8 條以上飛魚，平均鎖定敵人', talents: ['fishN', 'blast', 'splitf'] },
   pulse:   { icon: '💢', name: '震波肉球', desc: '每秒震開身邊敵人，貼身更痛；衝刺撞敵也會震一次', ult: '跳起砸地並擊暈敵人，之後 8 秒衝刺和落地震波更強', talents: ['pulseR', 'pulseF', 'stun'] },
-  disc:    { icon: '🥏', name: '強力飛盤', beta: true, desc: '丟出去會飛回來，跑到落點接住就能馬上再丟，連續接住越來越痛', ult: '巨無霸飛盤沿場邊反彈 6 秒，衝刺撞它可以改方向', talents: ['discR', 'discC', 'discN'] },
-  seed:    { icon: '🌻', name: '瓜子花圃', beta: true, desc: '邊走邊種向日葵，花會自動射附近的敵人；最多 4 朵', ult: '花全部補滿並變巨大 6 秒，把敵人引過去', talents: ['seedN', 'seedD', 'seedL'] },
-  quill:   { icon: '🪶', name: '翠羽鏢', beta: true, desc: '羽毛會插在敵人身上，衝刺時一次收回，插越多越痛', ult: '全場敵人插滿羽毛，0.8 秒後一起收回', talents: ['quillN', 'quillD', 'quillM'] },
-  mallet:  { icon: '🔨', name: '搗月木槌', beta: true, desc: '站著慢慢搗前方；跳起來落地會搗出一圈，把敵人打飛', ult: '月球重力 5 秒，小兵浮在空中，時間到重重摔下', talents: ['malD', 'malL', 'malR'] }
+  disc:    { icon: '🥏', name: '強力飛盤', beta: true, desc: '丟出去會飛回來，落點在你移動的前方，接住就能馬上再丟，連續接住越來越痛', ult: '巨無霸飛盤自動追身邊的敵人 6 秒，每次飛回你身上就變得更大更痛', talents: ['discR', 'discC', 'discN'] },
+  seed:    { icon: '🌻', name: '瓜子花圃', beta: true, desc: '把瓜子丟到最近敵人的腳邊，長出會自動射擊的向日葵；最多 4 朵', ult: '花全部補滿並變巨大 6 秒，把敵人引過去', talents: ['seedN', 'seedD', 'seedL'] },
+  quill:   { icon: '🪶', name: '翠羽鏢', beta: true, desc: '羽毛會插在敵人身上，衝刺時一次收回，插越多越痛', ult: '射出大量翠羽插滿全場敵人，發光後一起收回', talents: ['quillN', 'quillD', 'quillM'] },
+  mallet:  { icon: '🔨', name: '搗月木槌', beta: true, desc: '站著搗出往前飛的月牙波；跳起來落地會搗出一圈，打飛敵人、清掉子彈，並短暫無敵', ult: '月球重力 5 秒，小兵浮在空中，時間到重重摔下', talents: ['malD', 'malL', 'malR'] }
 };
 // 角色：name 名字、race 種族（顏色＋動物＋族）、bio 個性介紹、passive 專屬被動（武器由玩家自己選，換角色不會動到武器）
 const CHARS = {
@@ -1558,7 +1558,7 @@ function applyTheme(i = 0) {
 /* ---------- 方塊與碰撞 ---------- */
 // 場地狀態與新武器狀態；gridY 是地板格線原本的高度
 const RF = { kind: '', on: false, root: null, floor: 0, gridY: gridPlane.position.y, drops: [], spin: 0, move: false };
-const RW = { discs: [], flowers: [], back: [], rings: [], combo: 0, lowG: 0, qUlt: 0, giant: null, orbs: null };
+const RW = { discs: [], flowers: [], back: [], rings: [], seeds: [], moons: [], vol: [], seedNew: true, combo: 0, lowG: 0, qUlt: 0, giant: null, orbs: null };
 const boxes = [], walls = [], plats = [], dams = [], rolls = [];
 function mkBox(cx, cz, sx, sz, h) {
   return { min: new THREE.Vector3(cx - sx / 2, 0, cz - sz / 2), max: new THREE.Vector3(cx + sx / 2, h, cz + sz / 2) };
@@ -2979,7 +2979,7 @@ const BASE = {
   // 震波肉球
   pulseInt: 1.0, pulseR: 3, pulseDmg: 3, pulseCore: 1.5, pulseUp: 3.0,
   // 強力飛盤、瓜子花圃、翠羽鏢、搗月木槌
-  discD: 3, discR: 8, discK: 0.1, seedN: 4, seedD: 1, seedL: 8, seedR: 7, seedI: 0.8, quillN: 2, quillD: 1.2, quillM: 6, malD: 5, malR: 2.8
+  discD: 3, discR: 8, discK: 0.1, seedN: 4, seedD: 1, seedL: 8, seedR: 7, seedI: 0.6, quillN: 2, quillD: 1.2, quillM: 6, malD: 5, malR: 2.8
 };
 const A = {};
 // 晶片是否裝上、裝上時的數值（依晶片等級）
@@ -3996,6 +3996,7 @@ function updateUlt(dt) {
       SND.sfx('boom');
       S.ult = null;
       giveBuff('quake', A.quakeT);
+      if (RF.isles) { P.isleHit = 5; riftIsleLand(); }
       damageText(P.pos.x, P.pos.y + R * 2.6, P.pos.z, '震地強化', '#ff8fc8');
     } else if (u.t > 3) S.ult = null;
     return;
@@ -4143,7 +4144,7 @@ function updatePlayer(dt) {
   }
   if (P.grounded) P.airJumped = false;
   if (takePress('jump') && P.dashT <= 0 && !lag) {
-    if (P.grounded || (RF.isles && RF.on && P.airT < 0.13 && P.vel.y <= 0 && P.vel.y > -4)) {   // 雲海：剛踩空的一瞬間還能跳
+    if (P.grounded || (RF.isles && RF.on && P.vel.y <= 0 && P.vel.y > -9 && P.airT < (P.isle && P.isle.st !== 'idle' ? 0.32 : 0.13))) {   // 雲海：剛踩空的一瞬間還能跳
       P.vel.y = jumpV(); P.grounded = false;
       burst(P.pos.x, P.pos.y + 0.1, P.pos.z, PAL.cat[1], 6);
       SND.sfx('jump');
@@ -4198,6 +4199,7 @@ function updatePlayer(dt) {
   }
   if (P.slamming && P.grounded) slamLand();
   if (P.dive && P.grounded) diveLand();
+  if (P.isleHit) riftIsleLand();
   sync(P, dt, px, pz, P.face.x, P.face.z);
   P.group.visible = P.inv <= 0 || Math.floor(P.inv * 14) % 2 === 0;
 }
@@ -4535,9 +4537,9 @@ function atkRange() {
   if (w === 'homing') return 26;
   if (w === 'pulse') return A.pulseR + 0.5;
   if (w === 'disc') return A.discR + 3;
-  if (w === 'seed') return A.seedR;
+  if (w === 'seed') return SEED_T;
   if (w === 'quill') return 14;
-  if (w === 'mallet') return 3;
+  if (w === 'mallet') return MOON_T;
   return 28;
 }
 function playerHitSomething() { P.idleT = 0; P.guideOn = false; P.guideQuiet = 1.5; }
@@ -5025,7 +5027,7 @@ function updateOwl(e, dt, ux, uz, d, px, pz, dx, dz) {
     if (e.ot <= 0) {
       if (e.dives > 0) { e.dives--; e.os = 'warn'; e.ot = 0.5; e.cdir = { x: ux, z: uz }; makePath(e); updatePath(e); }
       else {
-        e.os = 'land'; e.ot = 1;
+        e.os = 'land'; e.ot = 1; if (RF.isles) foeIsleHit(e, 1);
         if (e.mut === 'B') { const b0 = Math.atan2(uz, ux); for (let i = -1; i <= 1; i++) fireHostile(e.pos.x, e.pos.y + R, e.pos.z, Math.cos(b0 + i * 0.3) * 9, Math.sin(b0 + i * 0.3) * 9); }
       }
     }
@@ -5371,6 +5373,7 @@ function updateEnemy(e, dt) {
         e.warn.visible = false;
         shockwave(e.pos.x, e.pos.z, (e.elite ? 2.2 : 1.5) * (e.mut === 'A' ? 1.7 : 1), 1);
         burst(e.pos.x, 0.2, e.pos.z, RED, 10);
+        if (RF.isles) foeIsleHit(e, 1);
         // 進化「連跳」：落地後馬上再跳一次
         if (e.mut === 'B') { e.second = !e.second; if (e.second) e.jt = 0.35; }
       }
@@ -5830,6 +5833,7 @@ function updateWaves(dt) {
   }
   if (S.spawnedW >= S.total && enemies.length === 0) {
     S.phase = 'pick';
+    if (RF.kind === 'sky') skyCleared();
     clearCombat();
     endWaveSupply();
     if (S.final) victory();
@@ -7425,7 +7429,7 @@ document.addEventListener('webkitfullscreenchange', updateFsLabel);
    秘境（第三波）：四種過關目標、白兔踩頭、四把新武器
    RF 是場地狀態、RW 是新武器狀態；一般區域時兩者都是空的，不影響原本玩法
    ================================================================ */
-const U3 = { box: new THREE.BoxGeometry(1, 1, 1), cyl: new THREE.CylinderGeometry(1, 1, 1, 20), cone: new THREE.ConeGeometry(1, 1, 12), sph: new THREE.SphereGeometry(1, 16, 12), tor: new THREE.TorusGeometry(1, 0.12, 8, 28) };
+const U3 = { box: new THREE.BoxGeometry(1, 1, 1), cyl: new THREE.CylinderGeometry(1, 1, 1, 20), cone: new THREE.ConeGeometry(1, 1, 12), sph: new THREE.SphereGeometry(1, 16, 12), tor: new THREE.TorusGeometry(1, 0.12, 8, 28), moon: new THREE.RingGeometry(0.68, 1, 20, 1, Math.PI * 0.12, Math.PI * 0.76) };
 const stdMat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, ...o });
 // 加一個零件到群組：geo 用共用的單位幾何，s 是縮放
 function part(g, geo, mat, x, y, z, sx, sy = sx, sz = sx) {
@@ -7433,19 +7437,19 @@ function part(g, geo, mat, x, y, z, sx, sy = sx, sz = sx) {
 }
 function flat(g, geo, mat, x, y, z, sx, sy = sx) { const m = part(g, geo, mat, x, y, z, sx, sy, 1); m.rotation.x = -Math.PI / 2; return m; }
 const fxMat = (c, o = 0.5) => matBasic(c, { transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide });
-function dropTree(g) { scene.remove(g); g.traverse(o => { if (o.material && o.userData.own !== false) o.material.dispose(); }); }
+function dropTree(g) { scene.remove(g); g.traverse(o => { if (o.userData.txt) o.material.map.dispose(); if (o.material && o.userData.own !== false) o.material.dispose(); }); }
 
 /* ---------- 場地 ---------- */
-const RIFT_SPEED = { cart: 3.0, sinkWait: 2 };
+const RIFT_SPEED = { cart: 3.0 }, ISLE_HP = 10;
 function riftClear() {
   clearCups();
   if (RF.root) dropTree(RF.root);
-  Object.assign(RF, { kind: '', on: false, root: null, floor: 0, isles: null, mills: null, bumpers: null, holes: null, ball: null, cart: null, tide: null, marks: null, boat: null, drops: [], cups: null, spin: 0, move: false });
+  Object.assign(RF, { kind: '', on: false, root: null, floor: 0, isles: null, bumpers: null, holes: null, ball: null, cart: null, tide: null, marks: null, boat: null, drops: [], cups: null, spin: 0, move: false, hold: false, look: null, plan: null, planOn: false });
   ground.position.y = 0; gridPlane.position.y = RF.gridY;
   P.pearls = 0; P.pvx = 0; P.pvz = 0; P.isle = null;
   S.goal = null;
   if (RW.orbs) for (const m of RW.orbs) m.visible = false;
-  if (goalArrow) goalArrow.visible = false;
+  for (const a of goalArrows) if (a) a.visible = false;
   goalHint('');
 }
 const isleTop = i => i.box.max.y;
@@ -7481,25 +7485,25 @@ function makeIsles(stage, boss) {
     const tip = part(g, U3.cone, stdMat(0x6f543c), 0, -2.1, 0, w * 0.42, 1.8, d * 0.42); tip.rotation.x = Math.PI;
     g.position.set(cx, 0, cz); RF.root.add(g);
     const box = { min: new THREE.Vector3(cx - w / 2, -1.4, cz - d / 2), max: new THREE.Vector3(cx + w / 2, 0, cz + d / 2) };
-    return { cx, cz, w, d, g, box, top, y: 0, st: 'idle', t: 0, sinks: false, crack: 0, n };
+    // 三段裂痕：越裂越多、越粗，平常藏起來
+    const cm = matBasic(0x3a2618), cracks = [0, 1, 2].map(k => {
+      const c = new THREE.Group(), off = rnd(0, 6.28);
+      for (let j = 0; j < 3; j++) {
+        let a = off + k + j * 2.094, x = Math.cos(a) * 0.5 * k, z = Math.sin(a) * 0.5 * k;
+        for (let q = 0; q < 2; q++) {
+          const L = Math.min(w, d) * (0.15 + 0.05 * k), nx = clamp(x + Math.cos(a) * L, -w / 2 + 0.2, w / 2 - 0.2), nz = clamp(z + Math.sin(a) * L, -d / 2 + 0.2, d / 2 - 0.2);
+          const m = part(c, U3.box, cm, (x + nx) / 2, 0.012 + k * 0.004, (z + nz) / 2, 0.09 + 0.07 * k, 0.02, Math.hypot(nx - x, nz - z) + 0.05); m.rotation.y = Math.atan2(nx - x, nz - z);
+          x = nx; z = nz; a += rnd(-0.8, 0.8);
+        }
+      }
+      c.visible = false; g.add(c); return c;
+    });
+    return { cx, cz, w, d, g, box, top, cracks, hp: ISLE_HP, base: theme.plat, st: 'idle', t: 0, sinks: false, hold: false, n };
   });
-  if (stage === 2 && !boss) for (const i of RF.isles.slice(1).sort(() => Math.random() - 0.5).slice(0, 3)) { i.sinks = true; i.top.material.color.setHex(0xe9f4ff); }
+  if (stage === 2 && !boss) for (const i of RF.isles.slice(1).sort(() => Math.random() - 0.5).slice(0, 3)) { i.sinks = true; i.base = 0xe9f4ff; isleLook(i); }
   // 雲海
   const cm = matBasic(0xffffff, { transparent: true, opacity: 0.85 });
   for (let k = 0; k < 26; k++) part(RF.root, U3.sph, cm, rnd(-24, 24), rnd(-6.5, -5), rnd(-24, 24), rnd(2, 4), rnd(0.7, 1.2), rnd(2, 4));
-}
-function makeMills(spots) {
-  RF.mills = spots.map(s => {
-    const g = new THREE.Group(); g.position.set(s.x, 0, s.z);
-    part(g, U3.cyl, stdMat(0xf4efe6), 0, 1.3, -0.4, 0.22, 2.6, 0.22);
-    const hub = new THREE.Group(); hub.position.set(0, 2.6, -0.1); g.add(hub);
-    const bm = stdMat(0x9aa4b0);
-    for (let k = 0; k < 4; k++) { const b = new THREE.Group(); b.rotation.z = k * Math.PI / 2; part(b, U3.box, bm, 0, 0.75, 0, 0.36, 1.3, 0.06); hub.add(b); }
-    const ring = flat(g, GEO.ringU, fxMat(0xffffff, 0.8), 0, 0.05, 0, 2.2), fill = flat(g, GEO.zoneC, fxMat(0xffd54a, 0.35), 0, 0.045, 0, 0.01);
-    (s.i ? s.i.g : RF.root).add(g);
-    if (s.i) g.position.set(s.x - s.i.cx, 0, s.z - s.i.cz);
-    return { x: s.x, z: s.z, i: s.i || null, g, hub, bm, ring, fill, p: 0, lit: false, r: 2.2 };
-  });
 }
 function freeSpot(minC, maxC, gap, others) {
   for (let k = 0; k < 200; k++) {
@@ -7511,6 +7515,7 @@ function freeSpot(minC, maxC, gap, others) {
   return { x: rnd(-14, 14), z: rnd(-14, 14) };
 }
 // 平台還沒變實心前也要算進去（轉場時就要先決定位置）
+const BALL_V = 11;
 const boxHitPlats = (x, z, r) => plats.some(p => x > p.box.min.x - r && x < p.box.max.x + r && z > p.box.min.z - r && z < p.box.max.z + r);
 function makeBumpers(stage, free) {
   RF.bumpers = [];
@@ -7526,7 +7531,7 @@ function makeBumpers(stage, free) {
     RF.root.add(g);
     RF.bumpers.push({ x, z, r: 1.2, a, rr: r, g, cap, lit: 0, hit: 0 });
   }
-  RF.move = stage === 2;
+  RF.move = stage === 2; RF.hold = stage === 3 && !free;   // 頭目關：點亮的柱子不會自己熄滅
 }
 function makeHoles() {
   RF.holes = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => {
@@ -7536,9 +7541,9 @@ function makeHoles() {
   });
 }
 function makeBall() {
-  const g = new THREE.Group(); part(g, U3.sph, stdMat(0xcfd6e2, { metalness: 0.7, roughness: 0.25 }), 0, 0, 0, 1.1);
-  RF.root.add(g); const a = Math.random() * 6.28;
-  RF.ball = { x: 12, z: -3, vx: Math.cos(a) * 8, vz: Math.sin(a) * 8, g, cd: 0 }; g.position.set(12, 1.1, -3);
+  const r = 1.65, g = new THREE.Group(), mat = stdMat(0xcfd6e2, { metalness: 0.7, roughness: 0.25 }); part(g, U3.sph, mat, 0, 0, 0, r);
+  RF.root.add(g); const a = Math.random() * 6.28, line = flat(RF.root, GEO.burnP, fxMat(RED, 0.5), 0, 0.06, 0, 1.6, 1); line.rotation.order = 'YXZ'; line.visible = false;
+  RF.ball = { x: 12, z: -3, vx: Math.cos(a) * BALL_V, vz: Math.sin(a) * BALL_V, r, g, mat, line, cd: 0, aim: 0, gold: 0 }; g.position.set(12, r, -3);
 }
 /* 夜市的路線：一種基本走法，做鏡射與旋轉就有 8 種 */
 const trackT = { pre: [[-2, 3], [-14, 3], [-14, -12], [2, -12]], long: [[2, 12], [15, 12]], short: [[15, -12], [15, 0]] };
@@ -7562,15 +7567,38 @@ function pathPos(l, s) {
   }
   return { x: l[0].x, z: l[0].z, a: 0 };
 }
-function drawTrack(l) {
-  const m = fxMat(0x1c1420, 0.75), y = fxMat(0xffc24a, 0.55);
+// col：軌道兩側的顏色；回傳整條軌道的群組，選完路之後可以把沒選的那條收掉
+function drawTrack(l, col = 0xffc24a, o = 0.55) {
+  const m = fxMat(0x1c1420, 0.75), y = fxMat(col, o), all = new THREE.Group(), w = o > 0.6 ? 0.3 : 0.12; RF.root.add(all);
   for (let i = 1; i < l.length; i++) {
     const a = l[i - 1], b = l[i], L = Math.hypot(b.x - a.x, b.z - a.z), g = new THREE.Group();
     g.position.set((a.x + b.x) / 2, 0, (a.z + b.z) / 2); g.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
     flat(g, GEO.burnP, m, 0, 0.035, 0, 1.9, L + 1.9);
-    for (const s of [-0.75, 0.75]) flat(g, GEO.burnP, y, s, 0.04, 0, 0.12, L + 1.4);
-    RF.root.add(g);
+    for (const s of [-0.75, 0.75]) flat(g, GEO.burnP, y, s, 0.04, 0, w, L + 1.4);
+    all.add(g);
   }
+  return all;
+}
+// 會一直面向鏡頭的文字招牌
+function textSprite(txt, col, w) {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 112;
+  const g = cv.getContext('2d'); g.fillStyle = 'rgba(20,12,18,.88)'; g.fillRect(0, 0, 512, 112);
+  g.font = 'bold 60px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(txt, 256, 60);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false })); sp.scale.set(w, w * 112 / 512, 1); sp.renderOrder = 5; sp.userData.txt = true; return sp;
+}
+const FORK = { short: { col: 0xff5a3c, css: '#ff8a70', txt: '近路・敵人多' }, long: { col: 0x5dff8a, css: '#7dffa4', txt: '遠路・多一站' } };
+// 岔路口的兩座拱門：站進門下的圈圈 1 秒就選定
+function makeSigns(tk) {
+  const e = tk.pre[tk.pre.length - 1];
+  return ['short', 'long'].map(k => {
+    const q = tk[k][0], L = Math.hypot(q.x - e.x, q.z - e.z), ux = (q.x - e.x) / L, uz = (q.z - e.z) / L, x = e.x + ux * 4.4, z = e.z + uz * 4.4, f = FORK[k];
+    const g = new THREE.Group(), arch = new THREE.Group(), post = stdMat(f.col, { emissive: f.col, emissiveIntensity: 0.35 }); g.position.set(x, 0, z); arch.rotation.y = Math.atan2(ux, uz); g.add(arch);
+    for (const s of [-1, 1]) part(arch, U3.cyl, post, s * 2.1, 1.6, 0, 0.16, 3.2, 0.16); part(arch, U3.box, post, 0, 3.25, 0, 4.7, 0.3, 0.34);
+    const sp = textSprite(f.txt, f.css, 5); sp.position.set(0, 4.1, 0); g.add(sp);
+    const ring = flat(g, GEO.ringU, fxMat(f.col, 0.95), 0, 0.07, 0, 2), fill = flat(g, GEO.zoneC, fxMat(f.col, 0.5), 0, 0.065, 0, 0.01);
+    RF.root.add(g); return { k, x, z, g, ring, fill, p: 0 };
+  });
 }
 function makeStop(p) {
   const g = new THREE.Group(); g.position.set(p.x, 0, p.z);
@@ -7586,7 +7614,7 @@ function makeCart(tk) {
   RF.root.add(g);
   const area = flat(RF.root, GEO.ringU, fxMat(0x7dff8a, 0.7), 0, 0.06, 0, 4.5);
   const pts = tk.fork ? tk.pre.slice() : [...tk.pre, ...tk.long];
-  const c = { tk, pts, s: 0, len: pathLen(pts), g, area, hp: 24, max: 24, stops: [], done: 0, wait: 1, fork: tk.fork ? 'ahead' : '', signs: null, blocked: false, near: false, ...pathPos(pts, 0) };
+  const c = { tk, pts, s: 0, len: pathLen(pts), g, area, hp: 24, max: 24, stops: [], done: 0, wait: 1, fork: tk.fork ? 'ahead' : '', signs: tk.fork ? makeSigns(tk) : null, blocked: false, near: false, ...pathPos(pts, 0) };
   const stopAt = (s, l) => { const p = pathPos(l || pts, s); c.stops.push({ s, x: p.x, z: p.z, lamp: makeStop(p), ok: false }); };
   if (tk.fork) { stopAt(c.len * 0.5); stopAt(c.len - 0.5); }
   else for (const k of [0.25, 0.5, 0.75, 1]) stopAt(c.len * k - (k === 1 ? 0.1 : 0));
@@ -7650,21 +7678,18 @@ function riftSetup(info) {
   let extra = '';
   // 混沌目標關：走過秘境的那一局，無盡混沌的普通關有三分之一機率帶目標
   if (!k && info.endless && !S.boss && !S.daily) {
-    const pool = [S.route.includes('sky') && 'mill', S.route.includes('pinball') && 'bump'].filter(Boolean);
-    if (pool.length && Math.random() < 0.34) extra = pool[Math.floor(Math.random() * pool.length)];
+    if (S.route.includes('pinball') && Math.random() < 0.34) extra = 'bump';
   }
   if (!k && !extra) return;
   RF.kind = k || extra; RF.root = new THREE.Group(); RF.root.scale.y = 0.001; scene.add(RF.root);
   const st = info.sub, boss = info.boss;
   if (k === 'sky') {
     makeIsles(st, boss);
-    if (!boss) { const far = RF.isles.slice(1).filter(i => !i.sinks).sort(() => Math.random() - 0.5).slice(0, 3); while (far.length < 3) far.push(RF.isles.find(i => i.n && !far.includes(i))); makeMills(far.map(i => ({ x: i.cx, z: i.cz, i }))); }
   } else if (k === 'pinball') { makeBumpers(st, false); makeHoles(); if (st === 2) makeBall(); }
-  else if (k === 'market') { if (!boss) { drawTrack(RF.track.pre); const e = RF.track.pre[RF.track.pre.length - 1]; drawTrack([e, ...RF.track.long]); if (RF.track.fork) drawTrack([e, ...RF.track.short]); makeCart(RF.track); } }
+  else if (k === 'market') { if (!boss) { drawTrack(RF.track.pre); const e = RF.track.pre[RF.track.pre.length - 1]; const fk = RF.track.fork, gl = drawTrack([e, ...RF.track.long], fk ? FORK.long.col : undefined, fk ? 0.9 : undefined), gs = fk ? drawTrack([e, ...RF.track.short], FORK.short.col, 0.9) : null; makeCart(RF.track); RF.cart.lanes = { long: gl, short: gs }; } }
   else if (k === 'beach') { makeTide(st, boss); if (!boss) { makeBoat(st); makeMarks(3); } }
-  else if (extra === 'mill') { const l = []; for (let i = 0; i < 3; i++) l.push(freeSpot(6, 15, 2.4, l)); makeMills(l); }
   else if (extra === 'bump') makeBumpers(1, true);
-  if (!boss) S.goal = { kind: { sky: 'mill', pinball: 'bump', market: 'cart', beach: 'pearl' }[k] || extra, failed: false, clean: true, rounds: 0, need: k === 'pinball' ? 2 : 1, got: 0, t: 0 };
+  if (!boss && k !== 'sky') S.goal = { kind: { pinball: 'bump', market: 'cart', beach: 'pearl' }[k] || extra, failed: false, clean: true, rounds: 0, need: k === 'pinball' ? 2 : 1, got: 0, t: 0 };
 }
 function riftTrans(k) { if (RF.root) { RF.root.scale.y = k; if (RF.isles) { ground.position.y = -7 * k; gridPlane.position.y = RF.gridY - 7 * k; } } }
 // 場地變成實心的那一刻
@@ -7679,15 +7704,15 @@ function riftSolid() {
   if (RF.bumpers) for (const b of RF.bumpers) if (Math.hypot(P.pos.x - b.x, P.pos.z - b.z) < 2) { P.pos.x = 0; P.pos.z = 0; }
   if (S.goal) goalHint(GOAL_TEXT[S.goal.kind] + (S.stage.sub === 2 && GOAL_SUB[RF.kind] ? '<br>' + GOAL_SUB[RF.kind] : ''));
   else if (RF.kind && S.boss) goalHint(BOSS_HINT[RF.kind] || '');
+  else if (RF.isles) goalHint('清光敵人就過關。跳躍和俯衝會踩裂島，也可以把敵人腳下的島踩碎' + (S.stage.sub === 2 ? '<br>白色的島站著就會慢慢裂開，跳上去裂得更快' : ''));
 }
 const GOAL_TEXT = {
-  mill: '站進風車的圈裡，點亮 3 座風車',
   bump: '衝刺撞柱子會連續反彈，讓 6 根柱子同時亮著',
   cart: '守在攤車旁邊它才會前進，護送它走完每一站',
   pearl: '退潮時站在紅色記號上挖珍珠，帶 5 顆回貝殼船'
 };
-const GOAL_SUB = { sky: '白色的島踩久了會下沉', pinball: '柱子會移動，小心大鋼珠', market: '到岔路時，走到你要的路牌旁邊', beach: '每次漲潮的方向都不一樣' };
-const BOSS_HINT = { sky: '引牠重複砸同一座島，牠會卡在雲裡', pinball: '牠滾動時只怕反彈中的衝刺；引牠撞上亮著的柱子', market: '看清楚牠躲進哪個杯子，走過去撞開', beach: '漲潮時打斷 3 根觸手，退潮牠就會擱淺' };
+const GOAL_SUB = { pinball: '柱子會移動。衝刺撞大鋼珠，它會變成金色幫你點燈', market: '到岔路時，站進紅門或綠門下的圈圈選路', beach: '每次漲潮的方向都不一樣' };
+const BOSS_HINT = { sky: '引牠重複砸同一座島，牠會卡在雲裡', pinball: '先點亮幾根柱子，再站到讓預告線變金色的位置', market: '看清楚牠躲進哪個杯子，走過去撞開；杯子會露出尾巴', beach: '漲潮時打斷 3 根觸手，退潮牠就會擱淺' };
 let hintT = 0;
 function goalHint(html) { const b = $('goalHint'); if (!b) return; b.innerHTML = html; b.classList.toggle('hide', !html); hintT = html ? 7 : 0; }
 
@@ -7700,24 +7725,50 @@ function updateRift(dt) {
   if (RF.bumpers) updateBumpers(dt);
   if (RF.ball) updateBall(dt);
   if (RF.tide) updateTide(dt);
-  if (RF.mills) for (const m of RF.mills) m.hub.rotation.z += dt * (m.lit ? 4 : 0.4 + m.p);
+  if (RF.plan) { for (const m of RF.plan) if (!RF.planOn) m.visible = false; RF.planOn = false; }
   updateGoalArrow(S.phase === 'fight' && S.goal && !S.goal.failed ? goalTarget() : null);
 }
+/* 島有 10 點耐久：跳躍、俯衝、砸地都會扣；歸零就碎掉，8 秒後長回來 */
+const mixHex = (a, b, k) => [16, 8, 0].reduce((v, s) => v | Math.round(((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * k) << s, 0);
+function isleLook(i) {
+  i.top.material.color.setHex(mixHex(i.base, 0x7a5a48, clamp(1 - i.hp / ISLE_HP, 0, 1) * 0.65));
+  i.cracks.forEach((c, k) => { c.visible = i.hp <= [9, 6, 3][k]; });
+}
+// by：'player' 表示玩家自己踩的。回傳 true 表示這一下把島弄碎了
+function hitIsle(i, n, by) {
+  if (!i || i.st !== 'idle' || i.hold || S.phase !== 'fight') return false;
+  i.hp -= n * (i.sinks ? 2 : 1); isleLook(i); burst(i.cx + rnd(-2, 2), 0.3, i.cz + rnd(-2, 2), 0xcfa27a, 4 + n * 3, true);
+  if (n >= 3) S.shake = Math.max(S.shake, 0.25);
+  if (i.hp > 0) return false;
+  breakIsle(i, by); return true;
+}
+function foeIsleHit(e, n) { hitIsle(isleAt(e.pos.x, e.pos.z, -0.3), n, 'foe'); }
+function breakIsle(i, by) {
+  i.st = 'sink'; i.t = 0; i.hold = false; i.hp = 0; isleLook(i); i.g.position.x = i.cx;
+  for (let k = 0; k < 4; k++) burst(i.cx + rnd(-3, 3), 0.2, i.cz + rnd(-3, 3), k % 2 ? 0x8a6a4c : i.base, 12, true);
+  SND.sfx('boom'); S.shake = Math.max(S.shake, 0.4);
+  // 自己踩碎的：自動彈起來一次，有時間跳到隔壁
+  if (by === 'player' && P.isle === i && P.pos.y < 1.2) { P.vel.y = jumpV() * 1.15; P.grounded = false; P.airJumped = false; P.lagT = 0; P.airT = 0.01; SND.sfx('jump'); damageText(P.pos.x, P.pos.y + 2.4, P.pos.z, '島碎了！', '#ffd98a'); }
+}
+// 玩家落地後扣島的耐久（要等砸地、俯衝的落地效果都做完）
+function riftIsleLand() {
+  const n = P.isleHit; P.isleHit = 0;
+  if (RF.isles && RF.on && P.grounded) hitIsle(isleAt(P.pos.x, P.pos.z, -0.5) || P.isle, n, 'player');
+}
 function updateIsles(dt) {
+  let up = 0, next = null;
   for (const i of RF.isles) {
-    const on = P.isle === i && P.grounded;
     if (i.st === 'idle') {
-      if (i.sinks && on) { i.t += dt; i.g.position.x = i.cx + (i.t > 0.8 ? Math.sin(S.time * 50) * 0.06 : 0); if (i.t >= RIFT_SPEED.sinkWait) { i.st = 'sink'; i.t = 0; i.g.position.x = i.cx; } }
-      else i.t = Math.max(0, i.t - dt * 0.7);
-    } else if (i.st === 'sink') { moveIsle(i, isleTop(i) - dt * 2.4); if (isleTop(i) < -6) { i.st = 'down'; i.t = 3; } }
-    else if (i.st === 'down') { i.t -= dt; if (i.t <= 0) i.st = 'rise'; }
-    else if (i.st === 'rise') { moveIsle(i, Math.min(0, isleTop(i) + dt * 5)); if (isleTop(i) >= 0) { i.st = 'idle'; i.t = 0; i.crack = 0; i.top.material.color.setHex(i.sinks ? 0xe9f4ff : theme.plat); } }
+      if (i.sinks && P.isle === i && P.grounded && S.phase === 'fight') { i.hp -= dt; isleLook(i); if (i.hp <= 0) breakIsle(i, 'player'); }
+      i.g.position.x = i.cx + (i.st === 'idle' && i.hp <= 3 ? Math.sin(S.time * 50) * 0.05 : 0);
+    } else if (i.st === 'sink') { i.t += dt; moveIsle(i, isleTop(i) - dt * (7 + i.t * 22)); if (isleTop(i) < -8) { i.st = 'down'; i.t = 8; i.g.visible = false; } }
+    else if (i.st === 'down') { i.t -= dt; if (i.t <= 0) riseIsle(i); else if (!next || i.t < next.t) next = i; }
+    else if (i.st === 'rise') { moveIsle(i, Math.min(0, isleTop(i) + dt * 9)); if (isleTop(i) >= 0) i.st = 'idle'; }
+    if (i.st === 'idle' || i.st === 'rise') up++;
   }
+  if (up < 4 && next) riseIsle(next);   // 至少留 4 座，不會無路可走
 }
-function crackIsle(i) {
-  if (!i || i.st !== 'idle') return;
-  i.crack++; i.top.material.color.setHex(0x7a5a48); burst(i.cx, 0.3, i.cz, 0xcfa27a, 20, true); S.shake = Math.max(S.shake, 0.4);
-}
+function riseIsle(i) { i.st = 'rise'; i.t = 0; i.hp = ISLE_HP; i.g.visible = true; isleLook(i); }
 function lightBumper(b) {
   if (b.lit <= 0) { SND.sfx('item'); burst(b.x, 1.4, b.z, 0xffe14d, 12, true); }
   b.lit = 15; b.hit = 0.25; b.cap.color.setHex(0xffe14d); effect(b.x, 0.1, b.z, 0xffe14d, 2.4, 0.3);
@@ -7727,7 +7778,7 @@ function updateBumpers(dt) {
   for (const b of RF.bumpers) {
     if (RF.move) { b.x = Math.cos(b.a + RF.spin) * b.rr; b.z = Math.sin(b.a + RF.spin) * b.rr; b.g.position.set(b.x, 0, b.z); }
     b.hit = Math.max(0, b.hit - dt); b.g.scale.setScalar(1 + b.hit * 0.8);
-    if (b.lit > 0) {
+    if (b.lit > 0 && !RF.hold) {
       b.lit -= dt;
       if (b.lit <= 0) { b.cap.color.setHex(0x5a4a8a); if (S.goal && S.phase === 'fight') S.goal.clean = false; }
       else if (b.lit < 3) b.cap.color.setHex(Math.floor(b.lit * 6) % 2 ? 0xffe14d : 0x8a6a4a);
@@ -7750,18 +7801,30 @@ function updateBumpers(dt) {
     else { e.pos.x = h.x + dx / d * h.r; e.pos.z = h.z + dz / d * h.r; }
   }
 }
+// 大鋼珠：撞牆後有一半機率停下來瞄準你再滾；你衝刺撞它就變成金色 3 秒，能點亮柱子、撞敵人更痛
 function updateBall(dt) {
-  const b = RF.ball; b.x += b.vx * dt; b.z += b.vz * dt; b.cd = Math.max(0, b.cd - dt);
-  if (Math.abs(b.x) > 18.4) { b.vx = -Math.sign(b.x) * Math.abs(b.vx); b.x = clamp(b.x, -18.4, 18.4); } if (Math.abs(b.z) > 18.4) { b.vz = -Math.sign(b.z) * Math.abs(b.vz); b.z = clamp(b.z, -18.4, 18.4); }
-  for (const p of RF.bumpers) { const dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz) || 1; if (d < p.r + 1.1) { const nx = dx / d, nz = dz / d, v = b.vx * nx + b.vz * nz; if (v < 0) { b.vx -= 2 * v * nx; b.vz -= 2 * v * nz; } b.x = p.x + nx * (p.r + 1.1); b.z = p.z + nz * (p.r + 1.1); p.hit = 0.2; } }
-  b.g.rotation.x += dt * 6; b.g.position.set(b.x, 1.1, b.z);
-  if (S.phase !== 'fight') return;
-  const L = Math.hypot(b.vx, b.vz) || 1;
-  if (P.pos.y < 1.8 && Math.hypot(P.pos.x - b.x, P.pos.z - b.z) < 1.7) {
-    if (P.dashT > 0 && b.cd <= 0) { b.vx = P.dashDir.x * L; b.vz = P.dashDir.z * L; b.cd = 0.4; SND.sfx('clink'); }
-    else if (P.dashT <= 0) { curBy = '大鋼珠'; hurtPlayer(1, b.vx, b.vz); }
+  const b = RF.ball, r = b.r, lim = 20 - r, fight = S.phase === 'fight'; b.cd = Math.max(0, b.cd - dt);
+  if (b.gold > 0) { b.gold -= dt; if (b.gold <= 0) { b.mat.color.setHex(0xcfd6e2); b.mat.emissive.setHex(0); } }
+  const v0 = b.gold > 0 ? BALL_V * 1.5 : BALL_V;
+  if (b.aim > 0) {
+    b.aim -= dt; const dx = P.pos.x - b.x, dz = P.pos.z - b.z, L = Math.hypot(dx, dz) || 1; b.vx = dx / L * v0; b.vz = dz / L * v0;
+    const len = 26; b.line.visible = true; b.line.position.set(b.x + dx / L * len / 2, 0.06, b.z + dz / L * len / 2); b.line.scale.set(1.6, len, 1); b.line.rotation.set(-Math.PI / 2, Math.atan2(dx, dz), 0); b.line.material.opacity = 0.25 + 0.3 * Math.abs(Math.sin(S.time * 14));
+    b.g.rotation.x += dt * 16;
+    if (b.aim <= 0) { b.line.visible = false; SND.sfx('dash'); }
+  } else {
+    const L = Math.hypot(b.vx, b.vz) || 1; b.vx *= v0 / L; b.vz *= v0 / L; b.x += b.vx * dt; b.z += b.vz * dt; let wall = false;
+    if (Math.abs(b.x) > lim) { b.vx = -Math.sign(b.x) * Math.abs(b.vx); b.x = clamp(b.x, -lim, lim); wall = true; } if (Math.abs(b.z) > lim) { b.vz = -Math.sign(b.z) * Math.abs(b.vz); b.z = clamp(b.z, -lim, lim); wall = true; }
+    if (wall && fight && b.gold <= 0 && Math.random() < 0.5) b.aim = 0.7;
+    b.g.rotation.x += dt * v0 / r;
   }
-  for (const e of enemies.slice()) if (targetable(e) && !e.boss && !e.fly && !(e.ballCd > S.time) && Math.hypot(e.pos.x - b.x, e.pos.z - b.z) < 1.1 + e.hr) { e.ballCd = S.time + 0.6; hitEnemy(e, 4, b.vx, b.vz, 16, false, 'field'); }
+  for (const p of RF.bumpers) { const dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz) || 1, m = p.r + r; if (d < m) { const nx = dx / d, nz = dz / d, v = b.vx * nx + b.vz * nz; if (v < 0) { b.vx -= 2 * v * nx; b.vz -= 2 * v * nz; } b.x = p.x + nx * m; b.z = p.z + nz * m; p.hit = 0.2; if (b.gold > 0 && fight) lightBumper(p); } }
+  b.g.position.set(b.x, r, b.z);
+  if (!fight) return;
+  if (P.pos.y < r * 1.7 && Math.hypot(P.pos.x - b.x, P.pos.z - b.z) < r + R) {
+    if (P.dashT > 0) { if (b.cd <= 0) { b.vx = P.dashDir.x * v0; b.vz = P.dashDir.z * v0; b.cd = 0.4; b.aim = 0; b.line.visible = false; b.gold = 3; b.mat.color.setHex(0xffd54a); b.mat.emissive.setHex(0x7a5200); SND.sfx('clink'); impactFx(b.x, r, b.z, 1.2); damageText(b.x, 3.6, b.z, '金色鋼珠！', '#ffd54a'); } }
+    else if (b.gold <= 0) { curBy = '大鋼珠'; hurtPlayer(1, P.pos.x - b.x, P.pos.z - b.z); }
+  }
+  for (const e of enemies.slice()) if (targetable(e) && !e.boss && !e.fly && !(e.ballCd > S.time) && Math.hypot(e.pos.x - b.x, e.pos.z - b.z) < r + e.hr) { e.ballCd = S.time + 0.6; hitEnemy(e, b.gold > 0 ? 8 : 4, b.vx, b.vz, 16, false, 'field'); }
 }
 function updateTide(dt) {
   const t = RF.tide; if (S.phase !== 'fight') return;
@@ -7787,32 +7850,36 @@ function updateTide(dt) {
 const goalOn = () => !!(S.goal && !S.goal.failed);
 function goalLabel() {
   const g = S.goal, t = RF.tide, c = RF.cart;
-  if (g.kind === 'mill') return [`風車 ${RF.mills.filter(m => m.lit).length}/3`, ''];
   if (g.kind === 'bump') return [`亮燈 ${RF.bumpers.filter(b => b.lit > 0).length}/6`, g.need > 1 ? `第 ${Math.min(g.need, g.rounds + 1)}/${g.need} 輪` : ''];
-  if (g.kind === 'cart') return [`攤車 ${c.done}/${c.stops.length + (c.fork === 'ahead' || c.fork === 'ask' ? 2 : 0)} 站`, `攤車耐久 ${Math.max(0, Math.ceil(c.hp))}`];
+  if (g.kind === 'cart') return [`攤車 ${c.done}/${c.stops.length + (c.fork === 'ahead' || c.fork === 'ask' ? 2 : 0)} 站`, c.fork === 'ask' ? '站進紅門或綠門' : `攤車耐久 ${Math.max(0, Math.ceil(c.hp))}`];
   return [`珍珠 ${g.got}/5`, `手上 ${P.pearls || 0}/3・` + (t.high ? '漲潮中' : `漲潮 ${Math.max(0, Math.ceil(t.low - t.t % (t.low + t.hi)))} 秒`)];
 }
 function nearestOf(l) { let b = null, bd = 1e9; for (const o of l) { const d = Math.hypot(o.x - P.pos.x, o.z - P.pos.z); if (d < bd) { bd = d; b = o; } } return b; }
 function goalTarget() {
   const g = S.goal;
-  if (g.kind === 'mill') return nearestOf(RF.mills.filter(m => !m.lit));
   if (g.kind === 'bump') return nearestOf(RF.bumpers.filter(b => b.lit <= 0));
   if (g.kind === 'cart') return RF.cart;
   if ((P.pearls || 0) >= 3 || (P.pearls > 0 && (RF.tide.high || RF.tide.warn || P.pearls + g.got >= 5))) return RF.boat;
   return RF.tide.high ? null : nearestOf(RF.marks.filter(m => m.cd <= 0));
 }
-let goalArrow = null;
-function updateGoalArrow(t) {
-  if (!t) { if (goalArrow) goalArrow.visible = false; return; }
-  if (!goalArrow) {
+// 0 是平常的綠色箭頭；1、2 是岔路口指向紅門、綠門的箭頭
+const goalArrows = [null, null, null];
+function setGoalArrow(n, t, col) {
+  let m = goalArrows[n];
+  if (!t) { if (m) m.visible = false; return; }
+  if (!m) {
     const sh = new THREE.Shape(); sh.moveTo(0, 0.42); sh.lineTo(-0.3, -0.2); sh.lineTo(0, -0.08); sh.lineTo(0.3, -0.2); sh.lineTo(0, 0.42);
     const geo = new THREE.ShapeGeometry(sh); geo.rotateX(Math.PI / 2);
-    goalArrow = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x5dff8a, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthTest: false, depthWrite: false }));
-    goalArrow.scale.setScalar(1.25); goalArrow.renderOrder = 6; scene.add(goalArrow);
+    m = goalArrows[n] = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthTest: false, depthWrite: false }));
+    m.scale.setScalar(1.25); m.renderOrder = 6; scene.add(m);
   }
   const dx = t.x - P.pos.x, dz = t.z - P.pos.z, L = Math.hypot(dx, dz);
-  goalArrow.visible = L > 3.2; if (!goalArrow.visible) return;
-  goalArrow.position.set(P.pos.x + dx / L * 1.3, P.pos.y + 0.25, P.pos.z + dz / L * 1.3); goalArrow.rotation.y = Math.atan2(dx, dz);
+  m.visible = L > (n ? 1.9 : 3.2); if (!m.visible) return;
+  m.position.set(P.pos.x + dx / L * 1.3, P.pos.y + 0.25, P.pos.z + dz / L * 1.3); m.rotation.y = Math.atan2(dx, dz);
+}
+function updateGoalArrow(t) {
+  const c = RF.cart, ask = t && c && c.fork === 'ask' ? c.signs : null;
+  setGoalArrow(0, ask ? null : t, 0x5dff8a); setGoalArrow(1, ask && ask[0], FORK.short.col); setGoalArrow(2, ask && ask[1], FORK.long.col);
 }
 function updateGoal(dt) {
   const g = S.goal; g.t += dt;
@@ -7820,18 +7887,7 @@ function updateGoal(dt) {
   const cap = Math.min(maxAlive(), g.kind === 'pearl' ? 4 + Math.round(S.wave * 0.35) : 5 + Math.round(S.wave * 0.45));
   if (enemies.length < cap && S.spawnT <= 0) { S.spawnedW += spawnWaveEnemy(); S.spawnT = spawnGap() * (S.spawnedW > S.total ? 2.6 : 1.7) * (g.rush ? 0.6 : 1); }
   let done = false;
-  if (g.kind === 'mill') {
-    for (const m of RF.mills) {
-      if (m.lit) continue;
-      const y = m.i ? isleTop(m.i) : 0, foe = enemies.some(e => targetable(e) && !e.fly && e.pos.y < 2 && Math.hypot(e.pos.x - m.x, e.pos.z - m.z) < m.r);
-      const inn = Math.abs(P.pos.y - y) < 1.2 && Math.hypot(P.pos.x - m.x, P.pos.z - m.z) < m.r;
-      m.ring.material.color.setHex(inn ? foe ? 0xff5a3c : 0x5dff8a : 0xffffff);
-      if (inn && !foe) m.p += dt;
-      m.fill.scale.set(Math.max(0.01, m.r * Math.min(1, m.p / 3)), Math.max(0.01, m.r * Math.min(1, m.p / 3)), 1);
-      if (m.p >= 3) { m.lit = true; m.bm.color.setHex(0xffd54a); m.ring.material.color.setHex(0xffd54a); SND.sfx('level'); burst(m.x, 2.6, m.z, 0xffd54a, 26, true); effect(m.x, 0.1, m.z, 0xffd54a, 3.4, 0.5); }
-    }
-    done = RF.mills.every(m => m.lit);
-  } else if (g.kind === 'bump') {
+  if (g.kind === 'bump') {
     if (RF.bumpers.every(b => b.lit > 0)) {
       g.rounds++; SND.sfx('level'); S.shake = Math.max(S.shake, 0.3);
       for (const b of RF.bumpers) { b.lit = 0; b.cap.color.setHex(0x5a4a8a); burst(b.x, 1.5, b.z, 0xff4fd8, 14, true); }
@@ -7848,12 +7904,13 @@ function finishGoal() {
   // 沒打到的份量照同一關的平均得分補上，走哪扇門都公平
   if (left > 0) { S.score += Math.round(left * 17 * (1 + 0.1 * (S.wave - 1)) * D().mul * (S.waveMul || 1)); S.fish += left; }
   if (g.clean && S.rerolls < REROLL_MAX) { S.rerolls++; damageText(P.pos.x, P.pos.y + 3, P.pos.z, '零失誤！天賦重抽券 +1', '#ffd54a'); }
-  if (RF.kind === 'sky' && !S.test && !CHARS.bunny.beta && !SAVE.own.chars.includes('bunny')) SAVE.own.chars.push('bunny');
   S.phase = 'pick'; P.pearls = 0; goalHint(''); updateGoalArrow(null);
   vanishEnemies(); clearCombat(); endWaveSupply();
   openPick(false);
   if (S.mode === 'pick') $('pickTitle').textContent = '目標完成・選擇天賦';
 }
+// 雲海的普通關打完：送白兔（正式開放後）
+function skyCleared() { if (!S.boss && !S.test && !CHARS.bunny.beta && !SAVE.own.chars.includes('bunny')) SAVE.own.chars.push('bunny'); }
 // 攤車壞掉：這一關改回清光敵人
 function failGoal(txt) {
   S.goal.failed = true; S.spawnedW = Math.min(S.total, S.killedW + enemies.length);
@@ -7878,8 +7935,12 @@ function updateCart(dt) {
   if (c.hp <= 0) { burst(c.x, 1, c.z, 0xb0563a, 40, true); c.g.visible = false; c.area.visible = false; failGoal('攤車壞了'); return false; }
   c.wait = Math.max(0, c.wait - dt);
   if (c.fork === 'ask') {
-    for (const s of c.signs) if (Math.hypot(P.pos.x - s.x, P.pos.z - s.z) < 2) {
-      const l = [c.tk.pre[c.tk.pre.length - 1], ...c.tk[s.k]]; for (const o of c.signs) { RF.root.remove(o.g); }
+    for (const s of c.signs) {
+      const inn = Math.hypot(P.pos.x - s.x, P.pos.z - s.z) < 2; s.p = inn ? s.p + dt : Math.max(0, s.p - dt * 0.15);
+      s.fill.scale.set(Math.max(0.01, 2 * Math.min(1, s.p)), Math.max(0.01, 2 * Math.min(1, s.p)), 1); s.ring.material.opacity = 0.6 + 0.4 * Math.abs(Math.sin(S.time * 5));
+      if (s.p < 1) continue;
+      const l = [c.tk.pre[c.tk.pre.length - 1], ...c.tk[s.k]]; for (const o of c.signs) { o.ring.visible = o.fill.visible = false; if (o !== s) { o.g.visible = false; if (c.lanes[o.k]) c.lanes[o.k].visible = false; } }
+      goalHint(s.k === 'short' ? '走近路，小心敵人變多' : '走遠路，多一站點心');
       c.pts = l; c.s = 0; c.len = pathLen(l); c.fork = 'done'; c.wait = 0.4; S.goal.rush = s.k === 'short';
       const n = s.k === 'long' ? 3 : 2; for (let i = 1; i <= n; i++) c.stopAt(c.len * i / n - (i === n ? 0.1 : 0), l);
       c.base = 2; SND.sfx('door'); break;
@@ -7894,13 +7955,8 @@ function updateCart(dt) {
     const k = SNACK[Math.floor(Math.random() * SNACK.length)]; k[1](); damageText(P.pos.x, P.pos.y + 2.6, P.pos.z, k[0], '#ffd98a');
   }
   if (c.fork === 'ahead' && c.s >= c.len - 0.01) {
-    c.fork = 'ask'; const e = c.tk.pre[c.tk.pre.length - 1];
-    c.signs = ['short', 'long'].map(k => {
-      const q = c.tk[k][0], L = Math.hypot(q.x - e.x, q.z - e.z), x = e.x + (q.x - e.x) / L * 4, z = e.z + (q.z - e.z) / L * 4, g = new THREE.Group(); g.position.set(x, 0, z);
-      flat(g, GEO.zoneC, fxMat(k === 'short' ? 0xff5a3c : 0x5dff8a, 0.5), 0, 0.07, 0, 2); part(g, U3.cone, matBasic(k === 'short' ? 0xff5a3c : 0x5dff8a), 0, 2.4, 0, 0.4, 0.8, 0.4).rotation.x = Math.PI; RF.root.add(g);
-      return { k, x, z, g };
-    });
-    goalHint('選路：<b style="color:#ff8a70">紅色近路</b>敵人多，<b style="color:#5dff8a">綠色遠路</b>多一站點心');
+    c.fork = 'ask'; SND.sfx('tick');
+    goalHint('站進圈圈選路：<b style="color:#ff8a70">紅門近路</b>敵人多，<b style="color:#5dff8a">綠門遠路</b>多一站點心');
     return false;
   }
   return c.fork !== 'ahead' && c.s >= c.len - 0.01;
@@ -7974,9 +8030,9 @@ function riftPlayerPost(dt) {
   if (RF.isles && RF.on) {
     if (P.grounded) { const i = isleAt(P.pos.x, P.pos.z, -0.5); if (i) { P.isle = i; if (!i.sinks && i.st === 'idle') P.safe = i; } }
     if (P.pos.y < -3.5) {
-      const i = P.safe && RF.isles.includes(P.safe) && P.safe.st === 'idle' ? P.safe : islePoint(P.pos.x, P.pos.z).i;
+      const ok = RF.isles.filter(o => o.st === 'idle' && !o.sinks && o.hp > 3), i = P.safe && ok.includes(P.safe) ? P.safe : ok.length ? ok.sort((a, b) => Math.hypot(a.cx - P.pos.x, a.cz - P.pos.z) - Math.hypot(b.cx - P.pos.x, b.cz - P.pos.z))[0] : islePoint(P.pos.x, P.pos.z).i;
       burst(P.pos.x, P.pos.y, P.pos.z, 0xffffff, 20, true);
-      P.pos.set(i.cx, 1.2, i.cz + i.d * 0.25); P.vel.set(0, 0, 0); P.pvx = P.pvz = 0; P.dashT = 0; P.dive = P.slamming = false; P.inv = 0; P.isle = i;
+      P.pos.set(i.cx, 1.2, i.cz + i.d * 0.25); P.vel.set(0, 0, 0); P.pvx = P.pvz = 0; P.dashT = 0; P.dive = P.slamming = false; P.inv = 0; P.isle = i; P.airT = -0.6; P.wasAir2 = false;
       if (S.goal) S.goal.clean = false;
       if (S.phase === 'fight') { curBy = '掉進雲海'; hurtPlayer(1, 0, 0); }
       if (P.hp > 0) P.inv = Math.max(P.inv, 1.5);
@@ -8028,7 +8084,9 @@ function riftContact(e) {
 function riftLand(air) {
   if (P.combo >= 3) { const r = 2.6 + 0.25 * Math.min(6, P.combo); pushWave(P.pos.x, P.pos.z, r, 3, 12, 0xfff2b0); SND.sfx('boom'); }
   P.combo = 0;
+  P.isleHit = !RF.isles || !RF.on ? 0 : P.slamming ? 5 : P.dive ? 3 : S.ult && S.ult.kind === 'pulse' ? 0 : air > 0.25 ? P.wasAir2 || S.weapon === 'mallet' ? 2 : 1 : 0;
   if (S.weapon === 'mallet' && air > 0.25) malletSmash();
+  P.wasAir2 = false;
 }
 function riftDashStart() {
   P.bn = 0;
@@ -8046,12 +8104,13 @@ function isleEdge(e, dt) {
   if (Math.hypot(e.kb.x, e.kb.z) > 2.5 || e.vel.y > 1) return;
   const ok = (x, z) => !!isleAt(x, z, 0.35), nx = e.pos.x + e.vel.x * dt * 2, nz = e.pos.z + e.vel.z * dt * 2;
   if (ok(nx, nz)) return;
+  // 玩家在別座島：在島邊卡 1.4 秒就跳過去，直接落在玩家那座島上離自己最近的地方
+  if (!e.boss && !(e.stun > 0) && P.isle && isleAt(e.pos.x, e.pos.z, -0.5) !== P.isle && (e.edgeT = (e.edgeT || 0) + dt) > 1.4) {
+    const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 1, q = P.isle, qx = clamp(e.pos.x, q.cx - q.w / 2 + 1, q.cx + q.w / 2 - 1), qz = clamp(e.pos.z, q.cz - q.d / 2 + 1, q.cz + q.d / 2 - 1);
+    const h = q.st === 'idle' && Math.hypot(qx - e.pos.x, qz - e.pos.z) < 9 ? { x: (qx - e.pos.x) / 0.75, z: (qz - e.pos.z) / 0.75 } : frogHop(e.pos.x, e.pos.z, dx / d, dz / d, d);
+    e.edgeT = 0; e.leap = h; e.vel.y = JUMP_V; e.grounded = false; return;
+  }
   if (ok(nx, e.pos.z)) e.vel.z = 0; else if (ok(e.pos.x, nz)) e.vel.x = 0; else {
-    // 玩家在別座島：等 1.4 秒就跳過去
-    if (!e.boss && !(e.stun > 0) && P.isle && isleAt(e.pos.x, e.pos.z, -0.5) !== P.isle && (e.edgeT = (e.edgeT || 0) + dt) > 1.4) {
-      const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 1, h = frogHop(e.pos.x, e.pos.z, dx / d, dz / d, d);
-      e.edgeT = 0; e.leap = h; e.vel.y = JUMP_V; e.grounded = false; return;
-    }
     e.vel.x = e.vel.z = 0;
     const p = islePoint(e.pos.x, e.pos.z, 0.6); e.pos.x += clamp(p.x - e.pos.x, -2 * dt, 2 * dt); e.pos.z += clamp(p.z - e.pos.z, -2 * dt, 2 * dt);
   }
@@ -8068,6 +8127,7 @@ function launch(e, vy, dmg) {
   if (e.fly) { interruptDive(e, 0.8); return; }
   e.vel.y = vy; e.airb = 0.01; e.leap = null; e.grounded = false; e.landDmg = dmg; e.hop = false; if (e.warn) e.warn.visible = false;
 }
+const keepIn = e => { const m = 19.9 - R * e.size; e.pos.x = clamp(e.pos.x, -m, m); e.pos.z = clamp(e.pos.z, -m, m); };
 // 被打飛或在低重力裡：不能行動。回傳 true 表示這一幀已經處理完
 function riftStatus(e, dt) {
   if (e.boss) return false;
@@ -8085,13 +8145,13 @@ function riftStatus(e, dt) {
   }
   if (e.leap) {
     const px = e.pos.x, pz = e.pos.z; e.flash = Math.max(0, e.flash - dt); e.kb.multiplyScalar(Math.exp(-2 * dt));
-    e.vel.x = e.leap.x + e.kb.x; e.vel.z = e.leap.z + e.kb.z; physics(e, dt); sync(e, dt, px, pz, e.leap.x, e.leap.z);
+    e.vel.x = e.leap.x + e.kb.x; e.vel.z = e.leap.z + e.kb.z; physics(e, dt); keepIn(e); sync(e, dt, px, pz, e.leap.x, e.leap.z);
     if (e.grounded && e.vel.y <= 0) e.leap = null;
     return true;
   }
   if (e.airb > 0) {
     e.airb += dt; const px = e.pos.x, pz = e.pos.z; e.kb.multiplyScalar(Math.exp(-2 * dt)); e.flash = Math.max(0, e.flash - dt);
-    e.vel.x = e.kb.x; e.vel.z = e.kb.z; physics(e, dt); sync(e, dt, px, pz, 0, 0); e.coreG.rotation.z += dt * 9;
+    e.vel.x = e.kb.x; e.vel.z = e.kb.z; physics(e, dt); keepIn(e); sync(e, dt, px, pz, 0, 0); e.coreG.rotation.z += dt * 9;
     if ((e.grounded && e.airb > 0.12) || e.airb > 3) {
       e.airb = 0; e.coreG.rotation.z = 0; const hit = e.landDmg || 0, self = e.fallHit || 1, fromUlt = !!e.fallHit; e.fallHit = 0; e.landDmg = 0;
       effect(e.pos.x, 0.1, e.pos.z, 0xffe9b0, 1.8, 0.3); burst(e.pos.x, 0.2, e.pos.z, 0xe8d8b0, 6);
@@ -8122,13 +8182,15 @@ function updateFlysq(e, dt, ux, uz, d, px, pz, dx, dz) {
     if (Math.hypot(e.kb.x, e.kb.z) > 6) { e.fs = 'perch'; e.cd = 1.5; e.coreG.scale.setScalar(1); e.vel.x = e.kb.x; e.vel.z = e.kb.z; }
     else if (k >= 1) {
       e.fs = 'perch'; e.cd = 2.2 + Math.random(); e.pos.y = 0; e.coreG.scale.setScalar(1);
-      effect(e.pos.x, 0.1, e.pos.z, 0xffffff, 3.4, 0.35); burst(e.pos.x, 0.3, e.pos.z, 0xffffff, 10); SND.sfx('dash');
+      effect(e.pos.x, 0.1, e.pos.z, 0xffffff, 3.4, 0.35); burst(e.pos.x, 0.3, e.pos.z, 0xffffff, 10); SND.sfx('dash'); if (RF.isles) foeIsleHit(e, 1);
       if (Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z) < 3.4 && P.pos.y < 2 && P.dashT <= 0) pushPlayer(P.pos.x - e.pos.x, P.pos.z - e.pos.z, e.mut === 'A' ? 15 : 10);
       if (e.mut === 'B') shockwave(e.pos.x, e.pos.z, 2, 1);
     }
     foeGlow(e, false); return;
   }
   e.cd -= dt; e.vel.x = e.kb.x; e.vel.z = e.kb.z;
+  // 腳下的島碎掉時會自己滑翔逃走；被打退的時候來不及
+  if (RF.isles && RF.on && e.pos.y < -0.25 && Math.hypot(e.kb.x, e.kb.z) < 2.5) e.cd = 0;
   if (e.cd <= 0) {
     let tx = clamp(P.pos.x + rnd(-1.5, 1.5), -17.5, 17.5), tz = clamp(P.pos.z + rnd(-1.5, 1.5), -17.5, 17.5);
     if (RF.isles) { const p = islePoint(tx, tz, 1.2); tx = p.x; tz = p.z; }
@@ -8154,11 +8216,12 @@ function updateArma(e, dt, ux, uz, d, px, pz, dx, dz) {
   }
   physics(e, dt); sync(e, dt, px, pz, dx, dz); foeGlow(e, e.as === 'wind', RED);
 }
-// 狐狸：假裝成地上的道具（會微微發抖），靠近就現形撲過來
+// 狐狸：假裝成地上的道具（外觀和真的一樣，每 2 秒會抖一下），靠近就現形撲過來
 function foxHide(e) {
   finishEmerge(e); e.gs = 'hide'; e.high = true; e.group.visible = false; e.cd = 9;
   const kind = randItemKind(), col = ITEM[kind].color, g = new THREE.Group();
   part(g, GEO.item, matBasic(col, { transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending }), 0, 0, 0, 1);
+  part(g, GEO.item, matBasic(col, { wireframe: true, transparent: true, opacity: 0.9 }), 0, 0, 0, 1);
   const r = part(g, GEO.itemRing, matBasic(col, { transparent: true, opacity: 0.7 }), 0, 0, 0, 1); r.rotation.x = Math.PI / 2;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: iconTexture(kind), transparent: true, depthWrite: false })); sp.scale.set(0.8, 0.8, 1); g.add(sp);
   g.position.set(e.pos.x, 1.1, e.pos.z); scene.add(g); e.fake = g;
@@ -8166,7 +8229,9 @@ function foxHide(e) {
 function foxShow(e) { dropTree(e.fake); e.fake = null; e.gs = 'run'; e.high = false; e.group.visible = true; e.cd = 0.35; burst(e.pos.x, 1, e.pos.z, 0xff8a4a, 16, true); damageText(e.pos.x, 2.4, e.pos.z, '是狐狸！', '#ffb070'); }
 function updateFox(e, dt, ux, uz, d, px, pz, dx, dz) {
   e.cd -= dt;
-  if (e.gs === 'hide') { e.fake.position.set(e.pos.x + Math.sin(e.t * 34) * 0.05, 1.1 + Math.sin(e.t * 3) * 0.12, e.pos.z); if (d < 2.4 || e.cd <= 0) foxShow(e); return; }
+  if (e.gs === 'hide') {
+    const q = e.t % 2 > 1.6 ? Math.sin(e.t * 55) : 0, [core, wire] = e.fake.children; core.rotation.y += dt; wire.rotation.y -= dt * 1.5; e.fake.rotation.z = q * 0.22;
+    e.fake.position.set(e.pos.x + q * 0.13, 1.1 + Math.sin(e.t * 3) * 0.15, e.pos.z); if (d < 2.4 || e.cd <= 0) foxShow(e); return; }
   if (e.gs === 'pounce') {
     e.vel.x = e.cdir.x * 13 + e.kb.x; e.vel.z = e.cdir.z * 13 + e.kb.z;
     if (e.cd <= 0) {
@@ -8241,7 +8306,7 @@ function riftKilled(e) {
   e.pearl = 0;
   if (e.kind === 'tent') for (const b of enemies) if (b.boss && b.look === 'octo') { b.broke = (b.broke || 0) + 1; damageText(e.pos.x, 3, e.pos.z, `觸手 ${Math.min(3, b.broke)}/3`, '#ffb0e0'); }
   if (e.boss) {
-    clearCups();
+    clearCups(); if (e.sinkI) { e.sinkI.hold = false; e.sinkI = null; }
     dropTents();
     // 第一次打倒秘境頭目送對應的新武器（正式開放後）
     const w = RIFT_GIFT[e.look]; if (w && !S.test && !WEAPONS[w].beta && REGIONS[S.region] && REGIONS[S.region].boss === e.look && !SAVE.own.weapons.includes(w)) { SAVE.own.weapons.push(w); damageText(P.pos.x, P.pos.y + 3.2, P.pos.z, `獲得武器「${WEAPONS[w].name}」`, '#ffd54a'); }
@@ -8254,16 +8319,45 @@ function dazeBoss(e, t) { e.daze = t; e.st = 'idle'; e.cd = 1; e.vel.x = e.vel.z
 function riftSlam(e) {
   if (e.look !== 'cloudram' || !RF.isles || !RF.on) return false;
   const i = isleAt(e.pos.x, e.pos.z, -0.5); if (!i) return false;
-  if (i.crack > 0) { i.crack = 0; e.reps = 0; bossEnd(e); dazeBoss(e, 4); e.sinkI = i; return true; }
-  crackIsle(i); return false;
+  if (i.st !== 'idle' || i.hold) return false;
+  if (i.hp <= 5) { i.hold = true; i.hp = 0.5; isleLook(i); e.reps = 0; bossEnd(e); dazeBoss(e, 4); e.sinkI = i; return true; }
+  hitIsle(i, 5, 'foe'); return false;
 }
 function rollBump(e, nx, nz, b) {
   const v = e.cdir.x * nx + e.cdir.z * nz; if (v < 0) { e.cdir.x -= 2 * v * nx; e.cdir.z -= 2 * v * nz; }
   S.shake = Math.max(S.shake, 0.15); b.hit = 0.25;
-  if (b.lit > 0) { b.lit = 0.01; bossEnd(e); dazeBoss(e, 4); }
+  if (b.lit > 0) { b.lit = 0; b.cap.color.setHex(0x5a4a8a); bossEnd(e); dazeBoss(e, 4); }
 }
+/* 滾動的預告線：算出第一次反彈前後的兩段路，會撞到亮柱子就變金色 */
+function rollRay(x, z, dx, dz, m) {
+  let L = 60, nx = 0, nz = 0, hit = null;
+  if (dx) { const l = ((dx > 0 ? 17.6 : -17.6) - x) / dx; if (l >= 0 && l < L) { L = l; nx = -Math.sign(dx); nz = 0; } }
+  if (dz) { const l = ((dz > 0 ? 17.6 : -17.6) - z) / dz; if (l >= 0 && l < L) { L = l; nx = 0; nz = -Math.sign(dz); } }
+  for (const b of RF.bumpers) {
+    const ox = b.x - x, oz = b.z - z, t = ox * dx + oz * dz, c = ox * ox + oz * oz - t * t, rr = (b.r + m) ** 2; if (t <= 0 || c >= rr) continue;
+    const l = t - Math.sqrt(rr - c); if (l < 0.05 || l >= L) continue;
+    L = l; hit = b; b.sure = c < rr * 0.6; nx = (x + dx * l - b.x) / (b.r + m); nz = (z + dz * l - b.z) / (b.r + m);
+  }
+  return { x, z, dx, dz, L, nx, nz, b: hit };
+}
+function rollPlan(e) {
+  const m = Math.min(e.hr, 1.2), a = rollRay(e.pos.x, e.pos.z, e.cdir.x, e.cdir.z, m); if (a.b && a.b.lit > 0) return { segs: [a], gold: a.b.sure, b: a.b };
+  const v = a.dx * a.nx + a.dz * a.nz, b = rollRay(a.x + a.dx * a.L, a.z + a.dz * a.L, a.dx - 2 * v * a.nx, a.dz - 2 * v * a.nz, m);
+  return { segs: [a, b], gold: !!(b.b && b.b.lit > 0 && b.b.sure), b: b.b };
+}
+function showPlan(e) {
+  const p = rollPlan(e); RF.planOn = true;
+  if (!RF.plan) RF.plan = [0, 1].map(() => { const m = flat(RF.root, GEO.burnP, fxMat(RED, 0.5), 0, 0.06, 0, 1.4, 1); m.rotation.order = 'YXZ'; return m; });
+  RF.plan.forEach((m, k) => {
+    const s = p.segs[k]; m.visible = !!s; if (!s) return;
+    m.position.set(s.x + s.dx * s.L / 2, 0.06 + k * 0.004, s.z + s.dz * s.L / 2); m.scale.set(p.gold ? 1.8 : 1.4, Math.max(0.1, s.L), 1); m.rotation.set(-Math.PI / 2, Math.atan2(s.dx, s.dz), 0);
+    m.material.color.setHex(p.gold ? 0xffd54a : RED); m.material.opacity = (p.gold ? 0.6 : 0.35) + 0.25 * Math.abs(Math.sin(e.t * 12));
+  });
+  if (p.gold && !e.gold) SND.sfx('tick'); e.gold = p.gold; e.goldB = p.gold ? p.b : null;
+}
+const onScreen = (x, y, z, m = 0.8) => { _v.set(x, y, z).project(camera); return Math.abs(_v.x) <= m && Math.abs(_v.y) <= m; };
 const CUP_R = 1.9;
-function clearCups() { if (RF.cups) { for (const c of RF.cups) { scene.remove(c.g); } RF.cups = null; } }
+function clearCups() { RF.look = null; if (RF.cups) { for (const c of RF.cups) { scene.remove(c.g); } RF.cups = null; } }
 function riftBossStart(e, a, ux, uz) {
   if (a === 'thunder') {
     e.st = 'icefall'; e.t2 = 1.4; const n = 5 + 2 * Math.min(4, e.lv - 1);
@@ -8271,14 +8365,10 @@ function riftBossStart(e, a, ux, uz) {
   } else if (a === 'ink') {
     e.st = 'icefall'; e.t2 = 1.3; const n = 4 + e.lv + (e.angry ? 2 : 0);
     for (let i = 0; i < n; i++) addHazard(clamp(P.pos.x + (i ? rnd(-5, 5) : 0), -18.5, 18.5), clamp(P.pos.z + (i ? rnd(-5, 5) : 0), -18.5, 18.5), 1.5, 1 + i * 0.12, 1, 'lob', { from: e.pos.clone(), ink: true });
-  } else if (a === 'roll') { e.st = 'rollWind'; e.t2 = e.angry ? 0.6 : 0.9; e.cdir = { x: ux, z: uz }; makePath(e); updatePath(e); }
+  } else if (a === 'roll') { e.st = 'rollWind'; e.t2 = e.angry ? 1.0 : 1.4; e.cdir = { x: ux, z: uz }; e.gold = false; e.goldB = null; }
   else if (a === 'cups') {
-    e.st = 'cups'; e.cp = 'show'; e.t2 = 1.1; e.vel.set(0, 0, 0); const off = Math.random() * 6.28, has = rndi(0, 2);
-    RF.cups = [0, 1, 2].map(k => {
-      const g = new THREE.Group(), red = stdMat(0xd8362a), gold = stdMat(0xffd54a); const c = part(g, U3.cyl, red, 0, 2.1, 0, CUP_R, 4, CUP_R); c.castShadow = true; part(g, U3.tor, gold, 0, 0.35, 0, CUP_R).rotation.x = Math.PI / 2; part(g, U3.tor, gold, 0, 3.8, 0, CUP_R).rotation.x = Math.PI / 2;
-      const a2 = off + k * Math.PI * 2 / 3, x = Math.cos(a2) * 5.5, z = Math.sin(a2) * 5.5; g.position.set(x, 0, z); scene.add(g); return { x, z, g, has: k === has };
-    });
-    const c = RF.cups[has]; e.pos.set(c.x, 0, c.z); e.reps = 4 + (e.angry ? 2 : 0); damageText(c.x, 4.6, c.z, '看好在哪個杯子！', '#ffd54a');
+    // 先跳到場中央、鏡頭帶過去，等牠進到畫面裡才蓋杯子
+    clearCups(); e.st = 'cups'; e.cp = 'jump'; e.t2 = 0.7; e.vel.set(0, 0, 0); e.p0 = { x: e.pos.x, z: e.pos.z }; e.sw = null; RF.look = { x: 0, z: 0 };
   } else return false;
   return true;
 }
@@ -8286,7 +8376,7 @@ function riftBoss(e, dt, ux, uz, d) {
   if (e.daze > 0) {
     e.daze -= dt; e.vel.x = e.vel.z = 0; e.coreG.rotation.z = Math.sin(S.time * 6) * 0.25; e.coreMat.emissive.setHex(0xffe14d); e.coreMat.emissiveIntensity = 0.4;
     if (Math.random() < 0.25) burst(e.pos.x, e.pos.y + 3.6, e.pos.z, 0xffe14d, 1);
-    if (e.daze <= 0) { e.coreG.rotation.z = 0; e.cd = 0.6; if (e.sinkI) { const i = e.sinkI; e.sinkI = null; i.st = 'sink'; i.t = 0; const p = islePoint(P.pos.x, P.pos.z, 2); e.st = 'slamWind'; e.t2 = 0.1; e.reps = 0; e.tx = p.x; e.tz = p.z; e.warn.position.set(p.x, 0.06, p.z); e.warn.scale.setScalar(4); e.warn.visible = true; } }
+    if (e.daze <= 0) { e.coreG.rotation.z = 0; e.cd = 0.6; if (e.sinkI) { const i = e.sinkI; e.sinkI = null; if (i.hold) breakIsle(i, 'foe'); const p = islePoint(P.pos.x, P.pos.z, 2); e.st = 'slamWind'; e.t2 = 0.1; e.reps = 0; e.tx = p.x; e.tz = p.z; e.warn.position.set(p.x, 0.06, p.z); e.warn.scale.setScalar(4); e.warn.visible = true; } }
     return true;
   }
   // 章魚船長：漲潮時沉到水裡放觸手，退潮時浮上來；打斷 3 根觸手就會擱淺
@@ -8303,30 +8393,51 @@ function riftBoss(e, dt, ux, uz, d) {
     if (e.st === 'idle') { e.vel.x = e.vel.z = 0; e.cd -= dt; if (e.cd <= 0) startBossAttack(e, ux, uz); foeGlow(e, false); return true; }
     return false;
   }
-  if (e.st === 'rollWind') { e.vel.x = e.vel.z = 0; e.t2 -= dt; e.cdir = { x: ux, z: uz }; updatePath(e); foeGlow(e, true); if (e.t2 <= 0) { removePath(e); e.st = 'roll'; e.t2 = 6; e.curl = true; } return true; }
+  if (e.st === 'rollWind') { e.vel.x = e.vel.z = 0; e.t2 -= dt; e.cdir = { x: ux, z: uz }; if (RF.bumpers) showPlan(e); foeGlow(e, true, e.gold ? 0xffd54a : RED); if (e.t2 <= 0) { e.st = 'roll'; e.t2 = 6; e.bnc = 0; e.curl = true; } return true; }
   if (e.st === 'roll') {
-    const sp = e.angry ? 13 : 11; e.t2 -= dt; e.vel.x = e.cdir.x * sp; e.vel.z = e.cdir.z * sp; e.coreG.rotation.x += dt * 12;
-    if (Math.abs(e.pos.x) > 17.6 && Math.sign(e.pos.x) === Math.sign(e.cdir.x)) { e.cdir.x *= -1; S.shake = Math.max(S.shake, 0.2); if (Math.random() < 0.5) aimRoll(e); }
-    if (Math.abs(e.pos.z) > 17.6 && Math.sign(e.pos.z) === Math.sign(e.cdir.z)) { e.cdir.z *= -1; S.shake = Math.max(S.shake, 0.2); if (Math.random() < 0.5) aimRoll(e); }
+    const sp = e.angry ? 13 : 11; e.t2 -= dt;
+    // 經過亮著的柱子旁邊會被稍微吸過去
+    if (RF.bumpers) for (const b of RF.bumpers) if (b.lit > 0 && (!e.goldB || e.goldB === b || e.goldB.lit <= 0 || e.bnc > 1)) { const dx = b.x - e.pos.x, dz = b.z - e.pos.z, L = Math.hypot(dx, dz) || 1; if (L < b.r + 3 && (dx * e.cdir.x + dz * e.cdir.z) / L > 0.2) { const k = Math.min(1, dt * 6), x = e.cdir.x + dx / L * k, z = e.cdir.z + dz / L * k, l = Math.hypot(x, z) || 1; e.cdir = { x: x / l, z: z / l }; } }
+    e.vel.x = e.cdir.x * sp; e.vel.z = e.cdir.z * sp; e.coreG.rotation.x += dt * 12;
+    if (Math.abs(e.pos.x) > 17.6 && Math.sign(e.pos.x) === Math.sign(e.cdir.x)) { e.cdir.x *= -1; S.shake = Math.max(S.shake, 0.2); if (e.bnc++ && Math.random() < 0.5) aimRoll(e); }
+    if (Math.abs(e.pos.z) > 17.6 && Math.sign(e.pos.z) === Math.sign(e.cdir.z)) { e.cdir.z *= -1; S.shake = Math.max(S.shake, 0.2); if (e.bnc++ && Math.random() < 0.5) aimRoll(e); }
     foeGlow(e, true, 0xff9a3c); if (e.t2 <= 0) { e.curl = false; e.coreG.rotation.x = 0; bossEnd(e); } return true;
   }
   if (e.st === 'cups') { updateCups(e, dt); return true; }
   return false;
 }
 function aimRoll(e) { const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, L = Math.hypot(dx, dz) || 1; e.cdir = { x: dx / L, z: dz / L }; }
+function makeCups(e) {
+  e.cp = 'show'; e.t2 = 1.3; const off = Math.random() * 6.28, has = rndi(0, 2);
+  RF.cups = [0, 1, 2].map(k => {
+    const g = new THREE.Group(), red = stdMat(0xd8362a), gold = stdMat(0xffd54a); const c = part(g, U3.cyl, red, 0, 2.1, 0, CUP_R, 4, CUP_R); c.castShadow = true; part(g, U3.tor, gold, 0, 0.35, 0, CUP_R).rotation.x = Math.PI / 2; part(g, U3.tor, gold, 0, 3.8, 0, CUP_R).rotation.x = Math.PI / 2;
+    const a2 = off + k * Math.PI * 2 / 3, x = Math.cos(a2) * 5.5, z = Math.sin(a2) * 5.5; g.position.set(x, 3.2, z); scene.add(g); return { x, z, g, has: k === has };
+  });
+  const m = RF.cups[has], t = new THREE.Group(); part(t, U3.sph, stdMat(0xff9a4a), 0, 0.35, 0, 0.36, 0.6, 0.3); part(t, U3.sph, stdMat(0xffffff), 0, 0.95, 0, 0.24, 0.34, 0.22); t.position.set(0.5, 0.15, CUP_R + 0.12); t.visible = false; m.g.add(t); m.tail = t;
+  damageText(m.x, 5, m.z, '看好在哪個杯子！', '#ffd54a');
+}
 function updateCups(e, dt) {
+  e.vel.set(0, 0, 0); e.t2 -= dt;
+  if (e.cp === 'jump') {
+    const k = clamp(1 - e.t2 / 0.7, 0, 1); e.pos.set(e.p0.x * (1 - k), Math.sin(Math.PI * k) * 2.4, e.p0.z * (1 - k)); foeGlow(e, true, 0xffd54a);
+    if (e.t2 <= 0) { e.pos.set(0, 0, 0); e.cp = 'wait'; e.t2 = 3; effect(0, 0.1, 0, 0xffb04a, 4, 0.4); S.shake = Math.max(S.shake, 0.2); damageText(0, 4.6, 0, '來猜杯子！', '#ffd54a'); }
+    return;
+  }
+  if (e.cp === 'wait') { e.pos.set(0, 0, 0); foeGlow(e, true, 0xffd54a); if (e.t2 <= 0 || (e.t2 < 2.6 && onScreen(0, 1.5, 0))) makeCups(e); return; }
   const C = RF.cups; if (!C) { bossEnd(e); return; }
-  e.vel.set(0, 0, 0); e.t2 -= dt; const mine = C.find(c => c.has);
-  e.pos.x = mine.x; e.pos.z = mine.z; e.pos.y = 0; foeGlow(e, false);
+  const mine = C.find(c => c.has), go = e.cp === 'show' ? clamp((1.3 - e.t2) / 0.45, 0, 1) : 1;
+  e.pos.x = mine.x * go; e.pos.z = mine.z * go; e.pos.y = go < 1 ? Math.sin(Math.PI * go) : 0; foeGlow(e, false);
   if (e.cp === 'show') { for (const c of C) c.g.position.y = Math.max(0, e.t2 - 0.3) * 4; if (e.t2 <= 0) { e.cp = 'swap'; e.t2 = 0; e.under = true; e.group.visible = false; } }
   else if (e.cp === 'swap') {
     if (e.sw) { const k = 1 - Math.max(0, e.t2) / e.swT, [a, b] = e.sw; for (const [c, f, g2, s] of [[a, e.p0, e.p1, 1], [b, e.p1, e.p0, -1]]) { const mx = (f.x + g2.x) / 2, mz = (f.z + g2.z) / 2, hx = (f.x - g2.x) / 2, hz = (f.z - g2.z) / 2, an = Math.PI * k; c.x = mx + hx * Math.cos(an) - hz * Math.sin(an) * 0.6; c.z = mz + hz * Math.cos(an) + hx * Math.sin(an) * 0.6; c.g.position.set(c.x, 0, c.z); } }
     if (e.t2 <= 0) {
       if (e.sw) { e.sw[0].x = e.p1.x; e.sw[0].z = e.p1.z; e.sw[1].x = e.p0.x; e.sw[1].z = e.p0.z; }
       if (e.reps > 0) { e.reps--; const i = rndi(0, 2), j = (i + rndi(1, 2)) % 3; e.sw = [C[i], C[j]]; e.p0 = { x: C[i].x, z: C[i].z }; e.p1 = { x: C[j].x, z: C[j].z }; e.swT = e.t2 = Math.max(0.35, 0.62 - 0.05 * e.lv); SND.sfx('dash'); }
-      else { e.sw = null; e.cp = 'pick'; e.t2 = 6; damageText(P.pos.x, P.pos.y + 2.6, P.pos.z, '選一個杯子！', '#ffd54a'); }
+      else { e.sw = null; e.cp = 'pick'; e.t2 = 6; RF.look = null; damageText(P.pos.x, P.pos.y + 2.6, P.pos.z, '選一個杯子！', '#ffd54a'); }
     }
   } else {
+    // 沒看清楚也有線索：半血前，躲著的杯子每 2 秒露出一次尾巴
+    if (mine.tail) { const k = (6 - e.t2) % 2; mine.tail.visible = !e.angry && k > 1.2 && k < 1.75; mine.tail.rotation.z = Math.sin(S.time * 22) * 0.35; }
     const out = () => { e.under = false; e.group.visible = true; e.pos.x = mine.x; e.pos.z = mine.z; clearCups(); };
     for (const c of C.slice()) if (Math.hypot(P.pos.x - c.x, P.pos.z - c.z) < CUP_R + R + 0.15) {
       if (c.has) { out(); bossEnd(e); dazeBoss(e, 4); return; }
@@ -8379,8 +8490,8 @@ function updateDisc(dt, fz) {
       const v = 17 * A.discV / Math.max(0.6, fz); d.x += d.dx * v * dt; d.z += d.dz * v * dt; d.go += v * dt; d.y += (R + 0.05 - d.y) * Math.min(1, dt * 4); discHit(d, 0.6, discDmg());
       if (d.go >= A.discR || boxHit(d.x, d.y, d.z, 0.25)) {
         d.st = 'back'; d.hit.clear();
-        // 落點在玩家附近偏一點，要走過去接
-        const a = Math.random() * 6.28, r = 1.2 + Math.random() * 1.6; let tx = clamp(P.pos.x + P.vel.x * 0.35 + Math.cos(a) * r, -18, 18), tz = clamp(P.pos.z + P.vel.z * 0.35 + Math.sin(a) * r, -18, 18);
+        // 落點偏向移動的前方，照原本的方向走就接得到；站著不動就落在腳邊
+        const mv = Math.hypot(P.vel.x, P.vel.z) > 1.5 && P.dashT <= 0, a = mv ? Math.atan2(P.vel.z, P.vel.x) + rnd(-0.55, 0.55) : Math.random() * 6.28, r = mv ? rnd(0.8, 2.2) : rnd(0.5, 1.4); let tx = clamp(P.pos.x + P.vel.x * 0.35 + Math.cos(a) * r, -18, 18), tz = clamp(P.pos.z + P.vel.z * 0.35 + Math.sin(a) * r, -18, 18);
         if (RF.isles && RF.on) { const p = islePoint(tx, tz, 0.8); tx = p.x; tz = p.z; }
         d.tx = tx; d.tz = tz;
       }
@@ -8407,7 +8518,8 @@ function catchDisc(d, ok) {
   RW.combo = Math.min(A.discC, (RW.combo || 0) + 1); P.atkT = Math.min(P.atkT, 0); SND.sfx('item'); burst(P.pos.x, P.pos.y + 1, P.pos.z, 0xffe14d, 5);
   if (RW.combo % 5 === 0 || RW.combo === A.discC) damageText(P.pos.x, P.pos.y + 2.2, P.pos.z, `接住 ×${RW.combo}`, '#ffe14d');
 }
-// 瓜子花圃：邊走邊種，向日葵自動射附近敵人
+// 瓜子花圃：每 1.2 秒把瓜子丟到最近敵人的腳邊，砸中就痛一下，花長在旁邊自動射擊
+const SEED_T = 13, MOON_T = 6.2;
 function plantSeed(x, z, big) {
   if (RF.isles && RF.on) { const p = islePoint(x, z, 0.5); x = p.x; z = p.z; }
   const g = new THREE.Group(), stem = sharedMat('stem', () => stdMat(0x4fa04a)), pet = sharedMat('petal', () => stdMat(0xffc93a, { emissive: 0x7a5200, emissiveIntensity: 0.35 })), eye = sharedMat('seed', () => stdMat(0x6a4326)), nut = sharedMat('nut', () => stdMat(0xa8743c, { transparent: true, opacity: 0.55 }));
@@ -8423,9 +8535,26 @@ function wither(i, boom) {
   if (boom && S.evolved) { pushDmg(f.x, f.z, 2.6, 4, 10, 'weapon'); effect(f.x, 0.1, f.z, 0xffb04a, 2.8, 0.35); SND.sfx('boom'); }
 }
 function pushDmg(x, z, r, dmg, kb, src) { for (const e of enemies.slice()) if (targetable(e) && e.pos.y < 3 && Math.hypot(e.pos.x - x, e.pos.z - z) <= r + e.hr) hitEnemy(e, dmg, e.pos.x - x, e.pos.z - z, kb, false, src); }
+function plantNew(x, z) { while (RW.flowers.length >= A.seedN) wither(0, true); plantSeed(clamp(x, -18.8, 18.8), clamp(z, -18.8, 18.8)); }
 function updateSeed(dt, fz) {
-  RW.seedT = (RW.seedT ?? 0.2) - (Math.hypot(P.vel.x, P.vel.z) > 1.2 ? dt : 0);
-  if (RW.seedT <= 0 && P.grounded && S.phase === 'fight') { RW.seedT = 1.6 * fz; while (RW.flowers.length >= A.seedN) wither(0, true); plantSeed(P.pos.x, P.pos.z); }
+  if (S.phase !== 'fight') return;
+  if (RW.seedNew) { RW.seedNew = false; for (const s of [-1, 1]) plantNew(P.pos.x + s * 2.2, P.pos.z); }   // 每關開場先送 2 朵
+  RW.seedT = (RW.seedT ?? 0.2) - dt; if (RW.seedT > 0) return;
+  let b = null, bd = SEED_T; for (const e of enemies) { if (!targetable(e)) continue; const d = Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) - e.hr; if (d < bd) { bd = d; b = e; } }
+  if (!b) return;
+  RW.seedT = 1.2 * fz; SND.sfx('shoot');
+  const T = 0.45, m = new THREE.Mesh(U3.sph, sharedMat('seed', () => stdMat(0x6a4326))); m.scale.set(0.22, 0.32, 0.16); scene.add(m);
+  RW.seeds.push({ m, x0: P.pos.x, y0: P.pos.y + 1, z0: P.pos.z, x: clamp(b.pos.x + b.vel.x * T * 0.8, -18.8, 18.8), z: clamp(b.pos.z + b.vel.z * T * 0.8, -18.8, 18.8), t: 0, T });
+}
+function updateSeeds(dt) {
+  for (let i = RW.seeds.length - 1; i >= 0; i--) {
+    const s = RW.seeds[i]; s.t += dt; const k = Math.min(1, s.t / s.T);
+    s.m.position.set(s.x0 + (s.x - s.x0) * k, s.y0 * (1 - k) + 0.2 + Math.sin(Math.PI * k) * 2, s.z0 + (s.z - s.z0) * k); s.m.rotation.x += dt * 14;
+    if (k < 1) continue;
+    scene.remove(s.m); RW.seeds.splice(i, 1); burst(s.x, 0.3, s.z, 0xa8743c, 6);
+    pushDmg(s.x, s.z, 0.9, A.seedD + 1, 2, 'weapon');
+    const L = Math.hypot(s.x0 - s.x, s.z0 - s.z) || 1; plantNew(s.x + (s.x0 - s.x) / L * 1.1, s.z + (s.z0 - s.z) / L * 1.1);
+  }
 }
 function updateFlowers(dt) {
   const fz = S.buff.frenzy > 0 ? 0.6 : 1;
@@ -8445,20 +8574,32 @@ function updateFlowers(dt) {
         bullets.push({ mesh: m, vel: new THREE.Vector3(dx / L * 17, dy / L * 17, dz / L * 17), life: 0.9, dmg: f.big > 0 ? A.seedD + A.ultDmg * 0.35 : A.seedD, pierce: 0, kb: 2, close: 0, ox: f.x, oz: f.z, hit: new Set(), src: f.big > 0 ? 'ult' : 'weapon', chain: false });
       }
     }
-    if (f.t <= 0) wither(i, true);
+    if (f.t <= 0 || (RF.isles && RF.on && !isleAt(f.x, f.z, -0.7))) wither(i, true);
+  }
+}
+const quillMat = () => sharedMat('quill', () => stdMat(0x2fd6a0, { emissive: 0x0a7a5a, emissiveIntensity: 0.6 }));
+// 大招射出去的翠羽：先往外散開，再轉彎插到目標身上
+function updateVolley(dt) {
+  for (let i = RW.vol.length - 1; i >= 0; i--) {
+    const v = RW.vol[i]; v.t += dt; const k = clamp(v.t / 0.5, 0, 1), q = 1 - k, e = v.e && !v.e.dead ? v.e : null;
+    const tx = e ? e.pos.x : v.ax * 2 - v.x + Math.cos(v.a) * 6, ty = e ? e.pos.y + e.hr : 0.3, tz = e ? e.pos.z : v.az * 2 - v.z + Math.sin(v.a) * 6, p = v.m.position, ox = p.x, oy = p.y, oz = p.z;
+    p.set(q * q * v.x + 2 * q * k * v.ax + k * k * tx, q * q * v.y + 2 * q * k * v.ay + k * k * ty, q * q * v.z + 2 * q * k * v.az + k * k * tz);
+    const dx = p.x - ox, dy = p.y - oy, dz = p.z - oz; if (v.t > 0.03) v.m.rotation.set(Math.PI / 2 - Math.atan2(dy, Math.hypot(dx, dz) || 0.001), Math.atan2(dx, dz), 0); v.m.visible = v.t > 0;
+    if (k < 1) continue;
+    scene.remove(v.m); RW.vol.splice(i, 1); if (e && targetable(e)) { for (let j = 0; j < v.n; j++) addQuill(e); burst(p.x, p.y, p.z, 0x2fd6a0, 2); } else burst(p.x, 0.3, p.z, 0x2fd6a0, 3);
   }
 }
 // 翠羽鏢：先插滿羽毛，衝刺時一起收回
 function addQuill(e) {
   const n = e.quills || 0; if (e.dead || n >= A.quillM) return; e.quills = n + 1;
-  if (!e.qm) e.qm = []; if (e.qm.length < 8) { const m = new THREE.Mesh(U3.cone, sharedMat('quill', () => stdMat(0x2fd6a0, { emissive: 0x0a7a5a, emissiveIntensity: 0.6 }))), a = n * 2.4; m.scale.set(0.07, 0.5, 0.07); m.position.set(Math.cos(a) * 0.45, 0.25 + 0.1 * (n % 3), Math.sin(a) * 0.45); m.rotation.set(Math.sin(a) * 1.1, 0, -Math.cos(a) * 1.1); e.coreG.add(m); e.qm.push(m); }
+  if (!e.qm) e.qm = []; if (e.qm.length < 8) { const m = new THREE.Mesh(U3.cone, quillMat()), a = n * 2.4; m.scale.set(0.07, 0.5, 0.07); m.position.set(Math.cos(a) * 0.45, 0.25 + 0.1 * (n % 3), Math.sin(a) * 0.45); m.rotation.set(Math.sin(a) * 1.1, 0, -Math.cos(a) * 1.1); e.coreG.add(m); e.qm.push(m); }
 }
 function updateQuill(dt, fz) {
   P.atkT -= dt; if (P.atkT > 0) return;
   const t = findTarget(14); if (!t) return; P.atkT = 0.5 * fz; SND.sfx('shoot');
   const n = A.quillN;
   for (let i = 0; i < n; i++) {
-    const a = (i - (n - 1) / 2) * 0.13, c = Math.cos(a), s = Math.sin(a), vx = t.dx * c - t.dz * s, vz = t.dx * s + t.dz * c, m = new THREE.Mesh(U3.cone, sharedMat('quill', () => stdMat(0x2fd6a0, { emissive: 0x0a7a5a, emissiveIntensity: 0.6 })));
+    const a = (i - (n - 1) / 2) * 0.13, c = Math.cos(a), s = Math.sin(a), vx = t.dx * c - t.dz * s, vz = t.dx * s + t.dz * c, m = new THREE.Mesh(U3.cone, quillMat());
     m.scale.set(0.1, 0.7, 0.1); m.rotation.order = 'YXZ'; m.rotation.set(Math.PI / 2, Math.atan2(vx, vz), 0); m.position.set(P.pos.x + vx * 0.9, P.pos.y + R, P.pos.z + vz * 0.9); scene.add(m);
     bullets.push({ mesh: m, vel: new THREE.Vector3(vx * 24, t.dy * 24, vz * 24), life: 0.65, dmg: 0.5, pierce: 0, kb: 1, close: 0, ox: P.pos.x, oz: P.pos.z, hit: new Set(), src: 'weapon', chain: false, q: true });
   }
@@ -8467,7 +8608,7 @@ function recallQuills(mul, src = 'weapon', extra = 0) {
   let any = 0;
   for (const e of enemies.slice()) {
     const n = e.quills || 0; if (!n || e.dead || !targetable(e)) continue; any += n; e.quills = 0; if (e.qm) { for (const m of e.qm) e.coreG.remove(m); e.qm = null; }
-    for (let k = 0; k < Math.min(4, n); k++) { const m = new THREE.Mesh(U3.cone, sharedMat('quill', () => stdMat(0x2fd6a0))); m.scale.set(0.12, 0.8, 0.12); scene.add(m); RW.back.push({ m, x: e.pos.x + rnd(-0.4, 0.4), y: e.pos.y + e.hr, z: e.pos.z + rnd(-0.4, 0.4), dmg: A.quillD * mul * n / Math.min(4, n), hit: new Set([e]), t: 1.2 }); }
+    for (let k = 0; k < Math.min(4, n); k++) { const m = new THREE.Mesh(U3.cone, quillMat()); m.scale.set(0.12, 0.8, 0.12); scene.add(m); RW.back.push({ m, x: e.pos.x + rnd(-0.4, 0.4), y: e.pos.y + e.hr, z: e.pos.z + rnd(-0.4, 0.4), dmg: A.quillD * mul * n / Math.min(4, n), hit: new Set([e]), t: 1.2 }); }
     burst(e.pos.x, e.pos.y + e.hr, e.pos.z, 0x2fd6a0, 6 + n);
     hitEnemy(e, n * A.quillD * mul + extra, P.pos.x - e.pos.x, P.pos.z - e.pos.z, 4, false, src);
   }
@@ -8491,11 +8632,26 @@ function updateMallet(dt, fz) {
   const k = RW.swing > 0 ? Math.sin((1 - RW.swing / 0.25) * Math.PI) : 0, a = RW.swing > 0 ? RW.sa : P.faceAng;
   g.position.set(P.pos.x + Math.sin(a) * (0.3 + k * 0.7) + Math.cos(a) * 0.5, P.pos.y + 0.35, P.pos.z + Math.cos(a) * (0.3 + k * 0.7) - Math.sin(a) * 0.5); g.rotation.order = 'YXZ'; g.rotation.set(-0.5 + k * 1.9, a, 0);
   if (P.atkT > 0 || !P.grounded) return;
-  let b = null, bd = 2.6; for (const e of enemies) { if (!targetable(e) || e.pos.y > 2.4) continue; const d = Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) - e.hr; if (d < bd) { bd = d; b = e; } }
+  let b = null, bd = MOON_T; for (const e of enemies) { if (!targetable(e) || e.pos.y > 2.4) continue; const d = Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) - e.hr; if (d < bd) { bd = d; b = e; } }
   if (!b) return;
   P.atkT = 1.2 * fz; const an = Math.atan2(b.pos.x - P.pos.x, b.pos.z - P.pos.z), hx = P.pos.x + Math.sin(an) * 1.5, hz = P.pos.z + Math.cos(an) * 1.5; RW.swing = 0.25; RW.sa = an; SND.sfx('shotgun');
   effect(hx, 0.1, hz, 0xfff2b0, 1.7, 0.25); burst(hx, 0.3, hz, 0xffe9b0, 10, true); S.shake = Math.max(S.shake, 0.12);
-  for (const e of enemies.slice()) if (targetable(e) && e.pos.y < 2.6 && Math.hypot(e.pos.x - hx, e.pos.z - hz) < 1.5 + e.hr) { launch(e, 6 + 0.8 * T.malL, 1 + T.malL); hitEnemy(e, A.malD, Math.sin(an), Math.cos(an), 7, false, 'weapon'); }
+  const hit = new Set(); throwMoon(hx, hz, an, hit);
+  for (const e of enemies.slice()) if (targetable(e) && e.pos.y < 2.6 && Math.hypot(e.pos.x - hx, e.pos.z - hz) < 1.5 + e.hr) { hit.add(e); launch(e, 6 + 0.8 * T.malL, 1 + T.malL); hitEnemy(e, A.malD, Math.sin(an), Math.cos(an), 7, false, 'weapon'); }
+}
+// 月牙波：從槌子往前飛 5 格，傷害是搗擊的一半，沿路擋掉敵方子彈
+function throwMoon(x, z, an, hit) {
+  const g = new THREE.Group(), m = new THREE.Mesh(U3.moon, fxMat(0xfff2b0, 0.9)); m.rotation.x = Math.PI / 2; m.scale.setScalar(1.5); g.add(m); g.rotation.y = an; g.position.set(x, 0.55, z); scene.add(g);
+  RW.moons.push({ g, m, x, z, dx: Math.sin(an), dz: Math.cos(an), go: 0, hit });
+}
+function updateMoons(dt) {
+  for (let i = RW.moons.length - 1; i >= 0; i--) {
+    const w = RW.moons[i], v = 15 * dt; w.go += v; w.x += w.dx * v; w.z += w.dz * v; w.g.position.set(w.x, 0.55, w.z); w.m.material.opacity = 0.9 - w.go * 0.1;
+    const near = (x, z, r) => { const ox = x - w.x, oz = z - w.z, a = ox * w.dx + oz * w.dz; return Math.abs(a) < 0.8 + r && Math.abs(ox * w.dz - oz * w.dx) < 1.45 + r; };
+    for (const e of enemies.slice()) if (targetable(e) && !w.hit.has(e) && e.pos.y < 2.4 && near(e.pos.x, e.pos.z, e.hr * 0.8)) { w.hit.add(e); hitEnemy(e, A.malD * 0.5, w.dx, w.dz, 5, false, 'weapon'); }
+    for (let k = hostiles.length - 1; k >= 0; k--) { const h = hostiles[k].m.position; if (h.y < 2.2 && near(h.x, h.z, 0.2)) { burst(h.x, h.y, h.z, 0xfff2b0, 3); scene.remove(hostiles[k].m); hostiles.splice(k, 1); } }
+    if (w.go >= 5 || boxHit(w.x, 0.6, w.z, 0.3)) { scene.remove(w.g); w.m.material.dispose(); RW.moons.splice(i, 1); }
+  }
 }
 function smashAt(x, z, r, dmg, vy) {
   effect(x, 0.1, z, 0xfff2b0, r, 0.35);
@@ -8503,39 +8659,62 @@ function smashAt(x, z, r, dmg, vy) {
 }
 function malletSmash() {
   RW.swing = 0.2; RW.sa = P.faceAng; SND.sfx('boom'); S.shake = Math.max(S.shake, 0.25); burst(P.pos.x, 0.3, P.pos.z, 0xffe9b0, 18, true);
+  P.inv = Math.max(P.inv, 0.4); clearHostilesNear(P.pos.x, P.pos.z, A.malR + 0.4);   // 落地搗擊：短暫無敵，並清掉圈內的子彈
   smashAt(P.pos.x, P.pos.z, A.malR, A.malD * 0.8, 9 + 1.0 * T.malL); P.atkT = Math.max(P.atkT, 0.35);
   if (S.evolved && P.wasAir2) for (let k = 1; k <= 2; k++) RW.rings.push({ x: P.pos.x, z: P.pos.z, t: 0.2 * k, r: A.malR + 1.5 * k });
   P.wasAir2 = false;
 }
 const RWPN = { disc: updateDisc, seed: updateSeed, quill: updateQuill, mallet: updateMallet };
 const RULT = {
-  // 巨無霸飛盤：沿場邊反彈 6 秒，衝刺可以改變方向
-  disc() { if (RW.giant) scene.remove(RW.giant.m); const m = discMesh(true); RW.giant = { m, x: P.pos.x, z: P.pos.z, dx: P.face.x || 0, dz: P.face.z || 1, t: 6, hit: new Map() }; },
+  // 巨無霸飛盤：自動追玩家 9 格內的敵人，打完飛回來碰到玩家就算接住，每次接住更大更痛
+  disc() { if (RW.giant) scene.remove(RW.giant.m); const m = discMesh(true); RW.giant = { m, x: P.pos.x, z: P.pos.z, dx: P.face.x || 0, dz: P.face.z || 1, t: 6, hit: new Map(), lv: 0, n: 0, tgt: null, back: false }; },
   // 大豐收：花補滿並變巨大 6 秒，把附近敵人引過去
   seed() { const n = A.seedN - RW.flowers.length; for (let k = 0; k < n; k++) { const a = k / Math.max(1, n) * Math.PI * 2; plantSeed(clamp(P.pos.x + Math.cos(a) * 2.6, -18.5, 18.5), clamp(P.pos.z + Math.sin(a) * 2.6, -18.5, 18.5)); } for (const f of RW.flowers) { f.big = 6; f.t = Math.max(f.t, 6.2); } clearHostilesNear(P.pos.x, P.pos.z, A.ultRange * 0.7); },
-  // 萬羽歸巢：全場插滿羽毛，0.8 秒後一起收回
-  quill() { for (const e of enemies) if (targetable(e)) { for (let k = 0; k < A.quillM; k++) addQuill(e); burst(e.pos.x, e.pos.y + e.hr, e.pos.z, 0x2fd6a0, 6); } RW.qUlt = 0.8; clearHostilesNear(P.pos.x, P.pos.z, A.ultRange); },
+  // 萬羽歸巢：從身上射出大量翠羽插滿全場，發光停一下，再一起收回
+  quill() {
+    const list = enemies.filter(targetable), per = Math.max(2, Math.min(A.quillM, Math.floor(90 / Math.max(1, list.length)))), mat = quillMat();
+    const fly = (e, n, k, N) => { const a = k / N * 6.28 + Math.random() * 0.3, m = new THREE.Mesh(U3.cone, mat); m.scale.set(0.13, 0.95, 0.13); m.rotation.order = 'YXZ'; scene.add(m); RW.vol.push({ m, e, n, x: P.pos.x, y: P.pos.y + R, z: P.pos.z, ax: P.pos.x + Math.cos(a) * 5, ay: P.pos.y + 4 + Math.random() * 1.5, az: P.pos.z + Math.sin(a) * 5, t: -0.12 * Math.random(), a }); };
+    let k = 0; const N = Math.max(28, list.length * per); for (const e of list) for (let i = 0; i < per; i++) fly(e, Math.ceil(A.quillM / per), k++, N);
+    while (k < 28) fly(null, 0, k++, N);   // 敵人少的時候也有滿滿一圈
+    effect(P.pos.x, 0.1, P.pos.z, 0x2fd6a0, 6, 0.4); burst(P.pos.x, P.pos.y + 1, P.pos.z, 0x2fd6a0, 24, true); S.shake = Math.max(S.shake, 0.25);
+    RW.qUlt = 1.15; clearHostilesNear(P.pos.x, P.pos.z, A.ultRange); },
   // 月球重力：5 秒內小兵浮空不能行動，時間到重重摔下
   mallet() { RW.lowG = 5; if (P.grounded) { P.vel.y = 11; P.grounded = false; } effect(P.pos.x, 0.1, P.pos.z, 0xfff2b0, 12, 0.8); clearHostilesNear(P.pos.x, P.pos.z, A.ultRange * 1.2); }
 };
+const GIANT_R = 9;
+function giantNext(g) { let b = null, bd = 1e9; for (const e of enemies) { if (!targetable(e) || e.pos.y > 3 || g.hit.get(e) > S.time || Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) > GIANT_R) continue; const d = Math.hypot(e.pos.x - g.x, e.pos.z - g.z); if (d < bd) { bd = d; b = e; } } return b; }
 function updateRiftWeapons(dt) {
+  if (RW.seeds.length) updateSeeds(dt);
+  if (RW.moons.length) updateMoons(dt);
+  if (RW.vol.length) updateVolley(dt);
   if (RW.flowers.length) updateFlowers(dt);
   if (RW.back.length) updateBack(dt);
   if (RW.lowG > 0) RW.lowG = Math.max(0, RW.lowG - dt);
-  if (RW.qUlt > 0) { RW.qUlt -= dt; if (RW.qUlt <= 0) { recallQuills(1.5, 'ult', A.ultDmg); for (const e of enemies) if (!e.boss && !e.dead) { const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, L = Math.hypot(dx, dz) || 1, v = Math.min(18, L * 3); if (!RF.isles) { e.kb.x += dx / L * v; e.kb.z += dz / L * v; } } S.shake = Math.max(S.shake, 0.35); } }
+  if (RW.qUlt > 0) {
+    RW.qUlt -= dt; const gl = RW.qUlt < 0.5 && RW.qUlt > 0; quillMat().emissiveIntensity = gl ? 2.5 + 2 * Math.abs(Math.sin(S.time * 18)) : 0.6;
+    if (gl && !RW.qGlow) { RW.qGlow = true; SND.sfx('level'); for (const e of enemies) if (e.quills) effect(e.pos.x, 0.1, e.pos.z, 0x2fd6a0, 1.6 + e.hr, 0.45); }
+    if (RW.qUlt <= 0) { RW.qGlow = false; recallQuills(1.5, 'ult', A.ultDmg); for (const e of enemies) if (!e.boss && !e.dead) { const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, L = Math.hypot(dx, dz) || 1, v = Math.min(18, L * 3); if (!RF.isles) { e.kb.x += dx / L * v; e.kb.z += dz / L * v; } } S.shake = Math.max(S.shake, 0.35); } }
   for (let i = RW.rings.length - 1; i >= 0; i--) { const r = RW.rings[i]; r.t -= dt; if (r.t <= 0) { RW.rings.splice(i, 1); smashAt(r.x, r.z, r.r, A.malD * 0.6, 0); SND.sfx('boom'); } }
   const g = RW.giant;
   if (g) {
-    g.t -= dt; g.x += g.dx * 15 * dt; g.z += g.dz * 15 * dt; g.m.rotation.y += dt * 14; g.m.position.set(g.x, 0.8, g.z);
-    if (Math.abs(g.x) > 17.6) { g.dx = -Math.sign(g.x) * Math.abs(g.dx); g.x = clamp(g.x, -17.6, 17.6); g.dz += rnd(-0.25, 0.25); } if (Math.abs(g.z) > 17.6) { g.dz = -Math.sign(g.z) * Math.abs(g.dz); g.z = clamp(g.z, -17.6, 17.6); g.dx += rnd(-0.25, 0.25); }
-    const L = Math.hypot(g.dx, g.dz) || 1; g.dx /= L; g.dz /= L;
-    if (P.dashT > 0 && Math.hypot(P.pos.x - g.x, P.pos.z - g.z) < 3) { g.dx = P.dashDir.x; g.dz = P.dashDir.z; }
-    for (const e of enemies.slice()) if (targetable(e) && !(g.hit.get(e) > S.time) && e.pos.y < 3 && Math.hypot(e.pos.x - g.x, e.pos.z - g.z) < 2.3 + e.hr) { g.hit.set(e, S.time + 0.45); hitEnemy(e, A.ultDmg, g.dx, g.dz, 14, false, 'ult'); }
-    for (let k = hostiles.length - 1; k >= 0; k--) { const h = hostiles[k].m.position; if (Math.hypot(h.x - g.x, h.z - g.z) < 2.4) { scene.remove(hostiles[k].m); hostiles.splice(k, 1); } }
+    g.t -= dt; const pd = Math.hypot(P.pos.x - g.x, P.pos.z - g.z), big = 1 + 0.13 * g.lv, rr = 2.2 * big;
+    if (g.tgt && (g.tgt.dead || !targetable(g.tgt) || g.hit.get(g.tgt) > S.time)) g.tgt = null;
+    if (!g.back && !g.tgt && !(g.tgt = giantNext(g))) g.back = true;
+    if (g.n >= 3 || pd > GIANT_R + 0.5) g.back = true;
+    if (g.back && pd < 1.6) {
+      if (g.n > 0) { g.lv = Math.min(5, g.lv + 1); g.n = 0; SND.sfx('item'); burst(P.pos.x, P.pos.y + 1.2, P.pos.z, 0xffe14d, 14, true); effect(P.pos.x, 0.1, P.pos.z, 0xff5a4a, 2 + g.lv * 0.4, 0.3); damageText(P.pos.x, P.pos.y + 2.4, P.pos.z, `接住 ×${g.lv}`, '#ffe14d'); }
+      if ((g.tgt = giantNext(g))) g.back = false;
+    }
+    const t = g.back ? P.pos : g.tgt.pos, L = Math.hypot(t.x - g.x, t.z - g.z) || 1, v = Math.min(20, L / dt), k = Math.min(1, dt * 14);
+    g.dx = (t.x - g.x) / L; g.dz = (t.z - g.z) / L; g.vx = (g.vx || 0) + (g.dx * v - (g.vx || 0)) * k; g.vz = (g.vz || 0) + (g.dz * v - (g.vz || 0)) * k;
+    g.x = clamp(g.x + g.vx * dt, -18.5, 18.5); g.z = clamp(g.z + g.vz * dt, -18.5, 18.5); g.m.rotation.y += dt * (14 + g.lv * 3); g.m.scale.setScalar(4.4 * big); g.m.position.set(g.x, 0.8, g.z); if (g.lv) trail(g.x, 1, g.z, 0xffb04a);
+    for (const e of enemies.slice()) if (targetable(e) && !(g.hit.get(e) > S.time) && e.pos.y < 3 && Math.hypot(e.pos.x - g.x, e.pos.z - g.z) < rr + e.hr) { g.hit.set(e, S.time + 0.45); if (e === g.tgt) { g.n++; g.tgt = null; } hitEnemy(e, A.ultDmg * (1 + 0.25 * g.lv), g.dx, g.dz, 6, false, 'ult'); }
+    for (let k = hostiles.length - 1; k >= 0; k--) { const h = hostiles[k].m.position; if (Math.hypot(h.x - g.x, h.z - g.z) < rr + 0.1) { scene.remove(hostiles[k].m); hostiles.splice(k, 1); } }
     if (g.t <= 0) { scene.remove(g.m); RW.giant = null; }
   }
 }
 function riftClearCombat() {
+  for (const l of [RW.seeds, RW.vol]) { for (const o of l) scene.remove(o.m); l.length = 0; } for (const w of RW.moons) scene.remove(w.g); RW.moons.length = 0; RW.seedNew = true; RW.seedT = 0.2; RW.qGlow = false;
   setDiscs(0); RW.combo = 0; for (const f of RW.flowers) scene.remove(f.g); RW.flowers.length = 0; for (const b of RW.back) scene.remove(b.m); RW.back.length = 0; RW.rings.length = 0;
   if (RW.giant) { scene.remove(RW.giant.m); RW.giant = null; } if (RW.mal) RW.mal.visible = false; RW.lowG = 0; RW.qUlt = 0; RW.swing = 0; clearCups();
   P.combo = 0; P.bn = 0; if (landMesh) landMesh.visible = false;
@@ -8684,8 +8863,10 @@ function updateCamera(dt) {
   const m = aspect < 1 ? Math.min(1.8, 1 / aspect) : 1;
   const k = 17 * m * 0.7071;
   const f = Math.min(1, dt * 6);
-  camTarget.x += (P.pos.x - camTarget.x) * f;
-  camTarget.z += (P.pos.z - camTarget.z) * f;
+  let lx = P.pos.x, lz = P.pos.z;
+  if (RF.look) { const dx = RF.look.x - lx, dz = RF.look.z - lz, L = Math.hypot(dx, dz) || 1, m2 = Math.min(L * 0.5, 8); lx += dx / L * m2; lz += dz / L * m2; }
+  camTarget.x += (lx - camTarget.x) * f;
+  camTarget.z += (lz - camTarget.z) * f;
   camTarget.y = 0.5;
   camera.position.set(camTarget.x, camTarget.y + k, camTarget.z + k);
   if (S.shake > 0) {
