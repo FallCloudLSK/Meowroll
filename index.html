@@ -537,7 +537,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.42.0', RELEASE = '2026-12-22';
+const VERSION = 'v0.43.0', RELEASE = '2026-12-23';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -1005,7 +1005,10 @@ const ART_BASE = (typeof globalThis.__ART_BASE === 'string') ? globalThis.__ART_
 // 素材包檔名帶內容雜湊：Worker 會把檔案快取一年，換圖時一定要換新檔名
 const ART_PACKS = { icon: 'icon-36b7aa24.mrp', core: 'core-bbd67c27.mrp', fx: 'fx-541cd88f.mrp', art: 'art-b3e15857.mrp', doors: 'doors-6d0374c2.mrp',
   // 場景材質：每個主題一包，進入該區域才載入
-  scene_meadow: 'scene_meadow-771c59be.mrp', scene_desert: 'scene_desert-ccdd5045.mrp', scene_garden: 'scene_garden-3d482181.mrp', scene_swamp: 'scene_swamp-0016cbd9.mrp', scene_night: 'scene_night-f62134fe.mrp', scene_ice: 'scene_ice-afc29364.mrp', scene_lava: 'scene_lava-622d9aa1.mrp', scene_river: 'scene_river-77c3ef6c.mrp', scene_forest: 'scene_forest-2db7da4a.mrp' };
+  scene_meadow: 'scene_meadow-771c59be.mrp', scene_desert: 'scene_desert-ccdd5045.mrp', scene_garden: 'scene_garden-3d482181.mrp', scene_swamp: 'scene_swamp-0016cbd9.mrp', scene_night: 'scene_night-f62134fe.mrp', scene_ice: 'scene_ice-afc29364.mrp', scene_lava: 'scene_lava-622d9aa1.mrp', scene_river: 'scene_river-77c3ef6c.mrp', scene_forest: 'scene_forest-2db7da4a.mrp',
+  // 第三波（秘境、山脈、月球）：角色、圖示、花紋、特效、頭目與選門圖一包；還在測試時，只有打開「測試」才會下載
+  w3: 'w3-0800a98a.mrp',
+  scene_sky: 'scene_sky-5cb3ecb9.mrp', scene_pinball: 'scene_pinball-24ce9348.mrp', scene_market: 'scene_market-71f99274.mrp', scene_beach: 'scene_beach-dd8e3b82.mrp', scene_mountain: 'scene_mountain-aa6672de.mrp', scene_moon: 'scene_moon-dfd7e479.mrp' };
 const ART_SALT = 'meowroll-art|v1|FallCloud&Claude';
 const ART = { url: {}, packs: {}, listeners: [] };
 const artOn = () => !!ART_BASE && SAVE.gfx !== 'lite';
@@ -1043,6 +1046,8 @@ function loadPack(name) {
   })();
   return ART.packs[name];
 }
+// 第三波的素材包：正式開放前只替測試模式載入，一般玩家不會多下載
+function loadW3() { if (testOn() || !CHARS.bunny.beta) loadPack('w3'); }
 // 介面用：有素材圖就用 <img>，沒有就用原本的 Emoji
 const artIco = (key, emoji, cls = '') => artOn() && ART.url[key] ? `<img class="artIco ${cls}" src="${ART.url[key]}" alt="">` : emoji;
 // 3D 用：有素材圖就回傳材質（共用、不要 dispose），沒有就回傳 null
@@ -1333,12 +1338,13 @@ async function checkTester() {
     }
   } catch (e) { ok = false; }
   if (AUTH.user !== u) return;
-  AUTH.tester = ok;
+  AUTH.tester = ok; loadW3();
   if (S.mode === 'menu') refreshMenu();
 }
 function toggleTest() {
   if (!AUTH.tester) return;
   TST.on = !TST.on;
+  loadW3();
   try { localStorage.setItem('meowroll.test', TST.on ? '1' : '0'); } catch (e) { /* 無法儲存時忽略 */ }
   refreshMenu();
 }
@@ -1563,7 +1569,7 @@ scene.add(gridPlane);
 let groundChecker = null;
 function skinGround() {
   const tx = theme.key ? sceneTex('floor_' + theme.key) : null;
-  if (tx) { tx.repeat.set(40 / TILE_FLOOR, 40 / TILE_FLOOR); groundMat.map = tx; gridMat.opacity = 0.07; }
+  if (tx) { tx.repeat.set(40 / TILE_FLOOR, 40 / TILE_FLOOR); groundMat.map = tx; gridMat.opacity = theme.key === 'sky' ? 0.02 : 0.07; }
   else { if (!groundChecker) groundChecker = checker(theme.g1, theme.g2); groundMat.map = groundChecker; gridMat.opacity = 0; }
   groundMat.needsUpdate = true;
 }
@@ -1791,6 +1797,7 @@ function skinPlat(p) {
     side.map = tx[0]; top.map = tx[1];
     const c = p.h > 3.5 && !p.mush ? 0.8 : 1;
     side.color.setRGB(c, c, c); top.color.setRGB(c, c, c);
+    if (p.tier) { side.color.copy(p.col).multiplyScalar(1.3); top.color.copy(p.col).multiplyScalar(1.6); }
   } else { side.map = top.map = null; side.color.copy(p.col); top.color.copy(p.col); if (p.tier) side.color.multiplyScalar(0.66); }   // 山壁比山頂暗，看得出高低
   side.needsUpdate = top.needsUpdate = true;
 }
@@ -1951,7 +1958,24 @@ function skinStrip(zn) {
   zn.arrows.forEach(a => { a.visible = showAr; });
 }
 // 素材包載好、或切換完整／精簡時：把目前場上的地板、平台、長條重新套一次
+const partSkins = [], partTex = {};
+function skinTex(key, rx, ry) {
+  const t = sceneTex(key); if (!t) return null;
+  const id = key + '|' + rx + '|' + ry;
+  if (!partTex[id]) { const c = t.clone(); c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(rx, ry); c.needsUpdate = true; partTex[id] = c; }
+  return partTex[id];
+}
+// tint：有材質時乘上的顏色；沒有材質就用零件原本的顏色。keep＝顏色由別處控制（例如亮燈），只換貼圖
+function skinPart(mat, key, rx = 1, ry = 1, tint = 0xffffff, keep = false) {
+  const q = { mat, key, rx, ry, tint, keep, plain: mat.color.getHex() }; partSkins.push(q); applySkin(q); return mat;
+}
+function applySkin(q) {
+  const t = skinTex(q.key, q.rx, q.ry); if (t === q.mat.map) return;
+  q.mat.map = t; if (!q.keep) q.mat.color.setHex(t ? q.tint : q.plain); q.mat.needsUpdate = true;
+}
 function sceneRefresh() {
+  for (const q of partSkins) applySkin(q);
+  if (RF.isles) for (const i of RF.isles) skinIsle(i);
   skinGround();
   for (const p of plats) skinPlat(p);
   for (const p of S.oldPlats || []) skinPlat(p);
@@ -2574,11 +2598,12 @@ function reskinAnimals() {
   }
 }
 // 發光精靈：黑底的圖用疊加混合，不必去背。同一張圖、同一個顏色、同一個角度共用一個材質
-const glowMats = {};
+const glowMats = {}, SOFT_FX = new Set(['b_seed', 'b_quill', 'b_moon', 'b_disc', 'fx_meteor', 'fx_moonring']);
+const fxBlend = key => SOFT_FX.has(key) ? THREE.NormalBlending : THREE.AdditiveBlending;
 function glowMat(key, color = 0xffffff, rot = 0) {
   const t = artTex(key); if (!t) return null;
   const id = key + '|' + color + '|' + rot;
-  return glowMats[id] || (glowMats[id] = new THREE.SpriteMaterial({ map: t, color, rotation: rot, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+  return glowMats[id] || (glowMats[id] = new THREE.SpriteMaterial({ map: t, color, rotation: rot, blending: fxBlend(key), transparent: true, depthWrite: false }));
 }
 function glowSprite(key, size, color, rot) {
   const m = glowMat(key, color, rot); if (!m) return null;
@@ -2611,7 +2636,7 @@ function updateGlows(dt) {
   }
 }
 function clearGlows() { for (const g of glows) { scene.remove(g.sp); if (g.own) g.sp.material.dispose(); } glows.length = 0; }
-ART.listeners.push(name => { if (name === 'fx') reskinAnimals(); });
+ART.listeners.push(name => { if (name === 'fx' || name === 'w3') reskinAnimals(); if (name === 'w3') setDiscs(0); });
 
 /* ---------- 特效：粒子 ---------- */
 const particles = [], texts = [], effects = [], dying = [], matCache = {};
@@ -2806,7 +2831,7 @@ function effect(x, y, z, color, max, dur, key = 'fx_ring') {
   if (RF.mount && y < 0.5) y += gyAt(x, z);
   // 有發光環的圖就用貼圖平面（疊加混合、染成原本的顏色），沒有就用原本的細環
   const tx = artTex(key);
-  const m = tx ? new THREE.Mesh(GEO.burnP, matBasic(color, { map: tx, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }))
+  const m = tx ? new THREE.Mesh(GEO.burnP, matBasic(color, { map: tx, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, blending: fxBlend(key) }))
     : new THREE.Mesh(GEO.ringU, matBasic(color, { transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
   m.rotation.x = -Math.PI / 2;
   m.position.set(x, y, z);
@@ -6794,6 +6819,7 @@ async function boot() {
   loadPack('fx');     // 花紋、球殼、子彈與特效包也不等
   loadPack('art');    // 插圖包（主選單背景、頭目登場、圖鑑、結算）
   loadPack('doors');  // 選門插圖包（還沒有時不載入）
+  loadW3();
   // 3. 登入狀態與雲端存檔
   bootStatus('檢查雲端存檔…');
   await Promise.race([initAuth(), new Promise(r => setTimeout(r, 5000))]);
@@ -7502,7 +7528,7 @@ function dropTree(g) { scene.remove(g); g.traverse(o => { if (o.userData.txt) o.
 /* ---------- 場地 ---------- */
 const RIFT_SPEED = { cart: 3.0 }, ISLE_HP = 10;
 function riftClear() {
-  clearCups();
+  clearCups(); partSkins.length = 0;
   if (RF.root) dropTree(RF.root);
   Object.assign(RF, { kind: '', on: false, root: null, floor: 0, isles: null, bumpers: null, holes: null, ball: null, cart: null, tide: null, marks: null, boat: null, drops: [], cups: null, spin: 0, move: false, hold: false, look: null, plan: null, planOn: false, mount: null, moon: null });
   ground.position.y = 0; gridPlane.position.y = RF.gridY; gravK = 1;
@@ -7541,8 +7567,8 @@ function makeIsles(stage, boss) {
     const w = (n === 0 ? 8.4 : big ? rnd(7.6, 8.4) : rnd(7, 7.8)), d = (n === 0 ? 8.4 : big ? rnd(7.6, 8.4) : rnd(7, 7.8));
     const cx = a * 11, cz = b * 11, g = new THREE.Group();
     const top = part(g, U3.box, stdMat(theme.plat), 0, -0.2, 0, w, 0.4, d); top.receiveShadow = true;
-    part(g, U3.box, stdMat(0x8a6a4c), 0, -0.85, 0, w * 0.92, 0.9, d * 0.92);
-    const tip = part(g, U3.cone, stdMat(0x6f543c), 0, -2.1, 0, w * 0.42, 1.8, d * 0.42); tip.rotation.x = Math.PI;
+    part(g, U3.box, skinPart(stdMat(0x8a6a4c), 'platside_sky', 3, 0.4), 0, -0.85, 0, w * 0.92, 0.9, d * 0.92);
+    const tip = part(g, U3.cone, skinPart(stdMat(0x6f543c), 'platside_sky', 5, 0.8, 0xc9b8a8), 0, -2.1, 0, w * 0.42, 1.8, d * 0.42); tip.rotation.x = Math.PI;
     g.position.set(cx, 0, cz); RF.root.add(g);
     const box = { min: new THREE.Vector3(cx - w / 2, -1.4, cz - d / 2), max: new THREE.Vector3(cx + w / 2, 0, cz + d / 2) };
     // 三段裂痕：越裂越多、越粗，平常藏起來
@@ -7560,7 +7586,8 @@ function makeIsles(stage, boss) {
     });
     return { cx, cz, w, d, g, box, top, cracks, hp: ISLE_HP, base: theme.plat, st: 'idle', t: 0, sinks: false, hold: false, n };
   });
-  if (stage === 2 && !boss) for (const i of RF.isles.slice(1).sort(() => Math.random() - 0.5).slice(0, 3)) { i.sinks = true; i.base = 0xe9f4ff; isleLook(i); }
+  if (stage === 2 && !boss) for (const i of RF.isles.slice(1).sort(() => Math.random() - 0.5).slice(0, 3)) { i.sinks = true; i.base = 0xe9f4ff; }
+  for (const i of RF.isles) skinIsle(i);
   // 雲海
   const cm = matBasic(0xffffff, { transparent: true, opacity: 0.85 });
   for (let k = 0; k < 26; k++) part(RF.root, U3.sph, cm, rnd(-24, 24), rnd(-6.5, -5), rnd(-24, 24), rnd(2, 4), rnd(0.7, 1.2), rnd(2, 4));
@@ -7585,7 +7612,7 @@ function makeBumpers(stage, free) {
     let x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (free) ({ x, z } = freeSpot(5, 15, 2, RF.bumpers));
     const g = new THREE.Group(); g.position.set(x, 0, z);
-    const cap = matBasic(0x5a4a8a), side = stdMat(0xf2f2ff);
+    const cap = skinPart(matBasic(0x5a4a8a), 'tex_bumper', 1, 1, 0, true), side = skinPart(stdMat(0xf2f2ff), 'platside_pinball', 3, 0.6, 0xffe8ff);
     part(g, U3.cyl, side, 0, 0.6, 0, 1.05, 1.2, 1.05); part(g, U3.cyl, cap, 0, 1.25, 0, 1.25, 0.25, 1.25);
     const tr = part(g, U3.tor, cap, 0, 0.55, 0, 1.2); tr.rotation.x = Math.PI / 2;
     RF.root.add(g);
@@ -7667,7 +7694,7 @@ function makeStop(p) {
   return lamp;
 }
 function makeCart(tk) {
-  const g = new THREE.Group(), wood = stdMat(0xb0563a), cream = stdMat(0xffe9b8), dark = stdMat(0x2a2028);
+  const g = new THREE.Group(), wood = skinPart(stdMat(0xb0563a), 'platside_market', 0.8, 0.35), cream = skinPart(stdMat(0xffe9b8), 'plattop_market', 0.8, 0.8), dark = stdMat(0x2a2028);
   part(g, U3.box, wood, 0, 0.75, 0, 1.3, 0.7, 1.9); part(g, U3.box, cream, 0, 2.0, 0, 1.6, 0.14, 2.2);
   for (const a of [-0.55, 0.55]) for (const b of [-0.85, 0.85]) { part(g, U3.cyl, dark, a, 1.5, b, 0.05, 1.0, 0.05); const w = part(g, U3.cyl, dark, a * 1.25, 0.32, b * 0.8, 0.32, 0.14, 0.32); w.rotation.z = Math.PI / 2; }
   part(g, U3.sph, matBasic(0xff5a3c), 0, 1.65, 1.0, 0.26); part(g, U3.sph, matBasic(0xffd54a), 0, 1.65, -1.0, 0.26);
@@ -7796,8 +7823,13 @@ function updateRift(dt) {
 }
 /* 島有 10 點耐久：跳躍、俯衝、砸地都會扣；歸零就碎掉，8 秒後長回來 */
 const mixHex = (a, b, k) => [16, 8, 0].reduce((v, s) => v | Math.round(((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * k) << s, 0);
+function skinIsle(i) {
+  const m = i.top.material, t = skinTex(i.sinks ? 'plattop_sky2' : 'plattop_sky', 3, 3);
+  if (m.map !== t) { m.map = t; m.needsUpdate = true; }
+  isleLook(i);
+}
 function isleLook(i) {
-  i.top.material.color.setHex(mixHex(i.base, 0x7a5a48, clamp(1 - i.hp / ISLE_HP, 0, 1) * 0.65));
+  i.top.material.color.setHex(mixHex(i.top.material.map ? 0xffffff : i.base, 0x7a5a48, clamp(1 - i.hp / ISLE_HP, 0, 1) * 0.65));
   i.cracks.forEach((c, k) => { c.visible = i.hp <= [9, 6, 3][k]; });
 }
 // by：'player' 表示玩家自己踩的。回傳 true 表示這一下把島弄碎了
@@ -8548,14 +8580,26 @@ const wMat = {};
 const sharedMat = (k, f) => wMat[k] || (wMat[k] = f());
 function discMesh(big) {
   const g = new THREE.Group(), a = sharedMat('disc', () => stdMat(0xff5a4a, { emissive: 0x7a1a10, emissiveIntensity: 0.5 })), b = sharedMat('disc2', () => stdMat(0xffffff));
-  part(g, U3.cyl, a, 0, 0, 0, 0.5, 0.12, 0.5); part(g, U3.tor, b, 0, 0, 0, 0.42).rotation.x = Math.PI / 2; part(g, U3.cyl, b, 0, 0.02, 0, 0.18, 0.14, 0.18);
+  const face = artTex('tex_disc');
+  if (face) {   // 有素材圖：印著肉球的橘色盤面，外圍一圈淡光
+    part(g, U3.cyl, sharedMat('discA', () => stdMat(0xff7a1a, { emissive: 0x8a3000, emissiveIntensity: 0.4 })), 0, 0, 0, 0.5, 0.12, 0.5);
+    flat(g, GEO.zoneC, sharedMat('discTop', () => new THREE.MeshBasicMaterial({ map: face })), 0, 0.065, 0, 0.5);
+    if (!big) flat(g, GEO.burnP, sharedMat('discGlow', () => new THREE.MeshBasicMaterial({ map: artTex('b_disc'), transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide })), 0, -0.07, 0, 1.45);
+  } else { part(g, U3.cyl, a, 0, 0, 0, 0.5, 0.12, 0.5); part(g, U3.tor, b, 0, 0, 0, 0.42).rotation.x = Math.PI / 2; part(g, U3.cyl, b, 0, 0.02, 0, 0.18, 0.14, 0.18); }
   if (big) g.scale.setScalar(3.9); scene.add(g); return g;
 }
 function dropGiant() { const g = RW.giant; scene.remove(g.m); if (g.halo) { g.halo.material.dispose(); g.ball.material.dispose(); } RW.giant = null; }
 const discDmg = () => A.discD * (1 + A.discK * (RW.combo || 0));
 function setDiscs(n) {
   while (RW.discs.length < n) { const m = discMesh(), ring = new THREE.Mesh(GEO.ringU, fxMat(0xffe14d, 0.9)); ring.rotation.x = -Math.PI / 2; ring.visible = false; scene.add(ring); RW.discs.push({ m, ring, st: 'hand', x: 0, y: 0, z: 0, hit: new Map(), cd: 0 }); }
-  while (RW.discs.length > n) { const d = RW.discs.pop(); scene.remove(d.m); scene.remove(d.ring); d.ring.material.dispose(); }
+  while (RW.discs.length > n) { const d = RW.discs.pop(); if (d.fx) scene.remove(d.fx); scene.remove(d.m); scene.remove(d.ring); d.ring.material.dispose(); }
+}
+// 流星飛盤：拖著火焰尾巴的精靈，圖的頭朝上，轉到飛行方向
+function meteorFx(d, on) {
+  const m = on ? glowMat('fx_meteor', 0xffffff, dirRot(d.dx, d.dz - (d.dy || 0))) : null;
+  if (!m) { if (d.fx) d.fx.visible = false; return; }
+  if (!d.fx) { d.fx = new THREE.Sprite(m); d.fx.center.set(0.5, 0.8); d.fx.scale.setScalar(4.2); scene.add(d.fx); }
+  d.fx.material = m; d.fx.visible = true; d.fx.position.set(d.x, d.y, d.z);
 }
 function discHit(d, r, dmg, tell) {
   let any = false;
@@ -8620,10 +8664,10 @@ function updateDisc(dt, fz) {
     } else if (d.st === 'star') {
       let e = d.tgt; if (!e || e.dead || !targetable(e)) e = d.tgt = starNext(d);
       if (!e || d.left <= 0) { d.st = 'back'; d.hit.clear(); d.top = 99; d.short = false; d.tx = P.pos.x; d.tz = P.pos.z; return; }
-      const dx = e.pos.x - d.x, dy = e.pos.y + e.hr - d.y, dz = e.pos.z - d.z, L = Math.hypot(dx, dy, dz) || 1; d.dx = dx / L; d.dz = dz / L; d.x += dx / L * 26 * dt; d.y += dy / L * 26 * dt; d.z += dz / L * 26 * dt; trail(d.x, d.y, d.z, 0xffb04a);
+      const dx = e.pos.x - d.x, dy = e.pos.y + e.hr - d.y, dz = e.pos.z - d.z, L = Math.hypot(dx, dy, dz) || 1; d.dx = dx / L; d.dy = dy / L; d.dz = dz / L; d.x += dx / L * 26 * dt; d.y += dy / L * 26 * dt; d.z += dz / L * 26 * dt; trail(d.x, d.y, d.z, 0xffb04a);
       if (discHit(d, 0.7, discDmg() * 2)) { d.left--; effect(d.x, 0.1, d.z, 0xffb04a, 1.6, 0.25); d.tgt = starNext(d, e); }
     }
-    d.m.position.set(d.x, d.y, d.z);
+    d.m.position.set(d.x, d.y, d.z); if (d.fx || d.st === 'star') meteorFx(d, d.st === 'star');
   });
 }
 function starNext(d, not) { let b = null, bd = 14; for (const e of enemies) { if (!targetable(e) || (e === not && enemies.length > 1)) continue; const L = Math.hypot(e.pos.x - d.x, e.pos.z - d.z); if (L < bd) { bd = L; b = e; } } return b; }
@@ -8709,7 +8753,7 @@ function updateFlowers(dt) {
       f.atk = (b ? A.seedI * (f.big > 0 ? 0.45 : 1) * fz : 0.1);
       if (b) {
         const y0 = f.y + 1.1 * s, dx = b.pos.x - f.x, dy = b.pos.y + b.hr - y0, dz = b.pos.z - f.z, L = Math.hypot(dx, dy, dz) || 1; f.head.rotation.y = Math.atan2(dx, dz);
-        const m = new THREE.Mesh(bulletGeo, pelletMat); m.scale.setScalar(f.big > 0 ? 1.1 : 0.75); m.position.set(f.x, y0, f.z); scene.add(m);
+        const sp = glowSprite('b_seed', f.big > 0 ? 1.15 : 0.8, 0xffffff, dirRot(dx, dz - dy)), m = sp || new THREE.Mesh(bulletGeo, pelletMat); if (!sp) m.scale.setScalar(f.big > 0 ? 1.1 : 0.75); m.position.set(f.x, y0, f.z); scene.add(m);
         bullets.push({ mesh: m, vel: new THREE.Vector3(dx / L * 17, dy / L * 17, dz / L * 17), life: 0.9, dmg: f.big > 0 ? A.seedD + A.ultDmg * 0.35 : A.seedD, pierce: 0, kb: 2, close: 0, ox: f.x, oz: f.z, hit: new Set(), src: f.big > 0 ? 'ult' : 'weapon', chain: false, air: true, tgt: b.high ? b : null });
       }
     }
@@ -8717,13 +8761,16 @@ function updateFlowers(dt) {
   }
 }
 const quillMat = () => sharedMat('quill', () => stdMat(0x2fd6a0, { emissive: 0x0a7a5a, emissiveIntensity: 0.6 }));
+// 飛行中的翠羽：有圖就用面向鏡頭的羽毛精靈，沒有就用原本的細錐；w、h 是細錐的粗細與長度
+function quillObj(w, h) { const sp = glowSprite('b_quill', h * 1.7, 0xffffff, 0); if (sp) return sp; const m = new THREE.Mesh(U3.cone, quillMat()); m.scale.set(w, h, w); return m; }
+function quillTurn(m, vx, vy, vz) { if (m.isSprite) m.material = glowMat('b_quill', 0xffffff, dirRot(vx, vz - vy)) || m.material; }
 // 大招射出去的翠羽：先往外散開，再轉彎插到目標身上
 function updateVolley(dt) {
   for (let i = RW.vol.length - 1; i >= 0; i--) {
     const v = RW.vol[i]; v.t += dt; const k = clamp(v.t / 0.5, 0, 1), q = 1 - k, e = v.e && !v.e.dead ? v.e : null;
     const tx = e ? e.pos.x : v.ax * 2 - v.x + Math.cos(v.a) * 6, ty = e ? e.pos.y + e.hr : 0.3, tz = e ? e.pos.z : v.az * 2 - v.z + Math.sin(v.a) * 6, p = v.m.position, ox = p.x, oy = p.y, oz = p.z;
     p.set(q * q * v.x + 2 * q * k * v.ax + k * k * tx, q * q * v.y + 2 * q * k * v.ay + k * k * ty, q * q * v.z + 2 * q * k * v.az + k * k * tz);
-    const dx = p.x - ox, dy = p.y - oy, dz = p.z - oz; if (v.t > 0.03) v.m.rotation.set(Math.PI / 2 - Math.atan2(dy, Math.hypot(dx, dz) || 0.001), Math.atan2(dx, dz), 0); v.m.visible = v.t > 0;
+    const dx = p.x - ox, dy = p.y - oy, dz = p.z - oz; quillTurn(v.m, dx, dy, dz); if (v.t > 0.03) v.m.rotation.set(Math.PI / 2 - Math.atan2(dy, Math.hypot(dx, dz) || 0.001), Math.atan2(dx, dz), 0); v.m.visible = v.t > 0;
     if (k < 1) continue;
     scene.remove(v.m); RW.vol.splice(i, 1); if (e && targetable(e)) { for (let j = 0; j < v.n; j++) addQuill(e); burst(p.x, p.y, p.z, 0x2fd6a0, 2); } else burst(p.x, 0.3, p.z, 0x2fd6a0, 3);
   }
@@ -8738,8 +8785,8 @@ function updateQuill(dt, fz) {
   const t = findTarget(14); if (!t) return; P.atkT = 0.5 * fz; SND.sfx('shoot');
   const n = A.quillN;
   for (let i = 0; i < n; i++) {
-    const a = (i - (n - 1) / 2) * 0.13, c = Math.cos(a), s = Math.sin(a), vx = t.dx * c - t.dz * s, vz = t.dx * s + t.dz * c, m = new THREE.Mesh(U3.cone, quillMat());
-    m.scale.set(0.1, 0.7, 0.1); m.rotation.order = 'YXZ'; m.rotation.set(Math.PI / 2, Math.atan2(vx, vz), 0); m.position.set(P.pos.x + vx * 0.9, P.pos.y + R, P.pos.z + vz * 0.9); scene.add(m);
+    const a = (i - (n - 1) / 2) * 0.13, c = Math.cos(a), s = Math.sin(a), vx = t.dx * c - t.dz * s, vz = t.dx * s + t.dz * c, m = quillObj(0.1, 0.7); quillTurn(m, vx, t.dy, vz);
+    m.rotation.order = 'YXZ'; m.rotation.set(Math.PI / 2, Math.atan2(vx, vz), 0); m.position.set(P.pos.x + vx * 0.9, P.pos.y + R, P.pos.z + vz * 0.9); scene.add(m);
     bullets.push({ mesh: m, vel: new THREE.Vector3(vx * 24, t.dy * 24, vz * 24), life: 0.65, dmg: 0.5, pierce: 0, kb: 1, close: 0, ox: P.pos.x, oz: P.pos.z, hit: new Set(), src: 'weapon', chain: false, q: true });
   }
 }
@@ -8747,7 +8794,7 @@ function recallQuills(mul, src = 'weapon', extra = 0) {
   let any = 0;
   for (const e of enemies.slice()) {
     const n = e.quills || 0; if (!n || e.dead || !targetable(e)) continue; any += n; e.quills = 0; if (e.qm) { for (const m of e.qm) e.coreG.remove(m); e.qm = null; }
-    for (let k = 0; k < Math.min(4, n); k++) { const m = new THREE.Mesh(U3.cone, quillMat()); m.scale.set(0.12, 0.8, 0.12); scene.add(m); RW.back.push({ m, x: e.pos.x + rnd(-0.4, 0.4), y: e.pos.y + e.hr, z: e.pos.z + rnd(-0.4, 0.4), dmg: A.quillD * mul * n / Math.min(4, n), hit: new Set([e]), t: 1.2 }); }
+    for (let k = 0; k < Math.min(4, n); k++) { const m = quillObj(0.12, 0.8); scene.add(m); RW.back.push({ m, x: e.pos.x + rnd(-0.4, 0.4), y: e.pos.y + e.hr, z: e.pos.z + rnd(-0.4, 0.4), dmg: A.quillD * mul * n / Math.min(4, n), hit: new Set([e]), t: 1.2 }); }
     burst(e.pos.x, e.pos.y + e.hr, e.pos.z, 0x2fd6a0, 6 + n);
     hitEnemy(e, n * A.quillD * mul + extra, P.pos.x - e.pos.x, P.pos.z - e.pos.z, 4, !!e.boss, src);
   }
@@ -8756,11 +8803,12 @@ function recallQuills(mul, src = 'weapon', extra = 0) {
 function updateBack(dt) {
   for (let i = RW.back.length - 1; i >= 0; i--) {
     const b = RW.back[i], dx = P.pos.x - b.x, dy = P.pos.y + R - b.y, dz = P.pos.z - b.z, L = Math.hypot(dx, dy, dz) || 1; b.t -= dt;
-    b.x += dx / L * Math.min(L, 30 * dt); b.y += dy / L * Math.min(L, 30 * dt); b.z += dz / L * Math.min(L, 30 * dt); b.m.position.set(b.x, b.y, b.z); b.m.rotation.order = 'YXZ'; b.m.rotation.set(Math.PI / 2, Math.atan2(dx, dz), 0);
+    b.x += dx / L * Math.min(L, 30 * dt); b.y += dy / L * Math.min(L, 30 * dt); b.z += dz / L * Math.min(L, 30 * dt); b.m.position.set(b.x, b.y, b.z); quillTurn(b.m, dx, dy, dz); b.m.rotation.order = 'YXZ'; b.m.rotation.set(Math.PI / 2, Math.atan2(dx, dz), 0);
     for (const e of enemies.slice()) if (targetable(e) && !b.hit.has(e) && Math.hypot(e.pos.x - b.x, e.pos.z - b.z) < 0.4 + e.hr && Math.abs(e.pos.y + e.hr - b.y) < 1 + e.hr) { b.hit.add(e); hitEnemy(e, b.dmg, dx, dz, 2, false, 'weapon'); }
     if (L < 0.9 || b.t <= 0) { scene.remove(b.m); RW.back.splice(i, 1); }
   }
 }
+const MOON_FX = () => artTex('fx_moonring') ? 'fx_moonring' : 'fx_ring';
 // 搗月木槌：站著慢慢搗前方，跳起落地搗出一圈並把敵人打飛
 function malletMesh() {
   if (RW.mal) return RW.mal; const g = new THREE.Group(), w = stdMat(0xc58a4a), l = stdMat(0xffe9b8);
@@ -8774,13 +8822,13 @@ function updateMallet(dt, fz) {
   let b = null, bd = MOON_T; for (const e of enemies) { if (!targetable(e) || lvl(e.pos.y, P.pos.y) > (RF.mount ? 1.2 : 2.4)) continue; const d = Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) - e.hr; if (d < bd) { bd = d; b = e; } }
   if (!b) return;
   P.atkT = 1.2 * fz; const an = Math.atan2(b.pos.x - P.pos.x, b.pos.z - P.pos.z), hx = P.pos.x + Math.sin(an) * 1.5, hz = P.pos.z + Math.cos(an) * 1.5; RW.swing = 0.25; RW.sa = an; SND.sfx('shotgun');
-  effect(hx, 0.1, hz, 0xfff2b0, 1.7, 0.25); burst(hx, 0.3, hz, 0xffe9b0, 10, true); S.shake = Math.max(S.shake, 0.12);
+  effect(hx, 0.1, hz, 0xfff2b0, 1.7, 0.25, MOON_FX()); burst(hx, 0.3, hz, 0xffe9b0, 10, true); S.shake = Math.max(S.shake, 0.12);
   const hit = new Set(); throwMoon(hx, hz, an, hit); moonBlast(hx, hz, 1.5, 14);
   for (const e of enemies.slice()) if (targetable(e) && lvl(e.pos.y, P.pos.y) < 2.6 && Math.hypot(e.pos.x - hx, e.pos.z - hz) < 1.5 + e.hr) { hit.add(e); launch(e, 6 + 0.8 * T.malL, 1 + T.malL); hitEnemy(e, A.malD, Math.sin(an), Math.cos(an), 7, false, 'weapon'); }
 }
 // 月牙波：從槌子往前飛 5 格，傷害是搗擊的一半，沿路擋掉敵方子彈
 function throwMoon(x, z, an, hit) {
-  const g = new THREE.Group(), m = new THREE.Mesh(U3.moon, fxMat(0xfff2b0, 0.9)); m.rotation.x = Math.PI / 2; m.scale.setScalar(1.5); g.add(m); g.rotation.y = an; const y = (RF.mount ? P.pos.y : 0) + 0.55; g.position.set(x, y, z); scene.add(g);
+  const g = new THREE.Group(), tx = artTex('b_moon'), m = tx ? new THREE.Mesh(GEO.burnP, matBasic(0xffffff, { map: tx, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide })) : new THREE.Mesh(U3.moon, fxMat(0xfff2b0, 0.9)); m.rotation.x = Math.PI / 2; m.scale.setScalar(tx ? 3.9 : 1.5); g.add(m); g.rotation.y = an; const y = (RF.mount ? P.pos.y : 0) + 0.55; g.position.set(x, y, z); scene.add(g);
   RW.moons.push({ g, m, x, y, z, dx: Math.sin(an), dz: Math.cos(an), go: 0, hit });
 }
 function updateMoons(dt) {
@@ -8793,7 +8841,7 @@ function updateMoons(dt) {
   }
 }
 function smashAt(x, z, r, dmg, vy) {
-  effect(x, 0.1, z, 0xfff2b0, r, 0.35); moonBlast(x, z, r, 14);
+  effect(x, 0.1, z, 0xfff2b0, r, 0.35, MOON_FX()); moonBlast(x, z, r, 14);
   for (const e of enemies.slice()) if (targetable(e) && lvl(e.pos.y, P.pos.y) < 2.6 && Math.hypot(e.pos.x - x, e.pos.z - z) < r + e.hr) { if (vy) launch(e, vy, 2 + T.malL); hitEnemy(e, dmg, e.pos.x - x, e.pos.z - z, 6, false, 'weapon'); }
 }
 function malletSmash() {
@@ -8811,14 +8859,14 @@ const RULT = {
   seed() { const n = A.seedN - RW.flowers.length; for (let k = 0; k < n; k++) { const a = k / Math.max(1, n) * Math.PI * 2; plantSeed(clamp(P.pos.x + Math.cos(a) * 2.6, -18.5, 18.5), clamp(P.pos.z + Math.sin(a) * 2.6, -18.5, 18.5)); } for (const f of RW.flowers) { f.big = 6; f.t = Math.max(f.t, 6.2); } clearHostilesNear(P.pos.x, P.pos.z, A.ultRange * 0.7); },
   // 萬羽歸巢：從身上射出大量翠羽插滿全場，發光停一下，再一起收回
   quill() {
-    const list = enemies.filter(targetable), per = Math.max(2, Math.min(A.quillM, Math.floor(90 / Math.max(1, list.length)))), mat = quillMat();
-    const fly = (e, n, k, N) => { const a = k / N * 6.28 + Math.random() * 0.3, m = new THREE.Mesh(U3.cone, mat); m.scale.set(0.13, 0.95, 0.13); m.rotation.order = 'YXZ'; scene.add(m); RW.vol.push({ m, e, n, x: P.pos.x, y: P.pos.y + R, z: P.pos.z, ax: P.pos.x + Math.cos(a) * 5, ay: P.pos.y + 4 + Math.random() * 1.5, az: P.pos.z + Math.sin(a) * 5, t: -0.12 * Math.random(), a }); };
+    const list = enemies.filter(targetable), per = Math.max(2, Math.min(A.quillM, Math.floor(90 / Math.max(1, list.length))));
+    const fly = (e, n, k, N) => { const a = k / N * 6.28 + Math.random() * 0.3, m = quillObj(0.13, 0.95); m.rotation.order = 'YXZ'; scene.add(m); RW.vol.push({ m, e, n, x: P.pos.x, y: P.pos.y + R, z: P.pos.z, ax: P.pos.x + Math.cos(a) * 5, ay: P.pos.y + 4 + Math.random() * 1.5, az: P.pos.z + Math.sin(a) * 5, t: -0.12 * Math.random(), a }); };
     let k = 0; const N = Math.max(28, list.length * per); for (const e of list) for (let i = 0; i < per; i++) fly(e, Math.ceil(A.quillM / per), k++, N);
     while (k < 28) fly(null, 0, k++, N);   // 敵人少的時候也有滿滿一圈
     effect(P.pos.x, 0.1, P.pos.z, 0x2fd6a0, 6, 0.4); burst(P.pos.x, P.pos.y + 1, P.pos.z, 0x2fd6a0, 24, true); S.shake = Math.max(S.shake, 0.25);
     RW.qUlt = 1.15; clearHostilesNear(P.pos.x, P.pos.z, A.ultRange); },
   // 月球重力：5 秒內小兵浮空不能行動，時間到重重摔下
-  mallet() { RW.lowG = 5; if (P.grounded) { P.vel.y = gravK < 1 ? 8 : 11; P.grounded = false; } effect(P.pos.x, 0.1, P.pos.z, 0xfff2b0, 12, 0.8); clearHostilesNear(P.pos.x, P.pos.z, A.ultRange * 1.2); }
+  mallet() { RW.lowG = 5; if (P.grounded) { P.vel.y = gravK < 1 ? 8 : 11; P.grounded = false; } effect(P.pos.x, 0.1, P.pos.z, 0xfff2b0, 12, 0.8, MOON_FX()); clearHostilesNear(P.pos.x, P.pos.z, A.ultRange * 1.2); }
 };
 const GIANT_R = 14, GIANT_V = 20;
 // 挑下一個目標：近的優先，但偏好在目前飛行方向前方的，路線才會順順地繞過去
@@ -8967,7 +9015,7 @@ function rims(mode) {
 /* ---------- 落石 ---------- */
 function clearRocks() { for (const r of RW.rocks) scene.remove(r.g); RW.rocks.length = 0; const M = RF.mount; if (M && RF.root) { for (const s of M.stomps) { RF.root.remove(s.d); RF.root.remove(s.w); } M.stomps.length = 0; } }
 function pushRock(e, a) {
-  const g = new THREE.Group(), mat = stdMat(0x8d8478, { roughness: 1 }); part(g, U3.sph, mat, 0, 0, 0, 0.75); for (let k = 0; k < 4; k++) part(g, U3.box, mat, rnd(-0.4, 0.4), rnd(-0.4, 0.4), rnd(-0.4, 0.4), 0.8).rotation.set(k, k * 2, k * 3);
+  const g = new THREE.Group(), mat = stdMat(0x8d8478, { roughness: 1 }), rt = skinTex('platside_mountain', 2, 1); if (rt) { mat.map = rt; mat.color.setHex(0xb8ab9a); } part(g, U3.sph, mat, 0, 0, 0, 0.75); for (let k = 0; k < 4; k++) part(g, U3.box, mat, rnd(-0.4, 0.4), rnd(-0.4, 0.4), rnd(-0.4, 0.4), 0.8).rotation.set(k, k * 2, k * 3);
   scene.add(g); const x = e.pos.x + Math.cos(a) * (e.hr + 0.5), z = e.pos.z + Math.sin(a) * (e.hr + 0.5);
   RW.rocks.push({ x, y: Math.max(e.pos.y, gyAt(x, z)), z, vx: Math.cos(a) * 8.5, vz: Math.sin(a) * 8.5, vy: 0, t: 6, g, mat, mine: false, hit: new Set(), mut: e.mut, by: '落石' }); SND.sfx('dash');
 }
@@ -9112,7 +9160,7 @@ function makeMoon(boss) {
   for (let k = 0; k < 5; k++) { const p = moonFree(ROCK_R, 1.2, all, 15) || { x: rnd(-12, 12), z: rnd(-12, 12) }; newMoonRock(p.x, p.z); all.push({ x: p.x, z: p.z, r: ROCK_R }); }
 }
 function newMoonRock(x, z) {
-  const g = new THREE.Group(), mat = stdMat(0xd8d4c4, { roughness: 1 }); part(g, U3.sph, mat, 0, 0, 0, ROCK_R); for (let k = 0; k < 5; k++) part(g, U3.sph, mat, Math.cos(k * 1.26) * 0.5, Math.sin(k * 2.1) * 0.5, Math.sin(k * 1.26) * 0.5, 0.42);
+  const g = new THREE.Group(), mat = skinPart(stdMat(0xd8d4c4, { roughness: 1 }), 'plattop_moon', 2, 1, 0xfff6e4); part(g, U3.sph, mat, 0, 0, 0, ROCK_R); for (let k = 0; k < 5; k++) part(g, U3.sph, mat, Math.cos(k * 1.26) * 0.5, Math.sin(k * 2.1) * 0.5, Math.sin(k * 1.26) * 0.5, 0.42);
   RF.root.add(g); const k = { x, y: 1, z, vx: 0, vz: 0, g, mat, own: '', safe: 0, bt: 0, ph: Math.random() * 6, hit: new Map() }; RF.moon.rocks.push(k); return k;
 }
 function pushMoonRock(k, dx, dz, v, own = 'me') {
@@ -9600,7 +9648,7 @@ ART.listeners.push(artRefresh);
 $('gfxBtn').addEventListener('click', () => {
   SAVE.gfx = SAVE.gfx === 'lite' ? 'full' : 'lite';
   writeSave(); syncGfxUI(); artRefresh(); sceneRefresh(); reskinAnimals(); artExtras();
-  if (SAVE.gfx === 'full') { loadPack('core'); loadPack('icon'); loadPack('fx'); loadPack('art'); loadPack('doors'); if (theme.key) loadPack('scene_' + theme.key); }
+  if (SAVE.gfx === 'full') { loadPack('core'); loadPack('icon'); loadPack('fx'); loadPack('art'); loadPack('doors'); loadW3(); if (theme.key) loadPack('scene_' + theme.key); }
 });
 syncGfxUI();
 function toggleMute() { SAVE.audio.mute = !SAVE.audio.mute; SND.init(); SND.apply(); syncAudioUI(); writeSave(); }
