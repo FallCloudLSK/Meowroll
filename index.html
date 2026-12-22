@@ -260,6 +260,54 @@ body.pad .card .key{display:block}
 .tutTip.hide{display:none}
 body.ovl .tutHint{visibility:hidden}
 #menu{padding-top:calc(56px + env(safe-area-inset-top))}
+#menu .panel{width:min(92vw,440px)}
+.menuTop h1{margin:0 0 8px}
+.menuStat{display:flex;flex-wrap:wrap;gap:2px 18px;justify-content:center;font-weight:bold}
+.menuStat span:first-child{color:#9bff6e;text-shadow:0 0 8px #3fbf4f}
+.menuStat span+span{color:var(--gold)}
+.menuBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.menuBtns .btn-main{margin:0;padding:10px 6px;font-size:17px;white-space:nowrap}
+.menuBtns #startBtn{grid-column:1/-1;font-size:22px;padding:12px 6px;background:rgba(0,229,255,.22);color:#fff}
+#menu .gameInfo{margin-top:12px;padding-top:0;border-top:0;font-size:11px}
+/* 直向：標題在天空、按鈕在草地，中間留給大橘和旺財 */
+@media (orientation:portrait) and (max-width:700px){
+  #menu .panel{align-self:stretch;width:100%;max-width:440px;margin:0 auto;padding:0;display:flex;flex-direction:column;justify-content:space-between;background:none;border:0;box-shadow:none;animation:none}
+  #menu .panel::before{display:none}
+  .menuTop h1{font-size:40px;color:#fff;text-shadow:0 0 14px var(--acc),0 2px 6px rgba(0,20,40,.9)}
+  .menuTop .enName{color:#fff;opacity:1;text-shadow:0 1px 5px rgba(0,20,40,.9)}
+  .menuBox{padding:10px 14px;background:rgba(4,22,34,.72);border:1px solid var(--acc);border-radius:12px;box-shadow:0 0 14px var(--acc)}
+  #menu .gameInfo{margin-top:8px}
+}
+/* 橫向手機：四個次要按鈕排成一列 */
+@media (orientation:landscape) and (max-height:520px){
+  #menu .panel{width:min(76vw,560px)}
+  .menuBtns{grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}
+  .menuBtns .btn-main{font-size:15px}
+  #menu .gameInfo{margin-top:8px}
+}
+#daily .panel{width:min(94vw,460px)}
+.dayRows{margin:10px 0;text-align:left}
+.dayRows>div{display:flex;gap:12px;padding:7px 4px;border-bottom:1px solid rgba(0,229,255,.2);font-size:15px;line-height:1.6}
+.dayRows small{flex:none;width:32px;font-size:13px;line-height:24px;color:var(--acc)}
+/* 休息站：直向每列 2 項、橫向每列 4 項；最後一張（離開／返回）單獨一格時橫跨整列 */
+#event .panel{width:min(96vw,720px);max-width:none}
+#evCards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#evCards .card{display:block;width:auto;min-height:0;padding:10px 8px;text-align:center}
+#evCards .card .ico{font-size:30px;line-height:1.2}
+#evCards .card b{font-size:16px;margin:2px 0}
+#evCards .card p{font-size:13px;line-height:1.4;margin:3px 0 0}
+#evCards .card .ult{font-size:14px;font-weight:bold;opacity:1}
+@media (orientation:portrait) and (max-width:700px){
+  #evCards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #evCards .card:last-child:nth-child(odd){grid-column:1/-1}
+  #evInfo{font-size:13px}
+}
+@media (orientation:landscape) and (max-height:520px){
+  #evCards{gap:8px}
+  #evCards .card{padding:6px}
+  #evCards .card .ico{font-size:24px}
+  #evCards .card p{font-size:12px;line-height:1.3;margin:2px 0 0}
+}
 /* 第 6 階段插圖：主選單背景、選門插圖、頭目登場、圖鑑、結算（沒有圖時這些元素都不出現） */
 body.keyart #menu{background:linear-gradient(rgba(2,10,18,.25),rgba(2,10,18,.7)),var(--keyW) center/cover no-repeat}
 @media (orientation:portrait){body.keyart #menu{background-image:linear-gradient(rgba(2,10,18,.25),rgba(2,10,18,.7)),var(--keyT)}}
@@ -304,16 +352,26 @@ body.keyart #menu{background:linear-gradient(rgba(2,10,18,.25),rgba(2,10,18,.7))
 <div id="acctBtn" class="acctBtn"></div>
 <div id="acctPop" class="acctPop hide"><b id="acctPopName"></b><small id="acctPopMail"></small><small id="acctPopMsg" style="color:#ffd54a"></small><button class="sbtn" id="apRename">✏️ 改暱稱</button><button class="sbtn" id="apSync">🔄 立即同步</button><button class="sbtn" id="apOut">🚪 登出</button></div>
 <div class="panel">
-  <h1>喵球滾滾</h1>
-  <p class="enName">Meowroll</p>
-  <p>貓咪守護者 vs 無人機軍團</p>
-  <p>自動攻擊・穿越四個區域與混沌地帶，擊敗最終魔王即通關</p>
-  <div><b id="topMenuT">最高分</b><br><div id="topMenu" class="topList"></div></div>
-  <p id="coreMenu" class="coreLine"></p>
-  <p id="dailyInfo" class="dl"></p>
-  <div><button class="btn-main" id="startBtn">開始遊戲</button><button class="btn-main" id="dailyBtn">每日挑戰</button><button class="btn-main" id="shopBtn">成長商店</button><button class="btn-main" id="onlineBtn">線上排行</button><button class="btn-main" id="setBtn">⚙️ 設定</button></div>
-  <p class="pcHint"><span class="kbT">方向鍵移動・J 或 Enter 選擇</span><span class="padT">十字鍵或左搖桿移動・A 選擇・B 返回</span></p>
-  <div class="gameInfo" id="gameInfo"></div>
+  <div class="menuTop"><h1>喵球滾滾</h1><p class="enName">Meowroll</p></div>
+  <div class="menuBox">
+    <p id="coreMenu" class="menuStat"></p>
+    <div class="menuBtns">
+      <button class="btn-main" id="startBtn" data-nav-default>開始遊戲</button>
+      <button class="btn-main" id="dailyBtn">每日挑戰</button><button class="btn-main" id="shopBtn">成長商店</button>
+      <button class="btn-main" id="onlineBtn">排行紀錄</button><button class="btn-main" id="setBtn">設定說明</button>
+    </div>
+    <p class="pcHint"><span class="kbT">方向鍵移動・J 或 Enter 選擇</span><span class="padT">十字鍵或左搖桿移動・A 選擇・B 返回</span></p>
+    <div class="gameInfo" id="gameInfo"></div>
+  </div>
+</div></div>
+
+<div id="daily" class="overlay hide"><div class="panel">
+  <h1>📅 每日挑戰</h1>
+  <p class="dl">今天大家的角色、武器、晶片和路線都一樣</p>
+  <div id="dailyInfo" class="dayRows"></div>
+  <p class="secT">今日最佳（這台裝置）</p>
+  <div id="dailyBest"></div>
+  <div><button class="btn-main" id="dailyGo" data-nav-default>開始挑戰</button><button class="btn-main" id="dailyBack">返回</button></div>
 </div></div>
 
 <div id="loadout" class="overlay hide"><div class="panel">
@@ -356,7 +414,9 @@ body.keyart #menu{background:linear-gradient(rgba(2,10,18,.25),rgba(2,10,18,.7))
 </div></div>
 
 <div id="settings" class="overlay hide"><div class="panel">
-  <h1>⚙️ 設定</h1>
+  <h1>⚙️ 設定說明</h1>
+  <p class="secT">遊戲目標</p>
+  <p class="dl">貓咪守護者 vs 無人機軍團！攻擊會自動進行，闖過四個區域和混沌地帶，擊敗最終魔王就通關。</p>
   <p class="secT">聲音與畫面</p>
   <div class="aset"><label>🎵 音樂 <input type="range" min="0" max="100" data-aud="music"></label><label>🔊 音效 <input type="range" min="0" max="100" data-aud="sfx"></label><button class="sbtn" data-mute>靜音：關</button><button class="sbtn fsBtn" data-fs>全螢幕</button><button class="sbtn" id="gfxBtn">美術：完整</button></div>
   <p class="secT">操作方式</p>
@@ -403,7 +463,7 @@ body.keyart #menu{background:linear-gradient(rgba(2,10,18,.25),rgba(2,10,18,.7))
 </div></div>
 
 <div id="online" class="overlay hide"><div class="panel">
-  <h1>線上排行・帳號</h1>
+  <h1>排行紀錄</h1>
   <div id="acctBox"></div>
   <div id="onTabs" class="tabs"></div>
   <div id="onKinds" class="tabs"></div>
@@ -468,7 +528,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.36.1', RELEASE = '2026-12-22';
+const VERSION = 'v0.37.0', RELEASE = '2026-12-22';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -547,9 +607,9 @@ const DIFFS = {
   normal:    { name: '普通', mul: 1,   hp: 1,    dmg: 1,    bossInt: 1,    elite: 1, bspd: 1,   mut: 10, trap: false, bossLv: 0, inv: 0.8, deathShot: false,
                desc: '原本的平衡', lock: null },
   hard:      { name: '困難', mul: 1.5, hp: 1,    dmg: 1,    bossInt: 1,    elite: 2, bspd: 1.2, mut: 7,  trap: true,  bossLv: 0, inv: 0.8, deathShot: false,
-               desc: '菁英機率加倍、敵方子彈 +20% 速度、第 7 關起進化、每區多一種陷阱', lock: 'normal' },
+               desc: '菁英加倍、敵彈速度 +20%、第 7 關起進化、每區多一種陷阱', lock: 'normal' },
   nightmare: { name: '惡夢', mul: 2,   hp: 1,    dmg: 1,    bossInt: 1,    elite: 2, bspd: 1.2, mut: 1,  trap: true,  bossLv: 1, inv: 0.5, deathShot: true,
-               desc: '困難的全部＋第 1 關就進化、頭目多一招、受傷後無敵時間縮短、敵人倒下會留下一顆慢速子彈', lock: 'hard' }
+               desc: '困難全部＋第 1 關就進化、頭目多一招、受傷無敵變短、敵人倒下留子彈', lock: 'hard' }
 };
 const DIFF_KEYS = Object.keys(DIFFS);
 const D = () => DIFFS[S.diff] || DIFFS.normal;
@@ -624,30 +684,30 @@ function spawnBossWave() {
 }
 // 武器：大招綁在武器上；talents 為該武器的專屬天賦
 const WEAPONS = {
-  claw:    { icon: '🐾', name: '標準爪砲', desc: '朝最近的敵人單發射擊，射程遠', ult: '全向衝擊波：推開周圍敵人並清除敵方子彈', talents: ['rapid', 'power', 'split', 'pierce'] },
-  shotgun: { icon: '🖐️', name: '散彈貓掌', desc: '短距離扇形一次 5 發，越近越痛、擊退強', ult: '原地連轟三圈彈幕', talents: ['pellet', 'knock', 'close'] },
-  beam:    { icon: '🔦', name: '光束鬚', desc: '蓄力後射出直線雷射，穿透一整排敵人，會被平台擋住', ult: '旋轉雷射 3 秒，掃過的敵人與子彈都會被清掉', talents: ['width', 'qcharge', 'burn'] },
-  yarn:    { icon: '🧶', name: '環繞毛線球', desc: '2 顆毛線球繞著身體一伸一縮地旋轉，碰到就有傷害；每 2.5 秒甩出一顆打 6 格內的敵人。能纏住俯衝的飛行敵人，讓牠掉到地上 1.2 秒', ult: '毛線球邊轉邊沿著波浪軌跡向外彈射、收回，遠近來回 3 次；第一次甩出時慢慢膨脹變大，最後一次收回時縮回原尺寸', talents: ['balls', 'radius', 'spin'] },
-  homing:  { icon: '🐟', name: '追蹤飛魚', desc: '慢慢射出會追蹤的飛魚，命中後爆炸', ult: '齊射一大群紫色飛魚（至少 8 條，大招擴張每級 +2 條），平均鎖定場上的敵人，敵人少時同一隻會被多條鎖定', talents: ['fishN', 'blast', 'splitf'] },
-  pulse:   { icon: '💢', name: '震波肉球', desc: '每秒一次身邊範圍脈衝，擊退周圍敵人，貼身的敵人受到 1.5 倍傷害，也打得到俯衝的飛行敵人。衝刺撞到第一隻敵人時也會放出一次震波（每次衝刺一次，不佔自動震波的冷卻）', ult: '跳起砸地放出大震波，擊暈敵人；之後 8 秒（大招擴張每級 +2 秒）衝刺震波強化，跳躍落地也會產生震波', talents: ['pulseR', 'pulseF', 'stun'] }
+  claw:    { icon: '🐾', name: '標準爪砲', desc: '自動射最近的敵人，射程遠', ult: '衝擊波推開敵人、清掉子彈', talents: ['rapid', 'power', 'split', 'pierce'] },
+  shotgun: { icon: '🖐️', name: '散彈貓掌', desc: '近距離扇形 5 發，越近越痛', ult: '原地連轟三圈彈幕', talents: ['pellet', 'knock', 'close'] },
+  beam:    { icon: '🔦', name: '光束鬚', desc: '蓄力雷射穿透一整排，會被平台擋住', ult: '旋轉雷射 3 秒，敵人和子彈都清掉', talents: ['width', 'qcharge', 'burn'] },
+  yarn:    { icon: '🧶', name: '環繞毛線球', desc: '2 顆毛線球繞身旋轉，還會甩出去打近處敵人；能把飛行敵人纏下來', ult: '毛線球變大，來回甩 3 次', talents: ['balls', 'radius', 'spin'] },
+  homing:  { icon: '🐟', name: '追蹤飛魚', desc: '飛魚自動追蹤，命中爆炸，射速慢', ult: '齊射 8 條以上飛魚，平均鎖定敵人', talents: ['fishN', 'blast', 'splitf'] },
+  pulse:   { icon: '💢', name: '震波肉球', desc: '每秒震開身邊敵人，貼身更痛；衝刺撞敵也會震一次', ult: '跳起砸地並擊暈敵人，之後 8 秒衝刺和落地震波更強', talents: ['pulseR', 'pulseF', 'stun'] }
 };
-// 角色：name 名字、race 種族（顏色＋動物＋族）、bio 個性介紹、passive 專屬被動、weapon 預設武器（選角色時會換成預設武器，之後仍可自己換）
+// 角色：name 名字、race 種族（顏色＋動物＋族）、bio 個性介紹、passive 專屬被動（武器由玩家自己選，換角色不會動到武器）
 const CHARS = {
-  cat:     { icon: '🐱', name: '大橘', race: '橘喵族', bio: '懶洋洋的超胖老大，平常能躺就躺，開打時最可靠。', passive: '圓滾滾：最大血量 +2，衝刺撞到敵人時擊退更遠', weapon: 'claw' },
-  shiba:   { icon: '🐕', name: '旺財', race: '赤柴族', bio: '熱血直腸子，先衝再說，撞到東西還會更興奮。', passive: '衝刺撞到敵人後，馬上補回一次衝刺', weapon: 'shotgun' },
-  hamster: { icon: '🐹', name: '麻糬', race: '金鼠族', bio: '什麼都撿的囤積狂，小包袱裡永遠藏著魚乾。', passive: '道具掉落率 +50%，頭目多掉一個道具', weapon: 'homing' },
-  penguin: { icon: '🐧', name: '溜溜', race: '墨企族', bio: '冷靜的研究員，愛用肚子滑行，雷射是自己改裝的。', passive: '不受冰面打滑與流沙減速影響，移速 +5%', weapon: 'beam' },
-  kingfisher: { icon: '🐦', name: '青青', race: '翠鳥族', bio: '安靜專注的獵人，話不多，總在等最好的出手時機。', passive: '空中衝刺變成俯衝：撞到敵人傷害 ×2，落地濺起水花推開周圍敵人；不受溪流推動', weapon: 'pulse', since: '2026-12-20' }
+  cat:     { icon: '🐱', name: '大橘', race: '橘喵族', bio: '懶洋洋的超胖老大', passive: '最大血量 +2，衝刺擊退更遠' },
+  shiba:   { icon: '🐕', name: '旺財', race: '赤柴族', bio: '先衝再說的直腸子', passive: '衝刺撞到敵人，馬上補回一次衝刺' },
+  hamster: { icon: '🐹', name: '麻糬', race: '金鼠族', bio: '什麼都撿的囤積狂', passive: '道具掉落率 +50%，頭目多掉一個' },
+  penguin: { icon: '🐧', name: '溜溜', race: '墨企族', bio: '愛用肚子滑行的研究員', passive: '不怕冰面打滑和流沙減速，移速 +5%' },
+  kingfisher: { icon: '🐦', name: '青青', race: '翠鳥族', bio: '話不多的專注獵人', passive: '空中衝刺變俯衝：傷害 ×2，落地推開敵人；不受溪流推動', since: '2026-12-20' }
 };
 const CHAR_KEYS = Object.keys(CHARS);
 // 武器進化：專屬天賦有 3 種升到 Lv3 以上，並且身上帶著指定晶片，三選一就會出現進化
 const EVOS = {
-  claw:    { chip: 'overclock', icon: '⚡', name: '連鎖雷爪', desc: '子彈命中後，電流再跳到附近 2 隻敵人（傷害 50%）' },
-  shotgun: { chip: 'longdash',  icon: '🌪️', name: '疾風連掌', desc: '每次衝刺結束時，向四周放出一圈散彈' },
-  beam:    { chip: 'dashfire',  icon: '🔥', name: '灼地光束', desc: '每道光束都留下更強、更久的灼燒地面' },
-  yarn:    { chip: 'magnet',    icon: '🧶', name: '巨型毛球', desc: '毛線球 +2 顆、變大，而且會擋下敵方子彈' },
-  homing:  { chip: 'glass',     icon: '🐋', name: '鯨群齊射', desc: '飛魚命中後彈跳一次（地面留下水波），躍起後再飛向射程內另一個目標（沒有別的目標就打原本的），第二次命中也會爆炸，但不再分裂小魚' },
-  pulse:   { chip: 'slam',      icon: '🌋', name: '地震肉球', desc: '每第 3 次脈衝範圍加倍，擊暈時間更久' }
+  claw:    { chip: 'overclock', icon: '⚡', name: '連鎖雷爪', desc: '命中後電流跳到附近 2 隻敵人（傷害 50%）' },
+  shotgun: { chip: 'longdash',  icon: '🌪️', name: '疾風連掌', desc: '每次衝刺結束，向四周放一圈散彈' },
+  beam:    { chip: 'dashfire',  icon: '🔥', name: '灼地光束', desc: '灼燒地面更強、更久' },
+  yarn:    { chip: 'magnet',    icon: '🧶', name: '巨型毛球', desc: '毛線球 +2 顆、變大，還會擋子彈' },
+  homing:  { chip: 'glass',     icon: '🐋', name: '鯨群齊射', desc: '飛魚命中後再彈跳去打下一隻，兩次都爆炸，但不再分裂小魚' },
+  pulse:   { chip: 'slam',      icon: '🌋', name: '地震肉球', desc: '每第 3 次脈衝範圍加倍，擊暈更久' }
 };
 const WEAPON_KEYS = Object.keys(WEAPONS);
 // 天賦：沒有 w 的是通用天賦；有 w 的只在帶著那把武器時出現
@@ -669,14 +729,14 @@ const TAL = {
   qcharge: { icon: '⏩', name: '急速蓄力', desc: '蓄力時間 -12%', w: 'beam' },
   burn:    { icon: '♨️', name: '灼燒地面', desc: '光束在地上留下灼燒帶 2 秒，每級傷害更高', w: 'beam' },
   balls:   { icon: '🧶', name: '加球', desc: '毛線球 +1 顆', w: 'yarn' },
-  radius:  { icon: '⭕', name: '擴大軌道', desc: '旋轉半徑變大、傷害 +0.5，甩毛線球的追蹤範圍變大；Lv1、Lv3、Lv5 時一次多甩出 1 顆', w: 'yarn' },
+  radius:  { icon: '⭕', name: '擴大軌道', desc: '半徑變大、傷害 +0.5、甩球更遠；Lv1、3、5 各多甩 1 顆', w: 'yarn' },
   spin:    { icon: '🌪️', name: '高速旋轉', desc: '轉速 +15%，甩出毛線球更頻繁', w: 'yarn' },
   fishN:   { icon: '🎣', name: '魚群', desc: '每次多射 1 條飛魚', w: 'homing' },
   blast:   { icon: '💣', name: '爆裂', desc: '爆炸範圍變大、傷害 +0.5', w: 'homing' },
-  splitf:  { icon: '✳️', name: '分裂魚', desc: '爆炸時分出青色小魚，追蹤附近其他敵人（附近沒有別的敵人就繞回來打原目標），每級多 1 條', w: 'homing' },
+  splitf:  { icon: '✳️', name: '分裂魚', desc: '爆炸時分出小魚追蹤附近敵人，每級多 1 條', w: 'homing' },
   pulseR:  { icon: '🌊', name: '大範圍', desc: '脈衝範圍 +0.5、傷害 +0.5', w: 'pulse' },
   pulseF:  { icon: '🥁', name: '快節奏', desc: '脈衝間隔 -12%', w: 'pulse' },
-  stun:    { icon: '😵', name: '擊暈', desc: '脈衝讓敵人暈 0.15 秒，每級更久；每次衝刺可多觸發 1 次衝刺震波', w: 'pulse' }
+  stun:    { icon: '😵', name: '擊暈', desc: '脈衝擊暈 0.15 秒，每級更久；衝刺震波 +1 次', w: 'pulse' }
 };
 // 晶片：出發前裝上，v = 晶片等級 1~3 時的數值（之後局外升級用），cost 為代價說明
 // 晶片：desc／cost 是 Lv1 的說明；d／c 依等級帶入數字；up 是升級時改變的項目（商店顯示前後對照）
@@ -684,20 +744,23 @@ const pctTxt = v => Math.round(v * 100) + '%';
 const CHIPS = {
   dash2:    { icon: '⏭️', name: '雙段衝刺', desc: '衝刺可以存 2 次', cost: '衝刺冷卻 +20%', c: v => `衝刺冷卻 +${pctTxt(v)}`, up: ['代價（衝刺冷卻增加）', v => '+' + pctTxt(v)], v: [0.2, 0.15, 0.1] },
   longdash: { icon: '🚀', name: '長距衝刺', desc: '衝刺距離 +40%', cost: '無', d: v => `衝刺距離 +${pctTxt(v)}`, up: ['衝刺距離', v => '+' + pctTxt(v)], v: [0.4, 0.5, 0.6] },
-  bounce:   { icon: '🦘', name: '彈跳迴避', desc: '空中可再跳一次：第二跳 0.5 秒無敵，並放出小震波推開周圍敵人', cost: '第二跳冷卻 3 秒', c: v => `第二跳冷卻 ${v} 秒`, up: ['代價（第二跳冷卻）', v => v + ' 秒'], v: [3, 2.6, 2.2] },
-  slam:     { icon: '☄️', name: '重力砸地', desc: '空中按跳躍向下砸，落地放出震波；從越高處砸下震波越大', cost: '落地後 0.4 秒不能移動或衝刺', d: v => '空中按跳躍向下砸，落地放出震波；從越高處砸下震波越大' + (v > 1 ? `（震波範圍與傷害 ×${v}）` : ''), up: ['震波範圍與傷害', v => '×' + v], v: [1, 1.2, 1.4] },
+  bounce:   { icon: '🦘', name: '彈跳迴避', desc: '空中再跳一次：0.5 秒無敵並推開敵人', cost: '第二跳冷卻 3 秒', c: v => `第二跳冷卻 ${v} 秒`, up: ['代價（第二跳冷卻）', v => v + ' 秒'], v: [3, 2.6, 2.2] },
+  slam:     { icon: '☄️', name: '重力砸地', desc: '空中按跳躍向下砸，落地放出震波；從越高處砸下震波越大', cost: '落地停住 0.4 秒', d: v => '空中按跳躍砸地放震波，越高越大' + (v > 1 ? `（範圍與傷害 ×${v}）` : ''), up: ['震波範圍與傷害', v => '×' + v], v: [1, 1.2, 1.4] },
   armor:    { icon: '🧱', name: '厚裝甲', desc: '最大血量 +4', cost: '移速 -10%', d: v => `最大血量 +${v}`, up: ['最大血量', v => '+' + v], v: [4, 5, 6] },
   glass:    { icon: '🔮', name: '玻璃砲', desc: '全部傷害 +30%', cost: '最大血量 -3', d: v => `全部傷害 +${pctTxt(v)}`, up: ['全部傷害', v => '+' + pctTxt(v)], v: [0.3, 0.35, 0.4] },
-  dashfire: { icon: '🔥', name: '衝刺尾焰', desc: '衝刺路徑留下灼燒地面', cost: '衝刺傷害 -1', d: v => `衝刺路徑留下灼燒地面，每秒 ${+(v * 2).toFixed(1)} 傷害、持續 2.5 秒`, up: ['灼燒每秒傷害', v => String(+(v * 2).toFixed(1))], v: [0.6, 0.8, 1.0] },
-  magnet:   { icon: '🧲', name: '磁力核心', desc: '拾取範圍大增，道具停留更久', cost: '無', d: v => `拾取範圍變成 ${v}（原本 1.1），道具停留 16 秒（原本 10 秒）`, up: ['拾取範圍', v => String(v)], v: [3.5, 4.5, 5.5] },
-  overclock:{ icon: '⚙️', name: '超頻充能', desc: '大招所需擊殺 -3', cost: '大招傷害 -1', d: v => `大招所需擊殺 -${v}（最少要 3 次）`, up: ['大招所需擊殺', v => '-' + v], v: [3, 4, 5] },
-  regen:    { icon: '♻️', name: '再生護盾', desc: '10 秒沒受傷生成 1 層護盾', cost: '無', d: v => `${v} 秒沒受傷生成 1 層護盾`, up: ['生成護盾所需時間', v => v + ' 秒'], v: [10, 8.5, 7] }
+  dashfire: { icon: '🔥', name: '衝刺尾焰', desc: '衝刺路徑留下灼燒地面', cost: '衝刺傷害 -1', d: v => `衝刺路上留火：每秒 ${+(v * 2).toFixed(1)} 傷害，2.5 秒`, up: ['灼燒每秒傷害', v => String(+(v * 2).toFixed(1))], v: [0.6, 0.8, 1.0] },
+  magnet:   { icon: '🧲', name: '磁力核心', desc: '拾取範圍大增，道具停留更久', cost: '無', d: v => `拾取範圍 1.1 → ${v}，道具停留 10 → 16 秒`, up: ['拾取範圍', v => String(v)], v: [3.5, 4.5, 5.5] },
+  overclock:{ icon: '⚙️', name: '超頻充能', desc: '大招所需擊殺 -3', cost: '大招傷害 -1', d: v => `大招所需擊殺 -${v}（最少 3）`, up: ['大招所需擊殺', v => '-' + v], v: [3, 4, 5] },
+  regen:    { icon: '♻️', name: '再生護盾', desc: '10 秒沒受傷生成 1 層護盾', cost: '無', d: v => `${v} 秒沒受傷就有 1 層護盾`, up: ['生成護盾所需時間', v => v + ' 秒'], v: [10, 8.5, 7] }
 };
 const chipDesc = (k, lv = 1) => CHIPS[k].d ? CHIPS[k].d(CHIPS[k].v[clamp(lv, 1, 3) - 1]) : CHIPS[k].desc;
 const chipCost = (k, lv = 1) => CHIPS[k].c ? CHIPS[k].c(CHIPS[k].v[clamp(lv, 1, 3) - 1]) : CHIPS[k].cost;
 const chipUpTxt = (k, a, b) => { const u = CHIPS[k].up, v = CHIPS[k].v; return `${u[0]}：${u[1](v[a - 1])} → ${u[1](v[b - 1])}`; };
 for (const k of Object.keys(CHIPS)) { CHIPS[k].desc = chipDesc(k, 1); CHIPS[k].cost = chipCost(k, 1); }
 const CHIP_KEYS = Object.keys(CHIPS);
+// 代價的寫法：卡片一行、文字括號；沒有代價就不顯示
+const costP = (k, lv) => chipCost(k, lv) === '無' ? '' : `<p class="cost">代價：${chipCost(k, lv)}</p>`;
+const costT = (k, lv) => chipCost(k, lv) === '無' ? '' : `（代價：${chipCost(k, lv)}）`;
 // 局外成長：價格（貓薄荷晶核）。開局送標準爪砲與 3 片晶片
 const START_CHIPS = ['dash2', 'bounce', 'armor'];
 const PRICE = {
@@ -3062,6 +3125,7 @@ function navRoot() {
     case 'loadout': return $({ main: 'ldMain', char: 'ldChar', wpn: 'ldWpn', chip: 'ldChip' }[ldPage] || 'ldMain');
     case 'shop': return $('shop');
     case 'online': return $('online');
+    case 'daily': return $('daily');
     case 'settings': return $('settings');
     case 'tutask': return $('tutAsk');
     case 'tutend': return $('tutEnd');
@@ -3143,6 +3207,7 @@ function navBack() {
     case 'loadout': if (ldPage !== 'main') ldShow('main'); else closeLoadout(); break;
     case 'shop': closeShop(); break;
     case 'online': closeOnline(); break;
+    case 'daily': closeDaily(); break;
     case 'settings': closeSettings(); break;
     case 'pause': resumeGame(); break;
     case 'tutend': $('tutMenu').click(); break;
@@ -5696,8 +5761,8 @@ function weaponChip() {
   const name = S.evolved ? '★' + EVOS[S.weapon].name : w.name;
   return `<span class="chip" style="border-color:var(--gold)" title="${ch.race}：${ch.passive}">${charIco(S.char)} ${ch.name}</span>` +
     `<span class="chip" style="border-color:var(--gold)" title="${w.name}">${S.evolved ? EVOS[S.weapon].ico : w.ico} ${name}</span>` +
-    S.tempChips.map(k => { const lv = chipLv(k); return `<span class="chip" title="臨時晶片 Lv${lv}：${chipDesc(k, lv)}（代價：${chipCost(k, lv)}）">${CHIPS[k].ico} ${CHIPS[k].name}${lv > 1 ? ' Lv' + lv : ''}（臨時）</span>`; }).join('') +
-    S.chips.map(k => { const lv = chipLv(k); return `<span class="chip" style="border-color:var(--gold)" title="${CHIPS[k].name} Lv${lv}：${chipDesc(k, lv)}（代價：${chipCost(k, lv)}）">${CHIPS[k].ico} ${CHIPS[k].name}${lv > 1 ? ' Lv' + lv : ''}</span>`; }).join('');
+    S.tempChips.map(k => { const lv = chipLv(k); return `<span class="chip" title="臨時晶片 Lv${lv}：${chipDesc(k, lv)}${costT(k, lv)}">${CHIPS[k].ico} ${CHIPS[k].name}${lv > 1 ? ' Lv' + lv : ''}（臨時）</span>`; }).join('') +
+    S.chips.map(k => { const lv = chipLv(k); return `<span class="chip" style="border-color:var(--gold)" title="${CHIPS[k].name} Lv${lv}：${chipDesc(k, lv)}${costT(k, lv)}">${CHIPS[k].ico} ${CHIPS[k].name}${lv > 1 ? ' Lv' + lv : ''}</span>`; }).join('');
 }
 function chipsHTML() {
   return TAL_KEYS.filter(k => T[k] > 0)
@@ -5890,12 +5955,12 @@ function advanceWave() {
 /* ---------- 休息站（每個區域頭目之後一次；通關後進無盡混沌前再一次）：全部用小魚乾購買，每樣每次限買 1 個 ---------- */
 const EV_LOCK = 0.6, REROLL_MAX = 3;
 const REST = {
-  chip:      { icon: '🧩', art: 'icon_event_shop',      name: '臨時晶片',   desc: () => '從 3 片沒裝的晶片挑 1 片，這局有效（Lv1）。每買一片，下一片貴 20 條', price: () => 35 + 20 * S.tempChips.length },
-  boost:     { icon: '⚙️', art: 'icon_item_charge',     name: '晶片超頻',   desc: () => '身上一片晶片（含臨時晶片）這局升 1 級，最高 Lv3', price: () => 40 },
-  heal:      { icon: '🥫', art: 'icon_item_heal',       name: '急救罐頭',   desc: () => '回復 50% 最大血量', price: () => 20 },
+  chip:      { icon: '🧩', art: 'icon_event_shop',      name: '臨時晶片',   desc: () => '3 選 1，這局有效。每買一片漲 20 條', price: () => 35 + 20 * S.tempChips.length },
+  boost:     { icon: '⚙️', art: 'icon_item_charge',     name: '晶片超頻',   desc: () => '一片晶片這局 +1 級，最高 Lv3', price: () => 40 },
+  heal:      { icon: '🥫', art: 'icon_item_heal',       name: '急救罐頭',   desc: () => '回復 50% 血量', price: () => 20 },
   shield:    { icon: '🛡️', art: 'icon_item_shield',     name: '護盾罐',     desc: () => '得到 1 層護盾', price: () => 15 },
-  reroll:    { icon: '🎟️', art: '',                     name: '天賦重抽券', desc: () => `選天賦時可以重抽一次三張，用不完會留著（最多帶 ${REROLL_MAX} 張，現在 ${S.rerolls} 張）`, price: () => 15 },
-  challenge: { icon: '⚔️', art: 'icon_event_challenge', name: '菁英挑戰券', desc: () => '離開休息站後進入挑戰房：30 秒內打倒 3 隻菁英，成功就拿一次金色天賦（+2 級）', price: () => 30 }
+  reroll:    { icon: '🎟️', art: '',                     name: '天賦重抽券', desc: () => '選天賦時重抽三張，可留著用', price: () => 15 },
+  challenge: { icon: '⚔️', art: 'icon_event_challenge', name: '菁英挑戰券', desc: () => '離開後 30 秒內打倒 3 隻菁英，拿金色天賦', price: () => 30 }
 };
 for (const v of Object.values(REST)) Object.defineProperty(v, 'ico', { get() { return v.art ? artIco(v.art, v.icon, 'ico') : v.icon; }, configurable: true });
 const REST_KEYS = Object.keys(REST);
@@ -5937,25 +6002,25 @@ function renderEvent() {
   const box = $('evCards');
   box.innerHTML = '';
   box.classList.toggle('locked', S.evLock > 0);
-  const note = S.evKind === 'final' ? '<br><span class="evWarn">這是最後一次花小魚乾的機會，無盡混沌裡沒有休息站</span>'
-    : S.evKind === 'last' ? `<br><span class="evWarn">這是通關前最後一個休息站${S.daily ? '' : '（通關後挑戰無盡混沌，出發前還有一次最終休息站）'}</span>` : '';
-  $('evInfo').innerHTML = `${uiIco('fish', '🐟')} 小魚乾：${S.fish}　❤️ ${Math.ceil(P.hp)} / ${A.maxHp}${P.shield ? '　🛡️' : ''}　🎟️ 重抽券 ${S.rerolls} / ${REROLL_MAX}` + note;
+  const note = S.evKind === 'final' ? '<br><span class="evWarn">最後一次花小魚乾的機會！</span>'
+    : S.evKind === 'last' ? `<br><span class="evWarn">通關前最後一個休息站${S.daily ? '，小魚乾記得花完' : '（進無盡混沌前還有一次）'}</span>` : '';
+  $('evInfo').innerHTML = `${uiIco('fish', '🐟')} ${S.fish}　❤️ ${Math.ceil(P.hp)} / ${A.maxHp}${P.shield ? '　🛡️' : ''}　🎟️ ${S.rerolls} / ${REROLL_MAX}` + note;
   const fishTag = n => `<p class="ult">${uiIco('fish', '🐟')} ${n}</p>`;
   if (S.evMode === 'main') {
-    $('evTitle').textContent = S.evKind === 'final' ? '最終休息站：用小魚乾買補給' : '休息站：用小魚乾買補給';
+    $('evTitle').textContent = S.evKind === 'final' ? '最終休息站' : '休息站';
     REST_KEYS.forEach((k, i) => {
       const d = REST[k], why = restBlock(k), bought = !!S.evBought[k];
-      evCard(box, i, d.ico, d.name, `<p>${d.desc()}</p>` + (bought ? '<p class="cost">✓ 這次已經買了</p>' : fishTag(d.price()) + (why ? `<p class="cost">${why}</p>` : '')), why ? ' lock' : '');
+      evCard(box, i, d.ico, d.name, `<p>${d.desc()}</p>` + (bought ? '<p class="cost">✓ 已買</p>' : fishTag(d.price()) + (why ? `<p class="cost">${why}</p>` : '')), why ? ' lock' : '');
     });
-    evCard(box, REST_KEYS.length, '🚪', S.evChallenge ? '前往挑戰房' : '離開', `<p>${S.evChallenge ? '離開休息站，進入挑戰房' : '繼續前進'}</p>`, S.evChallenge ? ' gold' : '');
+    evCard(box, REST_KEYS.length, '🚪', S.evChallenge ? '前往挑戰房' : '離開', '', S.evChallenge ? ' gold' : '');
   } else if (S.evMode === 'chip') {
     const price = REST.chip.price(), can = S.fish >= price;
     $('evTitle').textContent = '臨時晶片：挑一片';
     S.evOpts.forEach((k, i) => {
       const c = CHIPS[k];
-      evCard(box, i, c.ico, c.name, `<p>${chipDesc(k, 1)}</p><p class="cost">代價：${chipCost(k, 1)}</p>` + fishTag(price), can ? '' : ' lock');
+      evCard(box, i, c.ico, c.name, `<p>${chipDesc(k, 1)}</p>${costP(k, 1)}` + fishTag(price), can ? '' : ' lock');
     });
-    evCard(box, S.evOpts.length, '↩️', '返回', '<p>先不買晶片</p>');
+    evCard(box, S.evOpts.length, '↩️', '返回', '');
   } else {
     $('evTitle').textContent = '晶片超頻：挑一片升級';
     const list = boostable();
@@ -5963,7 +6028,7 @@ function renderEvent() {
       const c = CHIPS[k], lv = chipLv(k);
       evCard(box, i, c.ico, `${c.name} Lv${lv} → Lv${lv + 1}`, `<p>${chipUpTxt(k, lv, lv + 1)}</p>` + fishTag(REST.boost.price()));
     });
-    evCard(box, list.length, '↩️', '返回', '<p>先不超頻</p>');
+    evCard(box, list.length, '↩️', '返回', '');
   }
 }
 function updateEvLock(dt) {
@@ -6172,15 +6237,41 @@ function dailyCfg(date = todayKey()) {
   const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   return { date, seed, char: pick(dailyKeys(CHARS, date)), weapon: pick(dailyKeys(WEAPONS, date)), chips: shuffle(dailyKeys(CHIPS, date)).slice(0, 2), route: shuffle(dailyKeys(REGIONS, date)).slice(0, REGION_COUNT) };
 }
-function dailyText(c) {
-  return `${charIco(c.char)}${CHARS[c.char].name}・${WEAPONS[c.weapon].ico}${WEAPONS[c.weapon].name}・${c.chips.map(k => CHIPS[k].ico + CHIPS[k].name).join('、')}<br>路線：${c.route.map(k => REGIONS[k].ico + REGIONS[k].name).join(' → ')}`;
-}
 function dailyTop() {
   if (SAVE.daily.date !== todayKey()) { SAVE.daily = { date: todayKey(), top: [] }; }
   return SAVE.daily.top;
 }
-function startDaily() {
+// 每日挑戰的說明頁：今天的配置、路線與本機最佳成績，按「開始挑戰」才開始
+function renderDaily() {
+  const c = dailyCfg();
+  const rows = [
+    ['角色', charIco(c.char) + ' ' + CHARS[c.char].name],
+    ['武器', WEAPONS[c.weapon].ico + ' ' + WEAPONS[c.weapon].name],
+    ['晶片', c.chips.map(k => CHIPS[k].ico + ' ' + CHIPS[k].name).join('　')],
+    ['路線', c.route.map(k => REGIONS[k].ico + ' ' + REGIONS[k].name).join('　')]
+  ];
+  $('dailyInfo').innerHTML = rows.map(([a, b]) => `<div><small>${a}</small><span>${b}</span></div>`).join('');
+  $('dailyBest').innerHTML = localRows(dailyTop());
+}
+function openDaily() {
   if (S.mode !== 'menu') return;
+  hideAcctPop();
+  S.mode = 'daily';
+  $('menu').classList.add('hide');
+  renderDaily();
+  $('daily').classList.remove('hide');
+  $('daily').scrollTop = 0;
+}
+function closeDaily() {
+  if (S.mode !== 'daily') return;
+  S.mode = 'menu';
+  $('daily').classList.add('hide');
+  refreshMenu();
+  $('menu').classList.remove('hide');
+}
+function startDaily() {
+  if (S.mode !== 'menu' && S.mode !== 'daily') return;
+  $('daily').classList.add('hide');
   S.daily = true;
   S.dailyCfg = dailyCfg();
   $('menu').classList.add('hide');
@@ -6254,7 +6345,7 @@ function resetGame() {
   S.charge = S.tutRun ? 0 : Math.min(A.ultNeed, 2 * SAVE.stats.start);
   keys.clear();
   press.dash = press.ult = press.jump = false;
-  for (const id of ['menu', 'loadout', 'pause', 'pick', 'doors', 'event', 'over']) $(id).classList.add('hide');
+  for (const id of ['menu', 'daily', 'loadout', 'pause', 'pick', 'doors', 'event', 'over']) $(id).classList.add('hide');
   $('bossBar').classList.remove('show');
   lastBuffs = ''; lastTalents = ''; lastScore = ''; lastWave = '';
   applyTheme(0);
@@ -6345,6 +6436,14 @@ function confirmName() {
   if (S.mode === 'online') renderOnline();
   if (S.mode === 'menu') refreshMenu();
 }
+// 這台裝置的紀錄（名次、日期、配置、關數、分數）
+function localRows(list) {
+  if (!list.length) return '<p class="dl">還沒有紀錄</p>';
+  return list.map((r, i) =>
+    `<div class="rk"><span class="n">${i + 1}.</span><span class="nm">${fmtDate(r.ts)}</span>` +
+    `<span>${CHARS[r.char] ? charIco(r.char) : ''}${WEAPONS[r.weapon] ? WEAPONS[r.weapon].ico : ''}</span>` +
+    `<span>${r.wave ? `第 ${r.wave} 關` : ''}${r.win && !r.endless ? '🏆' : ''}</span><span class="sc">${Number(r.score).toLocaleString()}</span></div>`).join('');
+}
 function renderOnline() {
   renderAcct();
   const tabs = $('onTabs');
@@ -6356,21 +6455,29 @@ function renderOnline() {
     t.addEventListener('click', () => { onTab = k; renderOnline(); });
     tabs.appendChild(t);
   }
-  // 難度榜再分「通關榜／無盡榜」，今日挑戰只有 15 關
+  // 難度榜再分「通關榜／無盡榜」，今日挑戰只有 15 關；「本機紀錄」是這台裝置的前三名
+  const isDaily = onTab.startsWith('daily-');
+  const kind = isDaily && onKind === 'endless' ? 'clear' : onKind;
   const kinds = $('onKinds');
   kinds.innerHTML = '';
-  if (!onTab.startsWith('daily-')) for (const [k, name] of [['clear', '🏆 通關榜'], ['endless', '∞ 無盡榜']]) {
+  for (const [k, name] of isDaily ? [['clear', '🏆 線上榜'], ['mine', '📱 本機紀錄']] : [['clear', '🏆 通關榜'], ['endless', '∞ 無盡榜'], ['mine', '📱 本機紀錄']]) {
     const t = document.createElement('div');
-    t.className = 'tab' + (k === onKind ? ' on' : '');
+    t.className = 'tab' + (k === kind ? ' on' : '');
     t.textContent = name;
     t.addEventListener('click', () => { onKind = k; renderOnline(); });
     kinds.appendChild(t);
   }
-  const board = onTab.startsWith('daily-') || onKind === 'clear' ? onTab : onTab + '-endless';
+  const board = kind === 'endless' ? onTab + '-endless' : onTab;
   const list = $('onList');
   list.innerHTML = '';
-  $('onStatus').textContent = '讀取中…';
   const seq = ++onSeq;
+  if (kind === 'mine') {
+    const et = isDaily ? [] : loadTop(onTab + '-endless');
+    list.innerHTML = localRows(isDaily ? dailyTop() : loadTop(onTab)) + (et.length ? `<p class="secT">∞ 無盡混沌</p>` + localRows(et) : '');
+    $('onStatus').textContent = '';
+    return;
+  }
+  $('onStatus').textContent = '讀取中…';
   CLOUD.topScores(board, 10).then(rows => {
     if (seq !== onSeq || S.mode !== 'online') return;
     $('onStatus').textContent = rows.length ? '' : '還沒有人上傳成績';
@@ -6758,12 +6865,10 @@ let shopTab = 'weapon';
 const SHOP_TABS = [['char', '角色'], ['weapon', '武器'], ['chip', '晶片'], ['stat', '能力'], ['look', '外觀'], ['ach', '成就'], ['codex', '圖鑑']];
 function refreshMenu() {
   renderAcctBtn();
-  const dc = dailyCfg(), dt = dailyTop();
-  $('dailyInfo').innerHTML = `📅 今日挑戰（${dc.date}）：${dailyText(dc)}` + (dt.length ? `<br>今日最佳：${dt[0].score.toLocaleString()} 分` : '');
-  $('topMenuT').textContent = `最高分（${DIFFS[SAVE.last.diff].name}）`;
-  const et = loadTop(SAVE.last.diff + '-endless');
-  $('topMenu').innerHTML = topHTML(0, SAVE.last.diff) + (et.length ? `<div>∞ 無盡最佳：${et[0].score.toLocaleString()} 分（第 ${et[0].wave} 關）</div>` : '');
-  $('coreMenu').innerHTML = `${CORE_ICO()} 貓薄荷晶核：${SAVE.cores}`;
+  // 主選單只留一行：晶核、目前難度的最高分（完整紀錄在「排行紀錄」）
+  const best = loadTop(SAVE.last.diff)[0];
+  $('coreMenu').innerHTML = `<span title="貓薄荷晶核">${CORE_ICO()} ${SAVE.cores.toLocaleString()}</span>` +
+    (best ? `<span>${uiIco('trophy', '🏆')} ${DIFFS[SAVE.last.diff].name} ${best.score.toLocaleString()} 分</span>` : '');
 }
 function openShop() {
   if (S.mode !== 'menu') return;
@@ -6795,7 +6900,7 @@ function shopRows() {
     for (const k of CHAR_KEYS) {
       const c = CHARS[k], own = SAVE.own.chars.includes(k), price = PRICE.char[k];
       const a = ACH.find(x => x.reward.char === k && !SAVE.ach[x.id]);
-      const desc = `${c.bio}<br>被動：${c.passive}　預設武器：${WEAPONS[c.weapon].name}` + (a ? `　也可由成就「${a.name}」取得` : '');
+      const desc = `${c.bio}<br>被動：${c.passive}` + (a ? `　也可由成就「${a.name}」取得` : '');
       const nm = `${c.name}・${c.race}`;
       rows.push(own ? srow(charIco(k), nm, desc, '已擁有', null, 'own', true)
         : srow(charIco(k), nm, desc, `🌿 ${price}`, () => { if (spend(price)) SAVE.own.chars.push(k); }, '', SAVE.cores < price));
@@ -6813,13 +6918,13 @@ function shopRows() {
       const c = CHIPS[k], own = SAVE.own.chips.includes(k), lv = SAVE.chipLv[k] || 1;
       if (!own) {
         const a = ACH.find(x => x.reward.chip === k && !SAVE.ach[x.id]);
-        rows.push(srow(c.ico, c.name, `${chipDesc(k, 1)}（代價：${chipCost(k, 1)}）` + (a ? `　也可由成就「${a.name}」取得` : ''), `🌿 ${PRICE.chip[k]}`,
+        rows.push(srow(c.ico, c.name, `${chipDesc(k, 1)}${costT(k, 1)}` + (a ? `　也可由成就「${a.name}」取得` : ''), `🌿 ${PRICE.chip[k]}`,
           () => { if (spend(PRICE.chip[k])) SAVE.own.chips.push(k); }, '', SAVE.cores < PRICE.chip[k]));
       } else if (lv < 3) {
         const cost = PRICE.chipUp[lv];
         rows.push(srow(c.ico, `${c.name} Lv${lv} → Lv${lv + 1}`, chipUpTxt(k, lv, lv + 1), `🌿 ${cost}`,
           () => { if (spend(cost)) SAVE.chipLv[k] = lv + 1; }, '', SAVE.cores < cost));
-      } else rows.push(srow(c.ico, `${c.name} Lv3`, `${chipDesc(k, 3)}（代價：${chipCost(k, 3)}）`, '已滿級', null, 'own', true));
+      } else rows.push(srow(c.ico, `${c.name} Lv3`, `${chipDesc(k, 3)}${costT(k, 3)}`, '已滿級', null, 'own', true));
     }
   } else if (shopTab === 'stat') {
     for (const k of STAT_KEYS) {
@@ -6924,17 +7029,16 @@ function renderChars() {
     const c = CHARS[k], own = SAVE.own.chars.includes(k);
     const card = document.createElement('div');
     card.className = 'card' + (useChar() === k ? ' sel' : '') + (own ? '' : ' lock');
-    card.innerHTML = `<div class="ico">${own ? artIco('full_' + k, charIco(k), 'full') : uiIco('lock', '🔒')}</div><b>${c.name}<small class="race">${c.race}</small></b><p class="bio">${c.bio}</p><p>${c.passive}</p><p class="ult">預設武器：${WEAPONS[c.weapon].name}</p>` +
+    card.innerHTML = `<div class="ico">${own ? artIco('full_' + k, charIco(k), 'full') : uiIco('lock', '🔒')}</div><b>${c.name}<small class="race">${c.race}</small></b><p class="bio">${c.bio}</p><p>${c.passive}</p>` +
       (own ? '' : `<p class="cost">在成長商店解鎖</p>`);
     card.addEventListener('click', () => chooseChar(k));
     box.appendChild(card);
   });
 }
-// 選角色時順便換成該角色的預設武器（沒有那把武器就維持原本的）
+// 只換角色，目前裝備的武器維持不變
 function chooseChar(k) {
   if (!SAVE.own.chars.includes(k)) return;
   SAVE.last.char = k;
-  if (SAVE.own.weapons.includes(CHARS[k].weapon)) SAVE.last.weapon = CHARS[k].weapon;
   writeSave();
   renderLoadout();
   if (ldPage === 'char') ldShow('main');
@@ -6996,8 +7100,8 @@ function renderDiff() {
     box.appendChild(t);
   }
   const d = DIFFS[SAVE.last.diff];
-  $('diffDesc').textContent = `${d.name}：${d.desc}（分數與晶核 ×${d.mul}）` +
-    DIFF_KEYS.filter(k => !diffOpen(k)).map(k => `　${DIFFS[k].name}：${DIFFS[DIFFS[k].lock].name}通關一次後解鎖`).join('');
+  $('diffDesc').textContent = `${d.name}：${d.desc}` +
+    DIFF_KEYS.filter(k => !diffOpen(k)).slice(0, 1).map(k => `　（${DIFFS[DIFFS[k].lock].name}通關後解鎖${DIFFS[k].name}）`).join('');
 }
 const chipSlots = () => SAVE.slot3 ? 3 : 2;
 function renderChips() {
@@ -7013,7 +7117,7 @@ function renderChips() {
     const lv = SAVE.chipLv[k] || 1;
     // 這片晶片能讓目前選的武器進化：多一行醒目的說明
     const w = useWeapon(), ev = WEAPONS[w] && EVOS[w] && EVOS[w].chip === k ? EVOS[w] : null;
-    card.innerHTML = `<div class="ico">${own ? c.ico : uiIco('lock', '🔒')}</div><b>${c.name}${own && lv > 1 ? ' Lv' + lv : ''}</b><p>${chipDesc(k, own ? lv : 1)}</p><p class="cost">代價：${chipCost(k, own ? lv : 1)}</p>` +
+    card.innerHTML = `<div class="ico">${own ? c.ico : uiIco('lock', '🔒')}</div><b>${c.name}${own && lv > 1 ? ' Lv' + lv : ''}</b><p>${chipDesc(k, own ? lv : 1)}</p>${costP(k, own ? lv : 1)}` +
       (ev ? `<p class="evoTip">可使${WEAPONS[w].name}進化為${ev.ico}${ev.name}：${ev.desc}</p>` : '') +
       (own ? '' : `<p class="cost">在成長商店解鎖</p>`);
     card.addEventListener('click', () => toggleChip(k));
@@ -7157,9 +7261,9 @@ document.addEventListener('webkitfullscreenchange', updateFsLabel);
 /* ---------- HUD ---------- */
 let lastBuffs = '', lastTalents = '', lastScore = '', lastWave = '';
 function updateHud() {
-  const vis = ['menu', 'loadout', 'shop', 'online', 'boot', 'settings', 'tutask', 'tutend'].includes(S.mode) ? 'hidden' : 'visible';
+  const vis = ['menu', 'daily', 'loadout', 'shop', 'online', 'boot', 'settings', 'tutask', 'tutend'].includes(S.mode) ? 'hidden' : 'visible';
   for (const id of ['hpWrap', 'waveHud', 'pauseBtn', 'btns', 'deskSkills', 'hud2', 'scoreHud']) $(id).style.visibility = vis;
-  document.body.classList.toggle('ovl', !['play', 'menu', 'loadout', 'shop', 'online', 'boot', 'settings', 'tutask'].includes(S.mode));
+  document.body.classList.toggle('ovl', !['play', 'menu', 'daily', 'loadout', 'shop', 'online', 'boot', 'settings', 'tutask'].includes(S.mode));
 
   $('hpFill').style.width = Math.max(0, P.hp / A.maxHp * 100) + '%';
   $('hpLabel').textContent = hudNarrow
@@ -7348,7 +7452,9 @@ $('startBtn').addEventListener('click', openLoadout);
 $('goBtn').addEventListener('click', startGame);
 $('backBtn').addEventListener('click', closeLoadout);
 $('shopBtn').addEventListener('click', openShop);
-$('dailyBtn').addEventListener('click', startDaily);
+$('dailyBtn').addEventListener('click', openDaily);
+$('dailyGo').addEventListener('click', startDaily);
+$('dailyBack').addEventListener('click', closeDaily);
 $('onlineBtn').addEventListener('click', openOnline);
 $('onlineBack').addEventListener('click', closeOnline);
 $('nameOk').addEventListener('click', confirmName);
@@ -7381,6 +7487,7 @@ document.querySelectorAll('[data-aud]').forEach(el => el.addEventListener('input
 // 美術：完整（素材圖）／精簡（Emoji 與純色，給比較舊的手機或想省流量時用）
 function syncGfxUI() { $('gfxBtn').textContent = SAVE.gfx === 'lite' ? '美術：精簡' : '美術：完整' + (ART_BASE ? '' : '（素材準備中）'); }
 function artRefresh() {
+  if (S.mode === 'daily') renderDaily();
   if (S.mode === 'menu' || S.mode === 'boot') { refreshMenu(); if (!$('loadout').classList.contains('hide')) renderLoadout(); if (!$('shop').classList.contains('hide')) renderShop(); }
 }
 ART.listeners.push(artRefresh);
@@ -7395,7 +7502,7 @@ document.querySelectorAll('[data-mute]').forEach(el => el.addEventListener('clic
 syncAudioUI();
 SND.music('menu');
 $('shopBack').addEventListener('click', closeShop);
-$('gameInfo').innerHTML = `喵球滾滾 Meowroll　${VERSION}　發佈日期 ${RELEASE}<br>by FallCloud &amp; Claude`;
+$('gameInfo').innerHTML = `${VERSION}・${RELEASE} 發佈・by FallCloud &amp; Claude`;
 $('resumeBtn').addEventListener('click', resumeGame);
 $('restartBtn2').addEventListener('click', resetGame);
 $('retryBtn').addEventListener('click', resetGame);
