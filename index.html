@@ -537,7 +537,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.40.0', RELEASE = '2026-12-22';
+const VERSION = 'v0.41.0', RELEASE = '2026-12-22';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -565,6 +565,9 @@ const ENEMY_DATA = {
   gull:   { name: '海鷗', pal: [0xf4f8ff, 0xff6b6b], hp: 0.9, pts: 18, beta: true, fly: true, muts: [['急襲', '俯衝得更頻繁'], ['大嘴', '一次叼走兩顆珍珠']] },
   goat:   { name: '山羊', pal: [0xe8e2d4, 0xff5a3c], hp: 1.2, pts: 20, beta: true, muts: [['連頂', '連續頂撞兩次'], ['躍頂', '能跳上一層再頂過來']] },
   marmot: { name: '土撥鼠', pal: [0xb08a5a, 0xff5a3c], hp: 1.1, pts: 22, beta: true, muts: [['雙石', '一次推兩顆落石'], ['碎石', '落石撞碎時噴出子彈']] },
+  jerboa: { name: '跳鼠', pal: [0xe6c79a, 0xff5a3c], hp: 1.1, pts: 22, beta: true, muts: [['連跳', '連續跳兩次才休息'], ['重踏', '落地噴出 6 顆慢速子彈']] },
+  tardi:  { name: '水熊蟲', pal: [0xb79ad0, 0xff5a3c], hp: 2.4, pts: 24, beta: true, muts: [['彈力', '縮成球時飄得更遠、撞牆不減速'], ['噴氣', '縮成球時噴出 3 顆子彈']] },
+  jelly:  { name: '太空水母', pal: [0x8fe0ff, 0xff5a3c], hp: 1.0, pts: 22, fly: true, beta: true, muts: [['雙電', '一次放兩道電'], ['電網', '放電後留下慢速電球']] },
   tent:   { name: '觸手', pal: [0xc86ad8, 0xff4f6d], hp: 1.6, pts: 10, size: 1.3, beta: true, part: true, muts: [['', ''], ['', '']] }
 };
 // 頭目：外型沿用同名敵人；pats = [Lv1 三招, Lv2 加的招, Lv3 加的招]
@@ -581,6 +584,7 @@ const BOSS_DATA = {
   armaking:{ name: '彈珠犰狳王', rift: true, pats: [['roll', 'volley', 'ring'], 'slam', 'spiral'] },
   foxboss: { name: '九尾攤主', rift: true, pats: [['cups', 'volley', 'charge'], 'ring', 'spiral'] },
   octo:    { name: '章魚船長', rift: true, pats: [['ink', 'volley', 'ring'], 'ink', 'spiral'] },
+  moonjb:  { name: '月面跳鼠王', rift: true, pats: [['meteor', 'kick', 'volley'], 'ring', 'meteor'] },
   yak:     { name: '犛牛山主', rift: true, pats: [['quake', 'ram', 'snow'], 'volley', 'ring'] }
 };
 // 配色主題：key 場景素材包代碼、sky 天空、g1/g2 地板格子、plat 平台、holo 全息光
@@ -598,7 +602,8 @@ const THEMES = [
   { key: 'pinball', name: '彈珠台', sky: 0x1d1438, g1: 0x3a2a68, g2: 0x302258, plat: 0x6a4fc0, holo: 0xff4fd8, beta: true },
   { key: 'market', name: '夜市', sky: 0x2a1730, g1: 0x5a3a44, g2: 0x4e3240, plat: 0xc8553d, holo: 0xffb04a, beta: true },
   { key: 'beach', name: '海灘', sky: 0xa8e6ff, g1: 0xf2dca6, g2: 0xe8cf92, plat: 0x8a7f78, holo: 0x2ad4c8, beta: true },
-  { key: 'mountain', name: '山脈', sky: 0xbcd8ee, g1: 0x8fb878, g2: 0x82ab6c, plat: 0x9a8f80, holo: 0xffd27a, beta: true }
+  { key: 'mountain', name: '山脈', sky: 0xbcd8ee, g1: 0x8fb878, g2: 0x82ab6c, plat: 0x9a8f80, holo: 0xffd27a, beta: true },
+  { key: 'moon', name: '月球', sky: 0x0d1230, g1: 0x9a9caa, g2: 0x8c8e9d, plat: 0xb4b6c4, holo: 0x9ad8ff, beta: true }
 ];
 // 區域：三關一組（兩關小兵＋一關頭目）。theme 為 THEMES 的索引；terrain 地形；traps 陷阱；enemies 特色敵人；boss 頭目
 const REGIONS = {
@@ -617,7 +622,8 @@ const REGIONS = {
   market: { icon: '🏮', name: '霓虹夜市', theme: 11, terrain: 'market', traps: [], enemies: ['fox', 'raccoon', 'mouse', 'squirrel'], boss: 'foxboss', rift: true, beta: true, goal: '護送攤車走完路線', tDesc: '攤位隔出彎彎的路，攤車沿著軌道走', trDesc: '地上的道具可能是狐狸假扮的' },
   beach:  { icon: '🏖️', name: '潮汐海灘', theme: 12, terrain: 'beach', traps: [], enemies: ['crab', 'gull', 'seal', 'puffer'], boss: 'octo', rift: true, beta: true, goal: '挖 5 顆珍珠帶回貝殼船', tDesc: '定時漲潮淹掉大半場地，礁石上安全', trDesc: '泡在水裡走得慢，還會嗆水扣血' },
   // 一般區域（測試中）：過關方式照舊，靠高度躲招
-  mountain: { icon: '⛰️', name: '疊嶂山脈', theme: 13, terrain: 'mountain', traps: [], enemies: ['goat', 'marmot', 'owl', 'mole'], boss: 'yak', beta: true, tDesc: '一層一層往上爬，站得比敵人高，傷害 +20%', trDesc: '菁英踏地要跳起來或換一層躲；頭目的山崩要站到 2 層' }
+  mountain: { icon: '⛰️', name: '疊嶂山脈', theme: 13, terrain: 'mountain', traps: [], enemies: ['goat', 'marmot', 'owl', 'mole'], boss: 'yak', beta: true, tDesc: '一層一層往上爬，站得比敵人高，傷害 +20%', trDesc: '菁英踏地要跳起來或換一層躲；頭目的山崩要站到 2 層' },
+  moon:   { icon: '🌕', name: '月面坑洞', theme: 14, terrain: 'moon', traps: [], enemies: ['jerboa', 'tardi', 'jelly'], boss: 'moonjb', beta: true, tDesc: '重力只有四成，跳得又高又久；飄著的月岩撞到誰都會痛', trDesc: '黑色大坑會扣血，敵人掉進去直接打倒；發亮小洞會把你彈到另一邊' }
 };
 // 測試模式：網址帶 ?dev 時開啟（同一個分頁重新整理後仍保留）
 const DEV = (() => {
@@ -859,10 +865,10 @@ const COSMETICS = {
   }
 };
 // 由資料表衍生的查詢表（程式其他地方沿用這些名字）
-const PAL = { cat: [0xff9b3d, 0x6fe0ff], shiba: [0xe8a35a, 0x6fe0ff], hamster: [0xf2c46b, 0x6fe0ff], boss: ENEMY_DATA.pig.pal, beaver: [0x9a6a42, 0xff4f6d], owlking: [0x6a5038, 0xff4f6d], kingfisher: [0x2fb86a, 0x6fe0ff], bunny: [0xfffaf5, 0x6fe0ff], cloudram: [0xdfeaff, 0x8fb8ff], yak: [0x5a4638, 0xff4f6d], armaking: [0xd8a860, 0xff4f6d], foxboss: [0xff9a4a, 0xff4f6d], octo: [0xc86ad8, 0xff4f6d] };
+const PAL = { cat: [0xff9b3d, 0x6fe0ff], shiba: [0xe8a35a, 0x6fe0ff], hamster: [0xf2c46b, 0x6fe0ff], boss: ENEMY_DATA.pig.pal, beaver: [0x9a6a42, 0xff4f6d], owlking: [0x6a5038, 0xff4f6d], kingfisher: [0x2fb86a, 0x6fe0ff], bunny: [0xfffaf5, 0x6fe0ff], cloudram: [0xdfeaff, 0x8fb8ff], yak: [0x5a4638, 0xff4f6d], moonjb: [0xf0d9ae, 0xff4f6d], armaking: [0xd8a860, 0xff4f6d], foxboss: [0xff9a4a, 0xff4f6d], octo: [0xc86ad8, 0xff4f6d] };
 // 沿用相近動物的模型（riftShape 會再加上自己的特徵）
-const SHAPE_OF = { bunny: 'rabbit', flysq: 'squirrel', cloudram: 'sheep', marmot: 'hamster' };
-const MOVE_NAME = { quake: '山崩', snow: '落雪', ram: '撞山', charge: '衝撞', ring: '環形彈幕', slam: '跳躍砸地', volley: '扇形連射', spiral: '旋轉彈幕', icefall: '冰柱雨', laser: '掃射雷射', dam: '築壩', logroll: '滾木', dive: '俯衝', feather: '羽箭', gust: '狂風', thunder: '落雷', roll: '滾動', cups: '猜杯子', ink: '墨汁彈' };
+const SHAPE_OF = { bunny: 'rabbit', flysq: 'squirrel', cloudram: 'sheep', marmot: 'hamster', jerboa: 'mouse', moonjb: 'mouse', tardi: 'pig' };
+const MOVE_NAME = { meteor: '隕石跳', kick: '踢月岩', flip: '重力反轉', quake: '山崩', snow: '落雪', ram: '撞山', charge: '衝撞', ring: '環形彈幕', slam: '跳躍砸地', volley: '扇形連射', spiral: '旋轉彈幕', icefall: '冰柱雨', laser: '掃射雷射', dam: '築壩', logroll: '滾木', dive: '俯衝', feather: '羽箭', gust: '狂風', thunder: '落雷', roll: '滾動', cups: '猜杯子', ink: '墨汁彈' };
 const KSIZE = {}, KIND_NAME = {}, MUTS = {}, HPM = {}, PTS = {};
 for (const [k, d] of Object.entries(ENEMY_DATA)) {
   PAL[k] = d.pal; KIND_NAME[k] = d.name; MUTS[k] = d.muts; HPM[k] = d.hp; PTS[k] = d.pts;
@@ -1173,6 +1179,9 @@ const TRACKS = {
   mountain: { bpm: 96, root: 62, scale: [0, 2, 5, 7, 9, 12, 14], lead: 'triangle', bassW: 'triangle', cut: 3000,
             mel: [0,-1,2,3, 5,-1,4,3, 2,-1,3,-1, 1,-1,-1,-1, 3,-1,5,6, 5,-1,3,2, 4,3,2,-1, 0,-1,-1,-1], bass: [0,0,3,3,4,4,0,0],
             k: 'x.....x.x.......', sn: '....x.......x...', h: 'x...x...x...x...' },
+  moon:   { bpm: 84, root: 57, scale: [0, 2, 4, 7, 9, 11, 14], lead: 'sine', bassW: 'sine', cut: 2400,
+            mel: [0,-1,-1,4, -1,-1,3,-1, 5,-1,-1,4, -1,2,-1,-1, 1,-1,-1,3, -1,-1,4,-1, 6,-1,5,-1, 3,-1,-1,-1], bass: [0,0,5,5,3,3,4,4],
+            k: 'x.........x.....', sn: '........x.......', h: '..x...x...x...x.' },
   chaos:  { bpm: 132, root: 64, scale: [0, 1, 4, 5, 7, 8, 11], lead: 'square', bassW: 'sawtooth', cut: 2400, drive: true,
             mel: [0,1,0,4, 0,5,4,1, 0,1,0,4, 7,5,4,1, 0,1,0,4, 0,5,4,1, 7,8,7,5, 4,1,0,-1], bass: [0,0,0,0,5,5,1,1],
             k: 'x...x...x...x...', sn: '....x.......x.x.', h: 'xxxxxxxxxxxxxxxx' },
@@ -1566,10 +1575,11 @@ function applyTheme(i = 0) {
 
 /* ---------- 方塊與碰撞 ---------- */
 // 場地狀態與新武器狀態；gridY 是地板格線原本的高度
-const RF = { mount: null, kind: '', on: false, root: null, floor: 0, gridY: gridPlane.position.y, drops: [], spin: 0, move: false };
+const RF = { mount: null, moon: null, kind: '', on: false, root: null, floor: 0, gridY: gridPlane.position.y, drops: [], spin: 0, move: false };
 const RW = { rocks: [], discs: [], flowers: [], back: [], rings: [], seeds: [], moons: [], vol: [], seedNew: true, combo: 0, lowG: 0, qUlt: 0, giant: null, orbs: null };
 const boxes = [], walls = [], plats = [], dams = [], rolls = [];
 // 山脈用的高度：gyAt 是這個位置最高的平台頂；alt 是離腳下地面多高；lvl 比較兩個高度。不在山脈時和原本完全一樣
+let gravK = 1;   // 重力倍率：只有月球不是 1
 function gyAt(x, z) { let y = 0; for (const p of plats) if (p.solid && p.h > y && x > p.box.min.x && x < p.box.max.x && z > p.box.min.z && z < p.box.max.z) y = p.h; return y; }
 const alt = e => RF.mount ? e.pos.y - gyAt(e.pos.x, e.pos.z) : e.pos.y;
 const lvl = (y, y0) => RF.mount ? Math.abs(y - y0) : y;
@@ -1636,7 +1646,7 @@ function boxHit(x, y, z, r) {
 // pos 為腳底位置，球心 = pos + (0,R,0)
 function physics(e, dt) {
   if (RF.isles && RF.on && e !== P && e.grounded && !e.airb) isleEdge(e, dt);
-  e.vel.y -= GRAV * dt;
+  e.vel.y -= GRAV * gravK * dt;
   e.pos.addScaledVector(e.vel, dt);
   const c = _c.set(e.pos.x, e.pos.y + R, e.pos.z);
   const n = resolveBoxes(c, R, e.vel);
@@ -2189,7 +2199,7 @@ function startTransition() {
   for (const p of S.oldPlats) { p.solid = false; p.mat.wireframe = true; p.mat.transparent = true; }
   clearZones(zones);
   rebuild();
-  S.newPlats = (info.reg.rift ? riftLayout(info.reg.terrain, info) : info.key === 'mountain' ? mountLayout() : genLayout(info.reg.terrain)).map(l => { const p = makePlat(l); plats.push(p); return p; });
+  S.newPlats = (info.reg.rift ? riftLayout(info.reg.terrain, info) : info.key === 'mountain' ? mountLayout() : info.key === 'moon' ? moonLayout() : genLayout(info.reg.terrain)).map(l => { const p = makePlat(l); plats.push(p); return p; });
   const newAffix = rollAffix();
   zones.push(...makeZones(info.reg));
   setZoneAlpha(0);
@@ -3462,6 +3472,7 @@ function hurtPlayer(n, kx, kz) {
   P.hurtT = 0.15;
   const L = Math.hypot(kx, kz) || 1;
   P.vel.x += kx / L * 6; P.vel.z += kz / L * 6;
+  if (RF.moon && RF.on && (kx || kz)) { pushPlayer(kx, kz, 10); P.vel.y = Math.max(P.vel.y, 5); P.grounded = false; }
   if (P.grounded) P.vel.y = 4;
   S.shake = 0.35;
   damageText(P.pos.x, P.pos.y + R * 2.4, P.pos.z, '-' + n, '#ff6060');
@@ -3578,6 +3589,7 @@ function segDist2(px, py, pz, x0, y0, z0, x1, y1, z1) {
 }
 // 光束命中：線段上的敵人都吃傷害；hitMap 用來限制同一隻敵人的命中間隔
 function beamHit(x0, y0, z0, x1, y1, z1, w, dmg, hitMap, gap, src = 'weapon') {
+  if (RF.moon) for (const k of RF.moon.rocks) if (!(k.bt > S.time) && segDist2(k.x, k.y, k.z, x0, y0, z0, x1, y1, z1) < (w / 2 + 0.8) ** 2) { k.bt = S.time + 0.3; pushMoonRock(k, x1 - x0, z1 - z0, 9); }
   for (const e of enemies.slice()) {
     if (!targetable(e)) continue;
     if (hitMap && (hitMap.get(e) || 0) > S.time) continue;
@@ -3746,6 +3758,7 @@ function updateYarn(dt, r = A.orbR, dmg = A.yarnDmg, src = 'weapon') {
     const a = P.yarnAng + i * Math.PI * 2 / n;
     const g = yarnBalls[i];
     let ox = P.pos.x + Math.cos(a) * r, oy = cy, oz = P.pos.z + Math.sin(a) * r;
+    if (RF.moon) for (const k of RF.moon.rocks) if (!(k.bt > S.time) && Math.hypot(k.x - ox, k.z - oz) < 1.2 && Math.abs(k.y - oy) < 1.4) { k.bt = S.time + 0.4; pushMoonRock(k, k.x - P.pos.x, k.z - P.pos.z, 8); }
     const fl = P.flings.find(f => f.i === i);
     if (fl) {
       fl.t += dt;
@@ -3890,6 +3903,7 @@ function updateFishes(dt) {
     } else f.vel.y -= 6 * dt;
     p.addScaledVector(f.vel, dt);
     f.g.lookAt(p.x + f.vel.x, p.y + f.vel.y, p.z + f.vel.z);
+    if (RF.moon) for (const k of RF.moon.rocks) if (!(k.bt > S.time) && Math.hypot(k.x - p.x, k.y - p.y, k.z - p.z) < 1.1) { k.bt = S.time + 0.4; pushMoonRock(k, f.vel.x, f.vel.z, 10); }
     let boom = f.life <= 0 || p.y < 0.1 || boxHit(p.x, p.y, p.z, 0.2), hitE = null;
     if (!boom) for (const e of enemies) {
       if (!targetable(e)) continue;
@@ -3916,7 +3930,7 @@ function pulseFx(r, dur, n, cube = false) {
 }
 // rMul：範圍倍率（地震肉球第 3 次 ×2）；dMul：傷害倍率。強化的衝刺／落地震波用 rMul 1.6、dMul 1.5
 function firePulse(rMul = 1, dMul = 1) {
-  const r = A.pulseR * rMul;
+  const r = A.pulseR * rMul; moonBlast(P.pos.x, P.pos.z, r, 9);
   let any = false;
   for (const e of enemies.slice()) {
     if (!targetable(e) || e.pos.y - P.pos.y > BASE.pulseUp) continue;
@@ -4107,6 +4121,7 @@ function slamLand() {
 }
 // 以玩家為中心的震波：傷害＋擊退（只打地面附近的敵人）
 function pushWave(x, z, r, dmg, kb, color) {
+  moonBlast(x, z, r, kb);
   for (const e of enemies.slice()) {
     if (!targetable(e) || lvl(e.pos.y, P.pos.y) > 2.2) continue;
     const dx = e.pos.x - x, dz = e.pos.z - z;
@@ -4165,6 +4180,7 @@ function updatePlayer(dt) {
     P.vel.z += (mz * ms - P.vel.z) * k;
   }
   if (P.grounded) P.airJumped = false;
+  if (RF.moon && RF.moon.flip > 0) { if (takePress('jump')) { RF.moon.high = !RF.moon.high; SND.sfx('jump'); } }
   if (takePress('jump') && P.dashT <= 0 && !lag) {
     if (P.grounded || (RF.isles && RF.on && P.vel.y <= 0 && P.vel.y > -9 && P.airT < (P.isle && P.isle.st !== 'idle' ? 0.32 : 0.13))) {   // 雲海：剛踩空的一瞬間還能跳
       P.vel.y = jumpV(); P.grounded = false;
@@ -4233,6 +4249,7 @@ function updateBullets(dt) {
     if (b.tgt && skyTarget(b.tgt)) { const q = b.tgt.pos, m = b.mesh.position, x = q.x - m.x, y = q.y + b.tgt.hr - m.y, z = q.z - m.z, L = Math.hypot(x, y, z) || 1; b.vel.set(x / L * 17, y / L * 17, z / L * 17); }
     b.mesh.position.addScaledVector(b.vel, dt);
     const p = b.mesh.position;
+    if (RF.moon) for (const k of RF.moon.rocks) if (!b.hit.has(k) && Math.hypot(p.x - k.x, p.y - k.y, p.z - k.z) < 1.05) { b.hit.add(k); pushMoonRock(k, b.vel.x, b.vel.z, 4 + b.kb * 1.2); }
     let hit = b.life <= 0 || boxHit(p.x, p.y, p.z, 0.22);
     if (hit && b.life > 0 && dams.length) damHit(p.x, p.y, p.z, b.dmg);
     if (!hit) {
@@ -4261,6 +4278,7 @@ function updateBullets(dt) {
 const bubbleGeo = new THREE.SphereGeometry(0.38, 12, 10);
 const bubbleMat = matBasic(0xbfefff, { transparent: true, opacity: 0.55, depthWrite: false });
 function fireHostile(x, y, z, vx, vz, dmg = 1, o = {}) {
+  if (RF.moon && RF.on) { vx *= 0.7; vz *= 0.7; o = { ...o, life: (o.life || 4) * 2 }; if (o.lay === undefined && S.boss && RF.moon.lay++ % 2) y += 2.1; }
   vx *= D().bspd * (1 + 0.12 * afx('rain')); vz *= D().bspd * (1 + 0.12 * afx('rain'));
   // 有圖就依開槍的敵人換外觀（泡泡、電彈、冰刃、羽毛、橡實，其餘紅色尖刺球）
   const gk = o.mesh === 'bubble' ? 'b_bubble' : hbArt(curBy), dirArt = gk === 'b_ice' || gk === 'b_feather';
@@ -4283,7 +4301,7 @@ function updateHostiles(dt) {
     }
     h.m.position.x += h.vx * dt; h.m.position.z += h.vz * dt; if (h.vy) h.m.position.y += h.vy * dt;
     const p = h.m.position;
-    let gone = h.life <= 0 || boxHit(p.x, p.y, p.z, 0.2);
+    let gone = h.life <= 0 || boxHit(p.x, p.y, p.z, 0.2) || (RF.moon && Math.max(Math.abs(p.x), Math.abs(p.z)) > 21);
     if (!gone) {
       const dx = p.x - P.pos.x, dy = p.y - (P.pos.y + R), dz = p.z - P.pos.z;
       if (dx * dx + dy * dy + dz * dz < (h.slow ? 0.7 : 0.49)) {
@@ -4318,6 +4336,7 @@ function removePath(e) {
 function shockwave(x, z, r, dmg) {
   effect(x, 0.1, z, RED, r, 0.4);
   burst(x, 0.2, z, RED, 12);
+  if (RF.moon && P.pos.y > 1) return;   // 月球：跳著就躲得過
   if (RF.mount) { const d = P.pos.y - gyAt(x, z); if (d > 1 || d < -0.8) return; }   // 山脈：同一層才打得到，跳起來也能躲
   const dx = P.pos.x - x, dz = P.pos.z - z;
   if (Math.hypot(dx, dz) < r) hurtPlayer(dmg, dx, dz);
@@ -4401,7 +4420,7 @@ function spawnEnemy(kind, x, z, elite, opt = {}) {
     e.maxHp = e.hp = Math.max(1, Math.ceil((2 + w * 0.6) * (elite ? 3 : 1) * HPM[kind] * (mut ? 1.25 : 1) * D().hp * (1 + 0.15 * afx('shell'))));
   }
   const base = Math.min(4.4, 1.8 + w * 0.12);
-  e.speed = { hedge: 5.5, bee: 3, boss: 1.2, chick: Math.min(5.6, 3 + w * 0.12), sheep: base * 0.9, turtle: 1.4, mole: base * 0.7, penguin: base * 0.8, seal: base * 0.85, mouse: 11, crab: base * 0.75, puffer: 1.6, squirrel: base * 0.9, raccoon: base * 0.95, owl: 3, goat: base * 1.05, marmot: base * 0.8, arma: base * 0.85, fox: base * 1.05, gull: 3, tent: 0 }[kind] ?? base;
+  e.speed = { hedge: 5.5, bee: 3, boss: 1.2, chick: Math.min(5.6, 3 + w * 0.12), sheep: base * 0.9, turtle: 1.4, mole: base * 0.7, penguin: base * 0.8, seal: base * 0.85, mouse: 11, crab: base * 0.75, puffer: 1.6, squirrel: base * 0.9, raccoon: base * 0.95, owl: 3, jerboa: 1.6, tardi: 1.3, jelly: 2.4, goat: base * 1.05, marmot: base * 0.8, arma: base * 0.85, fox: base * 1.05, gull: 3, tent: 0 }[kind] ?? base;
   if (kind === 'penguin') { e.cd = 2 + Math.random(); e.ts = 'walk'; }
   if (kind === 'seal') e.cd = 2 + Math.random() * 0.6;
   if (kind === 'mouse') { e.ms = 'stop'; e.mt = 0.3 + Math.random() * 0.5; e.mdir = { x: 0, z: 1 }; }
@@ -4429,7 +4448,7 @@ function spawnEnemy(kind, x, z, elite, opt = {}) {
     scene.add(e.shadow);
     e.dcd = 2 + Math.random();
   }
-  if (kind === 'frog' || kind === 'boss' || kind === 'mole') {
+  if (kind === 'frog' || kind === 'boss' || kind === 'mole' || kind === 'jerboa') {
     e.warn = new THREE.Mesh(GEO.warnC, MAT.warn);
     e.warn.rotation.x = -Math.PI / 2;
     e.warn.visible = false;
@@ -4543,6 +4562,7 @@ function hitEnemy(e, dmg, dx = 0, dz = 0, kb = 0, isBullet = false, src = isBull
   if (kb && !e.boss) {
     const L = Math.hypot(dx, dz) || 1;
     e.kb.x += dx / L * kb; e.kb.z += dz / L * kb;
+    if (kb >= 2 && ((RF.moon && RF.on) || e.kind === 'tardi')) moonFloat(e, dx / L, dz / L, kb);
   }
   // 被進位的那一發用黃色字，讓加成看得見
   if (dealt > 0) damageText(e.pos.x + (Math.random() - 0.5) * 0.4 * e.size, e.pos.y + R * e.size * 2.4, e.pos.z, '-' + dealt, dealt > raw + 1e-6 && raw >= 1 ? '#ffe066' : '#ffffff');
@@ -5491,8 +5511,9 @@ function bossPatterns(e) {
   if (e.lv >= 2) p.push(d[1]);
   if (e.lv >= 3) p.push(d[2]);
   // 築壩要配合溪流才好玩，最終魔王與無盡模式的混合頭目改用扇形連射
-  const gen = { quake: 'ring', snow: 'icefall', ram: 'charge', dam: 'volley', gust: 'ring', thunder: 'icefall', roll: 'charge', cups: 'volley', ink: 'icefall' };
+  const gen = { meteor: 'slam', kick: 'volley', flip: 'spiral', quake: 'ring', snow: 'icefall', ram: 'charge', dam: 'volley', gust: 'ring', thunder: 'icefall', roll: 'charge', cups: 'volley', ink: 'icefall' };
   if (e.final || e.mix) return p.map(a => gen[a] || a);
+  if (e.look === 'moonjb' && e.angry) return p.map(a => a === 'volley' ? 'flip' : a);
   return p;
 }
 function bossInterval(e) { return Math.max(e.intFloor || 1.0, 3 - 0.45 * (e.lv - 1)) * (e.angry ? 0.55 : 1) * D().bossInt; }
@@ -5806,7 +5827,7 @@ function separateEnemies() {
 }
 function updateEnemies(dt) {
   const fl = RW.flowers.length > 0;
-  for (const e of enemies.slice()) if (!e.dead) { const px = e.pos.x, pz = e.pos.z; updateEnemy(e, dt); if (fl) flowerBlock(e, px, pz, dt); }
+  for (const e of enemies.slice()) if (!e.dead) { const px = e.pos.x, pz = e.pos.z; updateEnemy(e, dt); if (fl) flowerBlock(e, px, pz, dt); if (RF.moon && RF.on) moonGround(e, dt); }
   separateEnemies();
   if (RF.mount && RF.on) for (const e of enemies) keepIn(e);
   if (RF.isles && RF.on) for (const e of enemies.slice()) isleFall(e);
@@ -7475,8 +7496,8 @@ const RIFT_SPEED = { cart: 3.0 }, ISLE_HP = 10;
 function riftClear() {
   clearCups();
   if (RF.root) dropTree(RF.root);
-  Object.assign(RF, { kind: '', on: false, root: null, floor: 0, isles: null, bumpers: null, holes: null, ball: null, cart: null, tide: null, marks: null, boat: null, drops: [], cups: null, spin: 0, move: false, hold: false, look: null, plan: null, planOn: false, mount: null });
-  ground.position.y = 0; gridPlane.position.y = RF.gridY;
+  Object.assign(RF, { kind: '', on: false, root: null, floor: 0, isles: null, bumpers: null, holes: null, ball: null, cart: null, tide: null, marks: null, boat: null, drops: [], cups: null, spin: 0, move: false, hold: false, look: null, plan: null, planOn: false, mount: null, moon: null });
+  ground.position.y = 0; gridPlane.position.y = RF.gridY; gravK = 1;
   P.pearls = 0; P.pvx = 0; P.pvz = 0; P.isle = null;
   S.goal = null;
   if (RW.orbs) for (const m of RW.orbs) m.visible = false;
@@ -7705,7 +7726,7 @@ function riftLayout(terrain, info) {
 }
 // 每關開始時建立秘境場地與目標
 function riftSetup(info) {
-  const k = info.reg.rift || info.key === 'mountain' ? info.key : '';
+  const k = info.reg.rift || info.key === 'mountain' || info.key === 'moon' ? info.key : '';
   let extra = '';
   // 混沌目標關：走過秘境的那一局，無盡混沌的普通關有三分之一機率帶目標
   if (!k && info.endless && !S.boss && !S.daily) {
@@ -7720,14 +7741,16 @@ function riftSetup(info) {
   else if (k === 'market') { if (!boss) { drawTrack(RF.track.pre); const e = RF.track.pre[RF.track.pre.length - 1]; const fk = RF.track.fork, gl = drawTrack([e, ...RF.track.long], fk ? FORK.long.col : undefined, fk ? 0.9 : undefined), gs = fk ? drawTrack([e, ...RF.track.short], FORK.short.col, 0.9) : null; makeCart(RF.track); RF.cart.lanes = { long: gl, short: gs }; } }
   else if (k === 'beach') { makeTide(st, boss); if (!boss) { makeBoat(st); makeMarks(3); } }
   else if (k === 'mountain') makeMount(boss);
+  else if (k === 'moon') makeMoon(boss);
   else if (extra === 'bump') makeBumpers(1, true);
-  if (!boss && k !== 'sky' && k !== 'mountain') S.goal = { kind: { pinball: 'bump', market: 'cart', beach: 'pearl' }[k] || extra, failed: false, clean: true, rounds: 0, need: k === 'pinball' ? 2 : 1, got: 0, t: 0 };
+  if (!boss && k !== 'sky' && k !== 'mountain' && k !== 'moon') S.goal = { kind: { pinball: 'bump', market: 'cart', beach: 'pearl' }[k] || extra, failed: false, clean: true, rounds: 0, need: k === 'pinball' ? 2 : 1, got: 0, t: 0 };
 }
 function riftTrans(k) { if (RF.root) { RF.root.scale.y = k; if (RF.isles) { ground.position.y = -7 * k; gridPlane.position.y = RF.gridY - 7 * k; } } }
 // 場地變成實心的那一刻
 function riftSolid() {
   if (!RF.root) return;
   RF.on = true; RF.root.scale.y = 1;
+  if (RF.moon) { gravK = MOON_G; if (!S.boss) goalHint('衝刺或攻擊月岩，可以推去砸敵人<br>黑色大坑別踩，把敵人打飛進去直接打倒<br>發亮小洞會把你彈到另一個洞'); }
   if (RF.mount && !S.boss) goalHint('站得比敵人高一層，傷害 +20%<br>菁英踏地時跳起來，或換一層躲');
   if (RF.isles) {
     RF.floor = -9; ground.position.y = -7; gridPlane.position.y = RF.gridY - 7;
@@ -7745,7 +7768,7 @@ const GOAL_TEXT = {
   pearl: '退潮時站在紅色記號上挖珍珠，帶 5 顆回貝殼船'
 };
 const GOAL_SUB = { pinball: '柱子會移動。衝刺撞大鋼珠，它會變成金色幫你點燈', market: '到岔路時，站進紅門或綠門下的圈圈選路', beach: '每次漲潮的方向都不一樣' };
-const BOSS_HINT = { mountain: '山崩站 2 層以上躲，落雪別站 3 層以上<br>引牠撞上山壁，牠會暈 3 秒', sky: '引牠重複砸同一座島，牠會卡在雲裡', pinball: '先點亮幾根柱子，再站到讓預告線變金色的位置', market: '看清楚牠躲進哪個杯子，走過去撞開；杯子會露出尾巴', beach: '漲潮時打斷 3 根觸手，退潮牠就會擱淺' };
+const BOSS_HINT = { moon: '看影子躲隕石跳，踢來的月岩用衝刺撞回去<br>重力反轉時按跳躍，在高低兩層之間切換', mountain: '山崩站 2 層以上躲，落雪別站 3 層以上<br>引牠撞上山壁，牠會暈 3 秒', sky: '引牠重複砸同一座島，牠會卡在雲裡', pinball: '先點亮幾根柱子，再站到讓預告線變金色的位置', market: '看清楚牠躲進哪個杯子，走過去撞開；杯子會露出尾巴', beach: '漲潮時打斷 3 根觸手，退潮牠就會擱淺' };
 let hintT = 0;
 function goalHint(html) { const b = $('goalHint'); if (!b) return; b.innerHTML = html; b.classList.toggle('hide', !html); hintT = html ? 7 : 0; }
 
@@ -7759,6 +7782,7 @@ function updateRift(dt) {
   if (RF.ball) updateBall(dt);
   if (RF.tide) updateTide(dt);
   if (RF.mount) updateMount(dt);
+  if (RF.moon) updateMoon(dt);
   if (RF.plan) { for (const m of RF.plan) if (!RF.planOn) m.visible = false; RF.planOn = false; }
   updateGoalArrow(S.phase === 'fight' && S.goal && !S.goal.failed ? goalTarget() : null);
 }
@@ -8034,7 +8058,7 @@ function riftHurt() { if (P.pearls > 0 && RF.on && RF.kind === 'beach') { P.pear
 function pushPlayer(x, z, v) { const L = Math.hypot(x, z) || 1; P.pvx = x / L * v; P.pvz = z / L * v; }
 function riftPlayerPre(dt) {
   if (P.pvx || P.pvz) { P.pos.x += P.pvx * dt; P.pos.z += P.pvz * dt; const k = Math.exp(-4 * dt); P.pvx *= k; P.pvz *= k; if (Math.hypot(P.pvx, P.pvz) < 0.3) P.pvx = P.pvz = 0; }
-  if (RW.lowG > 0 && !P.slamming) P.vel.y += GRAV * 0.45 * dt;
+  if (RW.lowG > 0 && !P.slamming && gravK === 1) P.vel.y += GRAV * 0.45 * dt;
   // 白兔下落時稍微吸向附近的敵人，手機比較好踩
   if (S.char === 'bunny' && !P.grounded && P.vel.y < 0 && P.dashT <= 0) {
     let b = null, bd = 1.5 + R;
@@ -8079,6 +8103,7 @@ function riftPlayerPost(dt) {
       if (P.hp > 0) P.inv = Math.max(P.inv, 1.5);
     }
   }
+  if (RF.moon && RF.on) moonPlayer(dt);
   if (RF.kind === 'beach' && !RW.orbs) RW.orbs = [0, 1, 2].map(() => { const m = new THREE.Mesh(U3.sph, stdMat(0xffffff, { emissive: 0xffe6f4, emissiveIntensity: 0.5 })); m.scale.setScalar(0.2); scene.add(m); return m; });
   if (RW.orbs) RW.orbs.forEach((m, k) => { m.visible = k < (P.pearls || 0); const a = S.time * 2.4 + k * 2.09; m.position.set(P.pos.x + Math.cos(a) * 0.95, P.pos.y + 1.5, P.pos.z + Math.sin(a) * 0.95); });
   landRing();
@@ -8086,7 +8111,7 @@ function riftPlayerPost(dt) {
 // 落點圈：白兔跳起來時、或在雲海裡跳島時顯示
 let landMesh = null;
 function landRing() {
-  const on = !P.grounded && P.pos.y > 0.3 && S.mode === 'play' && (S.char === 'bunny' || S.weapon === 'mallet' || RF.mount || (RF.isles && RF.on));
+  const on = !P.grounded && P.pos.y > 0.3 && S.mode === 'play' && (S.char === 'bunny' || S.weapon === 'mallet' || RF.mount || RF.moon || (RF.isles && RF.on));
   if (!on) { if (landMesh) landMesh.visible = false; return; }
   if (!landMesh) { landMesh = new THREE.Mesh(GEO.ringU, fxMat(0xffffff, 0.85)); landMesh.rotation.x = -Math.PI / 2; scene.add(landMesh); }
   let y = 0, ok = true;
@@ -8094,17 +8119,17 @@ function landRing() {
   for (const p of plats) if (p.solid && P.pos.x > p.box.min.x && P.pos.x < p.box.max.x && P.pos.z > p.box.min.z && P.pos.z < p.box.max.z && p.h <= P.pos.y + 0.2) y = Math.max(y, p.h);
   landMesh.visible = true; landMesh.position.set(P.pos.x, y + 0.08, P.pos.z); landMesh.scale.setScalar(0.75); landMesh.material.color.setHex(ok ? 0x9bffb0 : 0xff5a3c);
 }
-const jumpV = () => JUMP_V * (S.char === 'bunny' ? 1.095 : 1);
+const jumpV = () => JUMP_V * (S.char === 'bunny' ? 1.095 : 1) * (gravK < 1 ? 0.88 : 1);
 /* ---------- 白兔：踩頭連跳 ---------- */
 function riftStomp(e) {
   if (S.char !== 'bunny' || P.grounded || P.vel.y >= 0 || P.dashT > 0) return false;
   if (P.pos.y < e.pos.y + e.hr * 0.75) return false;
   if (e.boss && (e.st === 'rush' || e.st === 'roll')) return false;
-  if (e.boss && e.stompT > S.time) { P.vel.y = 9; return true; }
+  if (e.boss && e.stompT > S.time) { P.vel.y = gravK < 1 ? 5 : 9; return true; }
   const slam = P.slamming, n = P.combo || 0, dmg = Math.min(6, 2 + n) * (slam ? 2 : 1);
   P.combo = n + 1; e.stompT = S.time + 0.6;
   P.slamming = false; P.airJumped = false; P.bounceCd = 0; P.inv = Math.max(P.inv, 0.18);
-  P.vel.y = slam ? 12.5 : 10; P.airT = 0.31;
+  P.vel.y = (slam ? 12.5 : 10) * (gravK < 1 ? 0.55 : 1); P.airT = 0.31;   // 月球彈得和平常差不多高，連踩節奏才不會拖慢
   impactFx(P.pos.x, P.pos.y, P.pos.z, 0.8); e.squash = 0.16; S.hitstop = Math.max(S.hitstop, 0.04); SND.sfx('jump');
   damageText(P.pos.x, P.pos.y + 2.2, P.pos.z, P.combo > 1 ? `連踩 ×${P.combo}` : '踩！', '#ffe9f4');
   if (e.kind === 'hedge' && !(e.fuse > 0)) e.fuse = 0.35;
@@ -8114,7 +8139,9 @@ function riftStomp(e) {
 // 碰到敵人時的特例；回傳 true 就不照一般接觸傷害處理
 function riftContact(e) {
   if (e.kind === 'goat' && e.gs === 'ram' && P.dashT <= 0) { if (P.inv <= 0) { hurtPlayer(1, e.cdir.x, e.cdir.z); pushPlayer(e.cdir.x, e.cdir.z, 15); P.vel.y = Math.max(P.vel.y, 5); P.grounded = false; e.cd = Math.min(e.cd, 0.05); } return true; }
-  if (e.airb || e.floating || e.daze > 0) return P.dashT <= 0;
+  if (e.boss && e.st === 'metAim') return true;
+  if (e.airb || e.floating || e.daze > 0 || (e.mf > 0 && !e.ball)) return P.dashT <= 0;
+  if (e.ball) return P.dashT <= 0 && Math.hypot(e.kb.x, e.kb.z) < 5;
   if (e.kind === 'gull' && P.dashT <= 0 && P.pearls > 0 && e.gs === 'dive' && P.inv <= 0) {
     const n = Math.min(P.pearls, e.mut === 'B' ? 2 : 1); P.pearls -= n; e.pearl = n; e.gs = 'flee'; e.gt = 5; if (S.goal) S.goal.clean = false;
     damageText(P.pos.x, P.pos.y + 2.4, P.pos.z, '珍珠被叼走了！', '#ff9a9a'); SND.sfx('hurt'); return true;
@@ -8124,6 +8151,7 @@ function riftContact(e) {
 }
 // 玩家落地
 function riftLand(air) {
+  if (RF.moon && RF.on) moonLand();
   if (P.combo >= 3) { const r = 2.6 + 0.25 * Math.min(6, P.combo); pushWave(P.pos.x, P.pos.z, r, 3, 12, 0xfff2b0); SND.sfx('boom'); }
   P.combo = 0;
   P.isleHit = !RF.isles || !RF.on ? 0 : P.slamming ? 5 : P.dive ? 3 : S.ult && S.ult.kind === 'pulse' ? 0 : air > 0.25 ? P.wasAir2 || S.weapon === 'mallet' ? 2 : 1 : 0;
@@ -8132,6 +8160,7 @@ function riftLand(air) {
 }
 function riftDashStart() {
   P.bn = 0;
+  if (RF.moon) P.pvx = P.pvz = 0;   // 被打飄時，衝刺可以煞車
   if (S.weapon === 'quill') recallQuills(S.evolved && P.shield ? 2 : 1);
 }
 
@@ -8173,17 +8202,18 @@ const keepIn = e => { const m = 19.9 - R * e.size; e.pos.x = clamp(e.pos.x, -m, 
 // 被打飛或在低重力裡：不能行動。回傳 true 表示這一幀已經處理完
 function riftStatus(e, dt) {
   if (e.boss) return false;
+  if (e.mf > 0 && !(RW.lowG > 0)) return moonDrift(e, dt);
   if ((RW.lowG > 0 || e.airb > 0) && e.fs === 'glide') { e.fs = 'perch'; e.cd = 1; e.coreG.scale.setScalar(1); }
   if (RW.lowG > 0 && !e.under && !e.high && e.gs !== 'hide' && !e.fake) {
     const px = e.pos.x, pz = e.pos.z; e.floating = true; e.kb.multiplyScalar(Math.exp(-3 * dt)); e.flash = Math.max(0, e.flash - dt);
-    e.pos.x = clamp(e.pos.x + e.kb.x * dt, -18.8, 18.8); e.pos.z = clamp(e.pos.z + e.kb.z * dt, -18.8, 18.8); e.pos.y += ((RF.mount ? gyAt(e.pos.x, e.pos.z) : 0) + 2 + 0.3 * Math.sin(S.time * 3 + px) - e.pos.y) * Math.min(1, dt * 3);
+    e.pos.x = clamp(e.pos.x + e.kb.x * dt, -18.8, 18.8); e.pos.z = clamp(e.pos.z + e.kb.z * dt, -18.8, 18.8); e.pos.y += ((RF.mount ? gyAt(e.pos.x, e.pos.z) : 0) + (gravK < 1 ? 3.6 : 2) + 0.3 * Math.sin(S.time * 3 + px) - e.pos.y) * Math.min(1, dt * 3);
     e.vel.set(0, 0, 0); if (e.warn) e.warn.visible = false; if (e.shadow) e.shadow.position.set(e.pos.x, 0.05, e.pos.z);
     sync(e, dt, px, pz, 0, 0); return true;
   }
   if (e.floating) {
     e.floating = false;
     if (e.fly) { hitEnemy(e, A.ultDmg * 1.5, 0, 0, 0, false, 'ult'); return true; }
-    e.vel.set(0, -14, 0); e.airb = 0.2; e.landDmg = 2; e.fallHit = A.ultDmg * 1.5; e.grounded = false;
+    e.vel.set(0, -14, 0); e.airb = 0.2; e.landDmg = 2; e.fallHit = A.ultDmg * (gravK < 1 ? 2 : 1.5); e.grounded = false;
   }
   if (e.leap) {
     const px = e.pos.x, pz = e.pos.z; e.flash = Math.max(0, e.flash - dt); e.kb.multiplyScalar(Math.exp(-2 * dt));
@@ -8195,7 +8225,7 @@ function riftStatus(e, dt) {
     e.airb += dt; const px = e.pos.x, pz = e.pos.z; e.kb.multiplyScalar(Math.exp(-2 * dt)); e.flash = Math.max(0, e.flash - dt);
     e.vel.x = e.kb.x; e.vel.z = e.kb.z; physics(e, dt); keepIn(e); sync(e, dt, px, pz, 0, 0); e.coreG.rotation.z += dt * 9;
     if ((e.grounded && e.airb > 0.12) || e.airb > 3) {
-      e.airb = 0; e.coreG.rotation.z = 0; const hit = e.landDmg || 0, self = e.fallHit || 1, fromUlt = !!e.fallHit; e.fallHit = 0; e.landDmg = 0;
+      e.airb = 0; e.landed = S.time + 0.05; e.coreG.rotation.z = 0; const hit = e.landDmg || 0, self = e.fallHit || 1, fromUlt = !!e.fallHit; e.fallHit = 0; e.landDmg = 0;
       effect(e.pos.x, 0.1, e.pos.z, 0xffe9b0, 1.8, 0.3); burst(e.pos.x, 0.2, e.pos.z, 0xe8d8b0, 6);
       for (const o of enemies.slice()) if (o !== e && targetable(o) && !o.airb && !o.fly && Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z) < 1.4 + o.hr) hitEnemy(o, hit, o.pos.x - e.pos.x, o.pos.z - e.pos.z, 6, false, 'weapon');
       hitEnemy(e, self, 0, 0, 0, false, fromUlt ? 'ult' : 'weapon');
@@ -8306,7 +8336,7 @@ function updateTent(e, dt, ux, uz, d, px, pz, dx, dz) {
   if (e.cd <= 0) { e.cd = 1.9; if (d < 7) addHazard(P.pos.x, P.pos.z, 1.5, 0.8, 1, 'lob', { from: e.pos.clone() }); }
   physics(e, dt); sync(e, 0, px, pz, dx, dz); foeGlow(e, e.cd < 0.4);
 }
-const RIFT_AI = { goat: updateGoat, marmot: updateMarmot, flysq: updateFlysq, arma: updateArma, fox: updateFox, gull: updateGull, tent: updateTent };
+const RIFT_AI = { jerboa: updateJerboa, tardi: updateTardi, jelly: updateJelly, goat: updateGoat, marmot: updateMarmot, flysq: updateFlysq, arma: updateArma, fox: updateFox, gull: updateGull, tent: updateTent };
 // 青蛙跳的速度：在雲海裡對準最近的島，其他地方照原本的距離
 function frogHop(px, pz, ux, uz, d) {
   if (!RF.isles || !RF.on) return { x: ux * 5, z: uz * 5 };
@@ -8316,6 +8346,7 @@ function frogHop(px, pz, ux, uz, d) {
 function riftSpot(kind, x, z) {
   if (!RF.root) return { x, z };
   if (RF.mount) return mountSpot(kind, x, z);
+  if (RF.moon) return moonSpot(kind, x, z);
   if (RF.isles) {
     if ((ENEMY_DATA[kind] || {}).fly) return { x, z };
     let p = islePoint(x, z, kind === 'boss' ? 2 : 1);
@@ -8330,6 +8361,8 @@ function riftSpot(kind, x, z) {
 function riftSpawn(e) {
   if (e.kind === 'flysq') { e.fs = 'perch'; e.cd = 0.8 + Math.random(); }
   if (e.kind === 'goat') { e.gs = 'walk'; e.cd = 1.2 + Math.random(); }
+  if (e.kind === 'jerboa') { e.gs = 'rest'; e.cd = 0.8 + Math.random(); }
+  if (e.kind === 'jelly') { e.cd = 1.5 + Math.random() * 1.5; e.ang = Math.random() * 6.28; }
   if (e.kind === 'marmot') e.cd = 1.5 + Math.random() * 1.5;
   if (RF.mount && e.elite) e.stT = 2.5 + Math.random() * 1.5;
   if (e.kind === 'arma') { e.as = 'walk'; e.cd = 1.4 + Math.random(); }
@@ -8412,7 +8445,8 @@ function riftBossStart(e, a, ux, uz) {
   } else if (a === 'ink') {
     e.st = 'icefall'; e.t2 = 1.3; const n = 4 + e.lv + (e.angry ? 2 : 0);
     for (let i = 0; i < n; i++) addHazard(clamp(P.pos.x + (i ? rnd(-5, 5) : 0), -18.5, 18.5), clamp(P.pos.z + (i ? rnd(-5, 5) : 0), -18.5, 18.5), 1.5, 1 + i * 0.12, 1, 'lob', { from: e.pos.clone(), ink: true });
-  } else if (a === 'quake' || a === 'snow') mountSky(e, a);
+  } else if (a === 'meteor' || a === 'kick' || a === 'flip') moonStart(e, a);
+  else if (a === 'quake' || a === 'snow') mountSky(e, a);
   else if (a === 'ram') { e.st = 'ramWind'; e.t2 = e.angry ? 0.8 : 1; e.cdir = { x: ux, z: uz }; e.reps = e.angry ? 1 : 0; makePath(e); updatePath(e); }
   else if (a === 'roll') { e.st = 'rollWind'; e.t2 = e.angry ? 1.0 : 1.4; e.cdir = { x: ux, z: uz }; e.gold = false; e.goldB = null; }
   else if (a === 'cups') {
@@ -8454,6 +8488,7 @@ function riftBoss(e, dt, ux, uz, d) {
   }
   if (e.st === 'cups') { updateCups(e, dt); return true; }
   if (RF.mount && mountBoss(e, dt, ux, uz)) return true;
+  if (RF.moon && moonBoss(e, dt, ux, uz)) return true;
   return false;
 }
 function aimRoll(e) { const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, L = Math.hypot(dx, dz) || 1; e.cdir = { x: dx / L, z: dz / L }; }
@@ -8506,7 +8541,7 @@ const sharedMat = (k, f) => wMat[k] || (wMat[k] = f());
 function discMesh(big) {
   const g = new THREE.Group(), a = sharedMat('disc', () => stdMat(0xff5a4a, { emissive: 0x7a1a10, emissiveIntensity: 0.5 })), b = sharedMat('disc2', () => stdMat(0xffffff));
   part(g, U3.cyl, a, 0, 0, 0, 0.5, 0.12, 0.5); part(g, U3.tor, b, 0, 0, 0, 0.42).rotation.x = Math.PI / 2; part(g, U3.cyl, b, 0, 0.02, 0, 0.18, 0.14, 0.18);
-  if (big) g.scale.setScalar(4.6); scene.add(g); return g;
+  if (big) g.scale.setScalar(3.9); scene.add(g); return g;
 }
 const discDmg = () => A.discD * (1 + A.discK * (RW.combo || 0));
 function setDiscs(n) {
@@ -8514,6 +8549,7 @@ function setDiscs(n) {
   while (RW.discs.length > n) { const d = RW.discs.pop(); scene.remove(d.m); scene.remove(d.ring); d.ring.material.dispose(); }
 }
 function discHit(d, r, dmg) {
+  if (RF.moon) for (const k of RF.moon.rocks) if (!(k.bt > S.time) && Math.hypot(k.x - d.x, k.z - d.z) < r + 0.8 && Math.abs(k.y - d.y) < 1.6) { k.bt = S.time + 0.3; pushMoonRock(k, d.dx, d.dz, 12); }
   for (const e of enemies.slice()) {
     if (!targetable(e) || d.hit.get(e) > S.time) continue;
     if (Math.hypot(e.pos.x - d.x, e.pos.z - d.z) > r + e.hr || Math.abs(e.pos.y + e.hr - d.y) > 1.6 + e.hr) continue;
@@ -8584,9 +8620,10 @@ function plantSeed(x, z, big) {
 }
 function wither(i, boom) {
   const f = RW.flowers[i]; scene.remove(f.g); RW.flowers.splice(i, 1); burst(f.x, f.y + 0.8, f.z, 0xffc93a, 8);
-  if (boom && S.evolved) { pushDmg(f.x, f.z, 2.6, 4, 10, 'weapon'); effect(f.x, 0.1, f.z, 0xffb04a, 2.8, 0.35); SND.sfx('boom'); }
+  if (boom && S.evolved) { pushDmg(f.x, f.z, 2.6, 4, 10, 'weapon', true); effect(f.x, 0.1, f.z, 0xffb04a, 2.8, 0.35); SND.sfx('boom'); }
 }
-function pushDmg(x, z, r, dmg, kb, src) { for (const e of enemies.slice()) if (targetable(e) && lvl(e.pos.y, RF.mount ? gyAt(x, z) : 0) < 3 && Math.hypot(e.pos.x - x, e.pos.z - z) <= r + e.hr) hitEnemy(e, dmg, e.pos.x - x, e.pos.z - z, kb, false, src); }
+// cap：打頭目時和子彈共用每秒受傷上限
+function pushDmg(x, z, r, dmg, kb, src, cap) { moonBlast(x, z, r, kb); for (const e of enemies.slice()) if (targetable(e) && lvl(e.pos.y, RF.mount ? gyAt(x, z) : 0) < 3 && Math.hypot(e.pos.x - x, e.pos.z - z) <= r + e.hr) hitEnemy(e, dmg, e.pos.x - x, e.pos.z - z, kb, !!(cap && e.boss), src); }
 function plantNew(x, z) { while (RW.flowers.length >= A.seedN) wither(0, true); plantSeed(clamp(x, -18.8, 18.8), clamp(z, -18.8, 18.8)); }
 function updateSeed(dt, fz) {
   if (S.phase !== 'fight') return;
@@ -8604,7 +8641,7 @@ function updateSeeds(dt) {
     s.m.position.set(s.x0 + (s.x - s.x0) * k, s.y0 * (1 - k) + (RF.mount ? gyAt(s.x, s.z) * k : 0) + 0.2 + Math.sin(Math.PI * k) * 2, s.z0 + (s.z - s.z0) * k); s.m.rotation.x += dt * 14;
     if (k < 1) continue;
     scene.remove(s.m); RW.seeds.splice(i, 1); burst(s.x, 0.3, s.z, 0xa8743c, 6);
-    pushDmg(s.x, s.z, 0.9, A.seedD + 1, 2, 'weapon');
+    pushDmg(s.x, s.z, 0.9, A.seedD + 1, 2, 'weapon', true);
     const L = Math.hypot(s.x0 - s.x, s.z0 - s.z) || 1; plantNew(s.x + (s.x0 - s.x) / L * 1.1, s.z + (s.z0 - s.z) / L * 1.1);
   }
 }
@@ -8618,10 +8655,10 @@ function flowerBlock(e, px, pz, dt) {
     const m = (big ? 1.05 : 0.5) + Math.min(e.hr, 1.3) * 0.8, dx = e.pos.x - f.x, dz = e.pos.z - f.z, d = Math.hypot(dx, dz) || 0.01; if (d >= m) continue;
     const nx = dx / d, nz = dz / d;
     if (v > 8 && !e.under) {
-      if (e.flCd > S.time) continue; e.flCd = S.time + 0.5;
+      if (e.flCd > S.time) continue; e.flCd = S.time + (e.boss ? 1.5 : 0.5);
       burst(f.x, f.y + 0.7, f.z, 0xffc93a, 10, true); SND.sfx('hit'); damageText(e.pos.x, e.pos.y + e.hr * 2 + 0.4, e.pos.z, '撞到花！', '#ffe14d');
       if (!big) wither(i, true);
-      hitEnemy(e, big ? 3 + A.ultDmg : 2 + 2 * A.seedD, nx, nz, 9, false, big ? 'ult' : 'weapon');
+      hitEnemy(e, big ? 3 + A.ultDmg : 2 + 2 * A.seedD, nx, nz, 9, !!e.boss, big ? 'ult' : 'weapon');
       if (!e.dead && !e.boss) e.stun = Math.max(e.stun || 0, 0.35);
       if (e.dead) return; continue;
     }
@@ -8710,7 +8747,7 @@ function updateMallet(dt, fz) {
   if (!b) return;
   P.atkT = 1.2 * fz; const an = Math.atan2(b.pos.x - P.pos.x, b.pos.z - P.pos.z), hx = P.pos.x + Math.sin(an) * 1.5, hz = P.pos.z + Math.cos(an) * 1.5; RW.swing = 0.25; RW.sa = an; SND.sfx('shotgun');
   effect(hx, 0.1, hz, 0xfff2b0, 1.7, 0.25); burst(hx, 0.3, hz, 0xffe9b0, 10, true); S.shake = Math.max(S.shake, 0.12);
-  const hit = new Set(); throwMoon(hx, hz, an, hit);
+  const hit = new Set(); throwMoon(hx, hz, an, hit); moonBlast(hx, hz, 1.5, 14);
   for (const e of enemies.slice()) if (targetable(e) && lvl(e.pos.y, P.pos.y) < 2.6 && Math.hypot(e.pos.x - hx, e.pos.z - hz) < 1.5 + e.hr) { hit.add(e); launch(e, 6 + 0.8 * T.malL, 1 + T.malL); hitEnemy(e, A.malD, Math.sin(an), Math.cos(an), 7, false, 'weapon'); }
 }
 // 月牙波：從槌子往前飛 5 格，傷害是搗擊的一半，沿路擋掉敵方子彈
@@ -8728,7 +8765,7 @@ function updateMoons(dt) {
   }
 }
 function smashAt(x, z, r, dmg, vy) {
-  effect(x, 0.1, z, 0xfff2b0, r, 0.35);
+  effect(x, 0.1, z, 0xfff2b0, r, 0.35); moonBlast(x, z, r, 14);
   for (const e of enemies.slice()) if (targetable(e) && lvl(e.pos.y, P.pos.y) < 2.6 && Math.hypot(e.pos.x - x, e.pos.z - z) < r + e.hr) { if (vy) launch(e, vy, 2 + T.malL); hitEnemy(e, dmg, e.pos.x - x, e.pos.z - z, 6, false, 'weapon'); }
 }
 function malletSmash() {
@@ -8753,7 +8790,7 @@ const RULT = {
     effect(P.pos.x, 0.1, P.pos.z, 0x2fd6a0, 6, 0.4); burst(P.pos.x, P.pos.y + 1, P.pos.z, 0x2fd6a0, 24, true); S.shake = Math.max(S.shake, 0.25);
     RW.qUlt = 1.15; clearHostilesNear(P.pos.x, P.pos.z, A.ultRange); },
   // 月球重力：5 秒內小兵浮空不能行動，時間到重重摔下
-  mallet() { RW.lowG = 5; if (P.grounded) { P.vel.y = 11; P.grounded = false; } effect(P.pos.x, 0.1, P.pos.z, 0xfff2b0, 12, 0.8); clearHostilesNear(P.pos.x, P.pos.z, A.ultRange * 1.2); }
+  mallet() { RW.lowG = 5; if (P.grounded) { P.vel.y = gravK < 1 ? 8 : 11; P.grounded = false; } effect(P.pos.x, 0.1, P.pos.z, 0xfff2b0, 12, 0.8); clearHostilesNear(P.pos.x, P.pos.z, A.ultRange * 1.2); }
 };
 const GIANT_R = 14, GIANT_V = 20;
 // 挑下一個目標：近的優先，但偏好在目前飛行方向前方的，路線才會順順地繞過去
@@ -8781,7 +8818,7 @@ function updateRiftWeapons(dt) {
   for (let i = RW.rings.length - 1; i >= 0; i--) { const r = RW.rings[i]; r.t -= dt; if (r.t <= 0) { RW.rings.splice(i, 1); smashAt(r.x, r.z, r.r, A.malD * 0.6, 0); SND.sfx('boom'); } }
   const g = RW.giant;
   if (g) {
-    g.t -= dt; g.glide -= dt; const pd = Math.hypot(P.pos.x - g.x, P.pos.z - g.z), big = 1 + 0.12 * g.lv, rr = 2.2 * big;
+    g.t -= dt; g.glide -= dt; const pd = Math.hypot(P.pos.x - g.x, P.pos.z - g.z), big = 1 + 0.12 * g.lv, rr = 1.95 * big;
     const up = n => { g.lv = Math.min(6, g.lv + n); };
     if (g.tgt && (g.tgt.dead || !targetable(g.tgt))) g.tgt = null;
     if (!g.tgt && g.glide <= 0) { g.tgt = giantNext(g, g.last); g.tt = 0; }
@@ -8793,7 +8830,7 @@ function updateRiftWeapons(dt) {
     const cur = Math.atan2(g.dz, g.dx), da = Math.atan2(wz, wx) - cur, a2 = cur + clamp(Math.atan2(Math.sin(da), Math.cos(da)), -w * dt, w * dt); g.dx = Math.cos(a2); g.dz = Math.sin(a2);
     g.x = clamp(g.x + g.dx * GIANT_V * dt, -18.3, 18.3); g.z = clamp(g.z + g.dz * GIANT_V * dt, -18.3, 18.3);
     g.y += ((RF.mount ? Math.max(gyAt(g.x, g.z), g.tgt ? g.tgt.pos.y : 0) : 0) + 0.8 - g.y) * Math.min(1, dt * 10);
-    g.m.rotation.y += dt * (14 + g.lv * 3); g.m.scale.setScalar(4.4 * big); g.m.position.set(g.x, g.y, g.z); trail(g.x, g.y + 0.2, g.z, 0xffb04a); trail(g.x - g.dx, g.y, g.z - g.dz, 0xff5a4a);
+    g.m.rotation.y += dt * (14 + g.lv * 3); g.m.scale.setScalar(3.9 * big); g.m.position.set(g.x, g.y, g.z); trail(g.x, g.y + 0.2, g.z, 0xffb04a); trail(g.x - g.dx, g.y, g.z - g.dz, 0xff5a4a);
     // 從玩家身邊經過就算接住：再大一級
     if (g.n > 0 && pd < 1.9 + 0.2 * g.lv) { up(1); g.n = 0; SND.sfx('item'); burst(P.pos.x, P.pos.y + 1.2, P.pos.z, 0xffe14d, 14, true); damageText(P.pos.x, P.pos.y + 2.4, P.pos.z, '接住！再變大', '#ffe14d'); }
     for (const e of enemies.slice()) if (targetable(e) && !(g.hit.get(e) > S.time) && (RF.mount ? Math.abs(e.pos.y - g.y + 0.8) < 2.2 : e.pos.y < 3) && Math.hypot(e.pos.x - g.x, e.pos.z - g.z) < rr + e.hr) {
@@ -9008,10 +9045,243 @@ function mountBoss(e, dt, ux, uz) {
   }
   return false;
 }
+/* ================================================================
+   月面坑洞：重力四成。被打中的東西會飄走，月岩和坑洞敵我共用
+   ================================================================ */
+const MOON_G = 0.4, PIT_R = 2.1, ROCK_R = 0.8, HOLE_COL = [0x4de8ff, 0xffd84d, 0xff7ae0];
+function moonLayout() { const res = []; placeBoxes(res, 4, () => [rnd(2.4, 3.4), rnd(2.4, 3.4)], 1.4, 5); return res; }
+// 找一個離平台、坑洞和出生點都夠遠的位置
+function moonFree(r, gap, list, lim = 15.5) {
+  for (let k = 0; k < 400; k++) {
+    const x = rnd(-lim, lim), z = rnd(-lim, lim), g = k < 250 ? gap : gap * 0.5; if (Math.hypot(x, z) < 4 + r) continue;
+    if (list.some(o => Math.hypot(o.x - x, o.z - z) < o.r + r + g)) continue;
+    if (S.newPlats && S.newPlats.some(p => x > p.box.min.x - r - 0.8 && x < p.box.max.x + r + 0.8 && z > p.box.min.z - r - 0.8 && z < p.box.max.z + r + 0.8)) continue;
+    return { x, z, r };
+  }
+  return null;
+}
+function makePit(x, z, r, t) {
+  const g = new THREE.Group(); RF.root.add(g); flat(g, GEO.zoneC, matBasic(0x07080f), 0, 0.045, 0, r); flat(g, GEO.ringU, matBasic(0x5b5d6c), 0, 0.05, 0, r * 1.14);
+  part(g, U3.tor, stdMat(0x777989, { roughness: 1 }), 0, 0.02, 0, r * 1.05, r * 1.05, 1.6).rotation.x = Math.PI / 2; g.position.set(x, 0, z);
+  const p = { x, z, r, g, t: t || 0 }; RF.moon.pits.push(p); return p;
+}
+function makeMoon(boss) {
+  const M = RF.moon = { pits: [], holes: [], rocks: [], lay: 0, cam: 0, flip: 0, high: false, planes: null, top: 0, boss }, all = [];
+  for (let k = 0; k < (boss ? 2 : 3); k++) { const p = moonFree(PIT_R, 2.5, all, 14.5); if (p) { all.push(p); makePit(p.x, p.z, PIT_R); } }
+  for (let k = 0; k < 3; k++) {
+    // 一對小洞要隔得夠遠才有意義
+    const a = moonFree(0.95, 1.6, all, 16.5); if (!a) continue; all.push(a); let b = null; for (let j = 0; j < 40; j++) { const q = moonFree(0.95, 1.6, all, 16.5); if (q && (!b || Math.hypot(q.x - a.x, q.z - a.z) > Math.hypot(b.x - a.x, b.z - a.z))) b = q; if (b && Math.hypot(b.x - a.x, b.z - a.z) > 16) break; }
+    if (!b) { all.pop(); continue; } all.push(b);
+    const mk = o => { const g = new THREE.Group(); RF.root.add(g); g.position.set(o.x, 0, o.z); flat(g, GEO.zoneC, matBasic(0x10131f), 0, 0.045, 0, 0.95); const rim = flat(g, GEO.ringU, fxMat(HOLE_COL[k], 0.9), 0, 0.06, 0, 1.2); part(g, U3.tor, matBasic(HOLE_COL[k]), 0, 0.06, 0, 1.05, 1.05, 1.1).rotation.x = Math.PI / 2; const h = { x: o.x, z: o.z, r: 0.95, g, rim, cd: 0, to: null }; M.holes.push(h); return h; };
+    const h1 = mk(a), h2 = mk(b); h1.to = h2; h2.to = h1;
+  }
+  for (let k = 0; k < 5; k++) { const p = moonFree(ROCK_R, 1.2, all, 15) || { x: rnd(-12, 12), z: rnd(-12, 12) }; newMoonRock(p.x, p.z); all.push({ x: p.x, z: p.z, r: ROCK_R }); }
+}
+function newMoonRock(x, z) {
+  const g = new THREE.Group(), mat = stdMat(0xd8d4c4, { roughness: 1 }); part(g, U3.sph, mat, 0, 0, 0, ROCK_R); for (let k = 0; k < 5; k++) part(g, U3.sph, mat, Math.cos(k * 1.26) * 0.5, Math.sin(k * 2.1) * 0.5, Math.sin(k * 1.26) * 0.5, 0.42);
+  RF.root.add(g); const k = { x, y: 1, z, vx: 0, vz: 0, g, mat, own: '', safe: 0, bt: 0, ph: Math.random() * 6, hit: new Map() }; RF.moon.rocks.push(k); return k;
+}
+function pushMoonRock(k, dx, dz, v, own = 'me') {
+  const L = Math.hypot(dx, dz) || 1; k.vx += dx / L * v; k.vz += dz / L * v; const q = Math.hypot(k.vx, k.vz), m = own === 'boss' ? 17 : 20; if (q > m) { k.vx *= m / q; k.vz *= m / q; }
+  k.own = own; if (own === 'me') k.safe = 1.2; k.held = null;
+}
+function moonBlast(x, z, r, kb) { if (!RF.moon || kb < 4) return; for (const k of RF.moon.rocks) if (Math.hypot(k.x - x, k.z - z) < r + ROCK_R) pushMoonRock(k, k.x - x || 0.1, k.z - z, Math.min(16, kb)); }
+const inPit = (x, z, m = 0) => RF.moon && RF.moon.pits.find(p => Math.hypot(p.x - x, p.z - z) < p.r + m);
+function updateMoon(dt) {
+  const M = RF.moon, fight = S.phase === 'fight';
+  for (const h of M.holes) { h.cd = Math.max(0, h.cd - dt); h.rim.material.opacity = h.cd > 0 ? 0.25 : 0.6 + 0.35 * Math.sin(S.time * 4); h.rim.scale.setScalar(1.2 + 0.08 * Math.sin(S.time * 4)); }
+  for (let i = M.pits.length - 1; i >= 0; i--) { const p = M.pits[i]; if (!p.t) continue; p.t -= dt; p.g.scale.setScalar(clamp(p.t * 2, 0.01, 1)); if (p.t <= 0) { RF.root.remove(p.g); M.pits.splice(i, 1); } }
+  // 道具落在坑裡就慢慢推出來，撿得到
+  for (const it of items) { const p = inPit(it.g.position.x, it.g.position.z, 0.6); if (p) { const dx = it.g.position.x - p.x || 0.1, dz = it.g.position.z - p.z, L = Math.hypot(dx, dz); it.g.position.x += dx / L * 3 * dt; it.g.position.z += dz / L * 3 * dt; } }
+  for (const k of M.rocks) {
+    k.safe = Math.max(0, k.safe - dt); let v = Math.hypot(k.vx, k.vz); const f = Math.exp(-(v > 5 ? 0.28 : 0.8) * dt); k.vx *= f; k.vz *= f;
+    if (k.held) { k.g.position.set(k.x, k.y, k.z); k.g.rotation.x += dt * 9; continue; }
+    k.x += k.vx * dt; k.z += k.vz * dt; const lim = 20 - ROCK_R;
+    if (Math.abs(k.x) > lim) { k.x = clamp(k.x, -lim, lim); k.vx = -Math.sign(k.x) * Math.abs(k.vx) * 0.9; } if (Math.abs(k.z) > lim) { k.z = clamp(k.z, -lim, lim); k.vz = -Math.sign(k.z) * Math.abs(k.vz) * 0.9; }
+    for (const p of plats) if (p.solid) { const cx = clamp(k.x, p.box.min.x, p.box.max.x), cz = clamp(k.z, p.box.min.z, p.box.max.z), dx = k.x - cx, dz = k.z - cz, d = Math.hypot(dx, dz); if (d < ROCK_R) { let nx, nz; if (d > 1e-3) { nx = dx / d; nz = dz / d; k.x = cx + nx * ROCK_R; k.z = cz + nz * ROCK_R; } else { const ex = k.x - (p.box.min.x + p.box.max.x) / 2, ez = k.z - (p.box.min.z + p.box.max.z) / 2, sx = (p.box.max.x - p.box.min.x) / 2 - Math.abs(ex), sz = (p.box.max.z - p.box.min.z) / 2 - Math.abs(ez); if (sx < sz) { nx = Math.sign(ex) || 1; nz = 0; k.x += nx * (sx + ROCK_R); } else { nx = 0; nz = Math.sign(ez) || 1; k.z += nz * (sz + ROCK_R); } } const q = k.vx * nx + k.vz * nz; if (q < 0) { k.vx -= 1.9 * q * nx; k.vz -= 1.9 * q * nz; } } }
+    for (const o of M.rocks) if (o !== k && !o.held) { const dx = o.x - k.x, dz = o.z - k.z, d = Math.hypot(dx, dz) || 0.01; if (d < ROCK_R * 2) { const nx = dx / d, nz = dz / d, q = (k.vx - o.vx) * nx + (k.vz - o.vz) * nz, ov = (ROCK_R * 2 - d) / 2; k.x -= nx * ov; k.z -= nz * ov; o.x += nx * ov; o.z += nz * ov; if (q > 0) { k.vx -= q * nx; k.vz -= q * nz; o.vx += q * nx; o.vz += q * nz; if (q > 3) { o.own = k.own; o.safe = k.safe; } } } }
+    v = Math.hypot(k.vx, k.vz); const hot = v > 5; k.y = 1 + 0.15 * Math.sin(S.time * 1.7 + k.ph);
+    k.g.position.set(k.x, k.y, k.z); k.g.rotation.x += dt * (0.3 + v * 0.5); k.g.rotation.z += dt * 0.2;
+    k.mat.emissive.setHex(!hot ? 0 : k.own === 'me' ? 0x8a6200 : 0x8a1a10); if (hot && Math.random() < 0.4) trail(k.x, k.y, k.z, k.own === 'me' ? 0xffd54a : 0xff5a3c);
+    if (!fight) continue;
+    // 衝刺撞月岩：朝衝刺方向飛；頭目就在那個方向附近時會幫忙瞄準
+    if (Math.hypot(P.pos.x - k.x, P.pos.z - k.z) < ROCK_R + R + 0.15 && Math.abs(P.pos.y + R - k.y) < 1.5) {
+      if (P.dashT > 0) { if (k.bt <= S.time) {
+        k.bt = S.time + 0.3; let dx = P.dashDir.x, dz = P.dashDir.z, best = 0.8; for (const e of enemies) if (targetable(e) && !(e.fly && e.pos.y > 3)) { const ex = e.pos.x - k.x, ez = e.pos.z - k.z, L = Math.hypot(ex, ez) || 1, c = (ex * P.dashDir.x + ez * P.dashDir.z) / L + (e.boss ? 0.08 : 0); if (L < 16 && c > best) { best = c; dx = ex / L; dz = ez / L; } }
+        k.vx = k.vz = 0; pushMoonRock(k, dx, dz, 20); k.hit.clear(); SND.sfx('clink'); impactFx(k.x, k.y, k.z, 0.9); S.shake = Math.max(S.shake, 0.15); } }
+      else if (hot && k.safe <= 0) { if (P.inv <= 0) { curBy = '月岩'; hurtPlayer(1, k.vx, k.vz); k.vx *= -0.4; k.vz *= -0.4; } }
+      else if (!hot) { const dx = k.x - P.pos.x, dz = k.z - P.pos.z, L = Math.hypot(dx, dz) || 1; k.vx += dx / L * 14 * dt; k.vz += dz / L * 14 * dt; }
+    }
+    if (hot) for (const e of enemies.slice()) {
+      if (!targetable(e) || k.hit.get(e) > S.time || Math.hypot(e.pos.x - k.x, e.pos.z - k.z) > ROCK_R + e.hr + 0.1 || e.pos.y > (e.fly ? 3.4 : 2.4)) continue;
+      if (e.boss && k.own === 'boss') continue; k.hit.set(e, S.time + 0.8);
+      hitEnemy(e, 4, k.vx, k.vz, 12, false, 'field'); SND.sfx('clink'); k.vx *= 0.75; k.vz *= 0.75;
+      if (e.boss && !e.dead) { k.vx *= -0.5; k.vz *= -0.5; if (k.own === 'me' && k.kick && e.look === 'moonjb' && !(e.daze > 0) && !e.noPhys) { k.kick = false; dazeBoss(e, 2); } }
+    }
+  }
+  // 重力反轉
+  if (M.flip > 0) {
+    M.flip -= dt; const hi = 3.7, lo = 1.1; for (const e of enemies) if (!e.boss && !e.fly && e.state === 'live' && !e.dead) e.mf = Math.max(e.mf || 0, 0.1);
+    if (M.flip <= 0) { M.flipEnd(); }
+    else { const ty = M.high ? hi : lo; P.vel.y = clamp((ty - P.pos.y) * 9, -14, 14) + GRAV * gravK * dt; P.grounded = false; P.slamming = false; }
+  }
+  if (M.planes) for (const p of M.planes) { p.w = Math.max(0, p.w - dt); p.m.visible = p.w > 0; p.m.material.opacity = 0.12 + 0.16 * Math.abs(Math.sin(S.time * 16)); }
+}
+// 被擊退：小兵飄起來 1 秒不能攻擊；隔一陣子才會再被打飄，連射武器才不會把敵人一直定在空中
+function moonFloat(e, x, z, kb) {
+  if (e.dead || e.boss || e.fake || e.under || e.fly || e.kind === 'owl' || e.sw > 0) return;
+  const t = e.kind === 'tardi', on = RF.moon && RF.on, m = on ? 0.8 : 0.3; e.kb.x += x * kb * m; e.kb.z += z * kb * m;
+  if (e.mfCd > S.time) return; e.mf = t ? 1.8 : 1; e.mfCd = S.time + (t ? 3 : e.elite ? 5 : 4); e.ball = t; e.leap = null; e.hop = false; if (e.warn) e.warn.visible = false;
+  if (t) { const v = Math.max(9, Math.hypot(e.kb.x, e.kb.z)); e.kb.x = x * v; e.kb.z = z * v; if (e.mut === 'B') { const a0 = Math.atan2(P.pos.z - e.pos.z, P.pos.x - e.pos.x); curBy = KIND_NAME.tardi; for (const k of [-1, 0, 1]) fireHostile(e.pos.x, e.pos.y + 0.7, e.pos.z, Math.cos(a0 + k * 0.4) * 6, Math.sin(a0 + k * 0.4) * 6); } }
+  if (e.kind === 'jerboa' && e.gs === 'jump') { e.gs = 'rest'; e.cd = 1.4; }
+}
+function moonDrift(e, dt) {
+  e.mf -= dt; const px = e.pos.x, pz = e.pos.z, g = gyAt(px, pz), lim = 19.2; e.flash = Math.max(0, e.flash - dt); e.kb.multiplyScalar(Math.exp(-(e.ball ? (e.mut === 'A' ? 0.3 : 0.8) : 2.2) * dt)); e.t += dt;
+  e.pos.x += e.kb.x * dt; e.pos.z += e.kb.z * dt; e.pos.y += (g + (e.ball ? 0.5 : 1.1) - e.pos.y) * Math.min(1, dt * 6); e.vel.set(0, 0, 0);
+  if (Math.abs(e.pos.x) > lim) { e.pos.x = clamp(e.pos.x, -lim, lim); e.kb.x *= e.mut === 'A' && e.ball ? -1 : -0.6; } if (Math.abs(e.pos.z) > lim) { e.pos.z = clamp(e.pos.z, -lim, lim); e.kb.z *= e.mut === 'A' && e.ball ? -1 : -0.6; }
+  if (gyAt(e.pos.x, e.pos.z) > e.pos.y + 0.3) { e.pos.x = px; e.pos.z = pz; e.kb.multiplyScalar(-0.6); }
+  const v = Math.hypot(e.kb.x, e.kb.z);
+  // 水熊蟲縮成球：一顆會動的月岩
+  if (e.ball && v > 4) for (const o of enemies.slice()) if (o !== e && targetable(o) && !(o.ballCd > S.time) && Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z) < e.hr + o.hr + 0.1 && Math.abs(o.pos.y - e.pos.y) < 1.8) { o.ballCd = S.time + 0.8; hitEnemy(o, 4, e.kb.x, e.kb.z, 10, false, 'field'); e.kb.multiplyScalar(0.8); SND.sfx('clink'); }
+  if (e.dead) return true;
+  sync(e, dt, px, pz, 0, 0); e.coreG.rotation.x += dt * (e.ball ? 4 + v : 3); if (e.ball) e.coreG.scale.setScalar(0.72);
+  if (e.mf <= 0) { e.mf = 0; e.ball = false; e.coreG.rotation.x = 0; e.coreG.scale.setScalar(1); e.kb.multiplyScalar(0.5); }
+  return true;
+}
+// 大坑：被打飛（或自己跳進去）的小兵會掉下去；走路的會繞開
+function moonGround(e, dt) {
+  if (!e.boss && e.state === 'live') { e.pos.x = clamp(e.pos.x, -19.3, 19.3); e.pos.z = clamp(e.pos.z, -19.3, 19.3); }
+  if (e.dead || e.boss || e.fly || e.state !== 'live' || e.under || e.floating || e.airb > 0 || e.gs === 'jump') return;
+  const p = inPit(e.pos.x, e.pos.z, 0.25); if (!p) return; const dx = e.pos.x - p.x, dz = e.pos.z - p.z, d = Math.hypot(dx, dz) || 0.01, fall = e.mf > 0 || Math.hypot(e.kb.x, e.kb.z) > 3 || e.landed > S.time;
+  if (fall) { if (d < p.r - 0.35 && !(e.pitCd > S.time)) pitFall(e, p); return; }
+  const m = p.r + 0.25, nx = dx / d, nz = dz / d, vx = P.pos.x - e.pos.x, vz = P.pos.z - e.pos.z, q = nx * vz - nz * vx, s = q >= 0 ? 1 : -1; e.pos.x = p.x + nx * m - nz * s * e.speed * dt * 0.8; e.pos.z = p.z + nz * m + nx * s * e.speed * dt * 0.8;
+}
+function pitFall(e, p) {
+  burst(e.pos.x, 0.4, e.pos.z, 0x9ad8ff, 16, true); SND.sfx('dash');
+  if (e.elite) { e.pitCd = S.time + 2; damageText(e.pos.x, e.pos.y + 2.6, e.pos.z, '掉進坑裡！', '#9ad8ff'); const L = Math.hypot(p.x, p.z) || 1; e.pos.x = clamp(p.x - p.x / L * (p.r + 1.2), -18, 18); e.pos.z = clamp(p.z - p.z / L * (p.r + 1.2), -18, 18); e.kb.set(0, 0, 0); e.mf = 0; e.ball = false; e.stun = 1; hitEnemy(e, Math.max(6, e.maxHp * 0.4), 0, 0, 0, false, 'field'); return; }
+  damageText(p.x, 1.6, p.z, '掉進坑裡！', '#9ad8ff'); S.dmgBy.field = (S.dmgBy.field || 0) + e.hp; e.pos.x += (p.x - e.pos.x) * 0.6; e.pos.z += (p.z - e.pos.z) * 0.6; killEnemy(e);
+}
+function moonPlayer(dt) {
+  const M = RF.moon; if (!P.grounded) { M.top = Math.max(M.top, P.pos.y); }
+  if (S.phase !== 'fight' || P.dashT > 0 || M.flip > 0 || P.pos.y > 0.12 || !P.grounded) return;
+  const h = M.holes.find(h => h.cd <= 0 && Math.hypot(h.x - P.pos.x, h.z - P.pos.z) < 0.85);
+  if (h) {
+    const o = h.to; h.cd = o.cd = 2.2; burst(h.x, 0.4, h.z, 0x9ad8ff, 14, true); burst(o.x, 0.4, o.z, 0x9ad8ff, 20, true); P.pos.set(o.x, 0.3, o.z); P.vel.set(P.vel.x, 12, P.vel.z); P.grounded = false; P.inv = Math.max(P.inv, 1); P.pvx = P.pvz = 0; P.airJumped = false; M.top = 0; SND.sfx('jump'); return;
+  }
+  const p = inPit(P.pos.x, P.pos.z, -0.3);
+  if (p) {
+    curBy = '月球大坑'; const L = Math.hypot(P.pos.x - p.x, P.pos.z - p.z) || 1; let nx = (P.pos.x - p.x) / L, nz = (P.pos.z - p.z) / L; if (Math.abs(p.x + nx * 5) > 18) nx = -Math.sign(p.x); if (Math.abs(p.z + nz * 5) > 18) nz = -Math.sign(p.z);
+    burst(P.pos.x, 0.4, P.pos.z, 0x9ad8ff, 14, true); hurtPlayer(1, 0, 0); if (S.mode !== 'play') return; P.vel.set(0, 8, 0); P.grounded = false; pushPlayer(nx, nz, 13); P.inv = Math.max(P.inv, 1.2); M.top = 0;
+  }
+}
+// 從高處落地：放出震波，越高越大
+function moonLand() {
+  const M = RF.moon, h = M.top; M.top = 0; if (h < 2.5 || P.slamming || S.phase !== 'fight') return;
+  pushWave(P.pos.x, P.pos.z, 1.2 + h * 0.45, 1 + Math.floor(clamp(h - 2.5, 0, 6) / 1.4), 7 + h, 0x9ad8ff); S.shake = Math.max(S.shake, 0.05 * h);
+}
+function moonSpot(kind, x, z) {
+  const M = RF.moon, bad = (x, z) => inPit(x, z, 1.2) || boxHit(x, R, z, R + 0.2);
+  if (kind !== 'boss' && kind !== 'jelly' && Math.random() < 0.35) { const h = M.holes.filter(h => Math.hypot(h.x - P.pos.x, h.z - P.pos.z) > 5); if (h.length) { const o = h[rndi(0, h.length - 1)]; o.cd = Math.max(o.cd, 1); return { x: o.x, z: o.z }; } }
+  if (!bad(x, z)) return { x, z };
+  for (let k = 0; k < 60; k++) { const a = rnd(-17, 17), b = rnd(-17, 17); if (!bad(a, b) && Math.hypot(a - P.pos.x, b - P.pos.z) > (kind === 'boss' ? 8 : 6)) return { x: a, z: b }; }
+  return { x, z };
+}
+/* ---------- 跳鼠、水熊蟲、太空水母 ---------- */
+// 跳鼠：高高跳起、對準影子落下；落地後停 1 秒
+const JB_T = 1.6;
+function updateJerboa(e, dt, ux, uz, d, px, pz, dx, dz) {
+  if (e.gs === 'jump') {
+    e.ft += dt; const k = Math.min(1, e.ft / JB_T); if (k < 0.62) { e.tx = clamp(P.pos.x, -18, 18); e.tz = clamp(P.pos.z, -18, 18); }
+    const q = Math.min(1, dt * (k < 0.62 ? 2.6 : 9)); e.pos.x += (e.tx - e.pos.x) * q; e.pos.z += (e.tz - e.pos.z) * q; const g = gyAt(e.pos.x, e.pos.z); e.pos.y = g + 5.2 * Math.sin(Math.PI * Math.pow(k, 0.8)); e.vel.set(0, 0, 0);
+    e.warn.visible = true; e.warn.position.set(e.tx, gyAt(e.tx, e.tz) + 0.06, e.tz); e.warn.scale.setScalar((e.elite ? 1.7 : 1.25) * (0.6 + 0.4 * k)); sync(e, 0, px, pz, dx, dz); e.coreG.scale.set(0.9, 1.15, 0.9);
+    if (k >= 1) {
+      e.pos.x = e.tx; e.pos.z = e.tz; e.pos.y = gyAt(e.tx, e.tz); e.warn.visible = false; e.coreG.scale.setScalar(1); e.landed = S.time + 0.05; const rr = e.elite ? 2.6 : 1.9;
+      if (!inPit(e.pos.x, e.pos.z, -0.35)) { effect(e.pos.x, 0.1, e.pos.z, RED, rr, 0.35); burst(e.pos.x, 0.3, e.pos.z, 0xcfd0da, 12, true); SND.sfx('dash'); if (P.pos.y < e.pos.y + 1 && P.pos.y > e.pos.y - 1 && Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z) < rr) hurtPlayer(1, P.pos.x - e.pos.x, P.pos.z - e.pos.z); moonFoeBlast(e.pos.x, e.pos.z, rr); if (e.mut === 'B') for (let k = 0; k < 6; k++) fireHostile(e.pos.x, e.pos.y + 0.6, e.pos.z, Math.cos(k * 1.047) * 5, Math.sin(k * 1.047) * 5); }
+      if (e.reps > 0) { e.reps--; e.gs = 'wind'; e.cd = 0.45; } else { e.gs = 'rest'; e.cd = 1 + Math.random() * 1.2; }
+    }
+    return;
+  }
+  e.cd -= dt; e.warn.visible = false; e.vel.x = e.kb.x; e.vel.z = e.kb.z;
+  if (e.gs === 'rest') {
+    if (e.cd < 0.9) { e.vel.x += ux * e.speed; e.vel.z += uz * e.speed; }
+    // 旁邊有月岩就踢向玩家
+    if (RF.moon && RF.on && e.cd < 0.8 && !(e.kickCd > S.time)) { const k = RF.moon.rocks.find(k => !k.held && Math.hypot(k.vx, k.vz) < 4 && Math.hypot(k.x - e.pos.x, k.z - e.pos.z) < 2.6); if (k && d > 3) { e.kickCd = S.time + 4; pushMoonRock(k, P.pos.x - k.x, P.pos.z - k.z, 11, 'foe'); e.cd = Math.max(e.cd, 0.7); damageText(e.pos.x, e.pos.y + 2.2, e.pos.z, '踢！', '#ff8a70'); SND.sfx('clink'); } }
+    if (e.cd <= 0 && e.grounded) { e.gs = 'wind'; e.cd = 0.45; e.reps = e.mut === 'A' ? 1 : 0; }
+  } else if (e.cd <= 0) { e.gs = 'jump'; e.ft = 0; e.tx = P.pos.x; e.tz = P.pos.z; SND.sfx('jump'); burst(e.pos.x, e.pos.y + 0.2, e.pos.z, 0xcfd0da, 8); }
+  physics(e, dt); sync(e, dt, px, pz, dx, dz); foeGlow(e, e.gs === 'wind'); if (e.gs === 'wind') e.coreG.scale.set(1.15, 0.7, 1.15);
+}
+function moonFoeBlast(x, z, r) { if (RF.moon) for (const k of RF.moon.rocks) if (Math.hypot(k.x - x, k.z - z) < r + 0.5) pushMoonRock(k, k.x - x || 0.1, k.z - z, 7, 'foe'); }
+// 水熊蟲：慢慢走，很硬；被打就縮成球飄走（飄走的部分在 moonFloat、moonDrift）
+function updateTardi(e, dt, ux, uz, d, px, pz, dx, dz) { e.vel.x = ux * e.speed + e.kb.x; e.vel.z = uz * e.speed + e.kb.z; physics(e, dt); sync(e, dt, px, pz, dx, dz); foeGlow(e, false); e.coreG.rotation.z = 0.08 * Math.sin(e.t * 7); }
+// 太空水母：飄在玩家上方附近，往正下方放電
+function updateJelly(e, dt, ux, uz, d, px, pz, dx, dz) {
+  e.cd -= dt; e.ang += dt * 0.7; let tx = P.pos.x + Math.cos(e.ang) * 3, tz = P.pos.z + Math.sin(e.ang) * 3;
+  if (e.zap > 0) { e.zap -= dt; tx = e.pos.x; tz = e.pos.z; if (e.zap <= 0) { SND.sfx('shoot'); if (e.mut === 'B') for (let k = 0; k < 4; k++) fireHostile(e.pos.x, 0.7, e.pos.z, Math.cos(k * 1.57 + 0.78) * 2.6, Math.sin(k * 1.57 + 0.78) * 2.6, 1, { life: 1.6 }); } }
+  else if (e.cd <= 0 && d < 4.5) { e.cd = 3 + Math.random(); e.zap = 0.9; addHazard(e.pos.x, e.pos.z, e.elite ? 2.2 : 1.6, 0.9, 1, 'bolt'); if (e.mut === 'A') addHazard(clamp(P.pos.x, -18, 18), clamp(P.pos.z, -18, 18), 1.4, 1.2, 1, 'bolt'); }
+  const L = Math.hypot(tx - px, tz - pz) || 1, v = Math.min(e.speed * 1.4, L * 2); e.pos.x = clamp(px + ((tx - px) / L * v + e.kb.x) * dt, -18.6, 18.6); e.pos.z = clamp(pz + ((tz - pz) / L * v + e.kb.z) * dt, -18.6, 18.6);
+  e.pos.y += (gyAt(e.pos.x, e.pos.z) * 0.6 + 2.2 + 0.35 * Math.sin(S.time * 2 + e.ang) - e.pos.y) * Math.min(1, dt * 3); e.vel.set(0, 0, 0); sync(e, dt, px, pz, dx, dz); foeGlow(e, e.zap > 0, 0x7fe8ff);
+  if (e.shadow) { e.shadow.position.set(e.pos.x, 0.05, e.pos.z); e.shadow.scale.setScalar(e.elite ? 1.4 : 1); } const p = 1 + 0.12 * Math.sin(e.t * 5); e.coreG.scale.set(p, 2 - p, p);
+}
+/* ---------- 頭目：月面跳鼠王 ---------- */
+function moonStart(e, a) {
+  const M = RF.moon;
+  if (a === 'meteor') { e.st = 'metUp'; e.t2 = 0.55; e.vel.set(0, 0, 0); SND.sfx('jump'); damageText(e.pos.x, e.pos.y + 4.4, e.pos.z, '隕石跳！', '#ff8a70'); }
+  else if (a === 'kick') { e.st = 'kick'; e.reps = 3; e.t2 = 0.3; e.rock = null; }
+  else {
+    e.st = 'flip'; e.t2 = 1.3; e.n = 0; damageText(P.pos.x, P.pos.y + 3, P.pos.z, '重力反轉！按跳躍換層', '#9ad8ff'); SND.sfx('ult');
+    if (!M.planes) M.planes = [1.1, 3.7].map(y => { const m = flat(RF.root, GEO.burnP, fxMat(RED, 0.2), 0, y + 0.5, 0, 40, 40); m.visible = false; return { m, w: 0 }; });
+  }
+}
+function moonBoss(e, dt, ux, uz) {
+  const M = RF.moon;
+  if (e.st === 'metUp') { e.noPhys = true; e.t2 -= dt; e.vel.set(0, 0, 0); e.pos.y += dt * 34; if (e.t2 <= 0) { e.st = 'metAim'; e.t2 = e.angry ? 1.25 : 1.5; e.tx = P.pos.x; e.tz = P.pos.z; } return true; }
+  if (e.st === 'metAim') {
+    e.t2 -= dt; e.vel.set(0, 0, 0); if (e.t2 > 0.35) { const q = Math.min(1, dt * 5); e.tx += (clamp(P.pos.x, -16.5, 16.5) - e.tx) * q; e.tz += (clamp(P.pos.z, -16.5, 16.5) - e.tz) * q; }
+    e.pos.x = e.tx; e.pos.z = e.tz; e.pos.y = e.t2 < 0.35 ? Math.max(0, e.t2 / 0.35 * 18) : 18; e.warn.visible = true; e.warn.position.set(e.tx, 0.07, e.tz); e.warn.scale.setScalar(2.9 * (1.15 - 0.15 * e.t2));
+    if (e.t2 <= 0) {
+      e.pos.y = 0; e.noPhys = false; e.warn.visible = false; SND.sfx('boom'); S.shake = Math.max(S.shake, 0.6); shockwave(e.tx, e.tz, 4.2, 2); burst(e.tx, 0.4, e.tz, 0xcfd0da, 30, true); moonFoeBlast(e.tx, e.tz, 4);
+      if (M.pits.length < 5 && !M.holes.some(h => Math.hypot(h.x - e.tx, h.z - e.tz) < 3) && !M.pits.some(p => Math.hypot(p.x - e.tx, p.z - e.tz) < 4)) makePit(e.tx, e.tz, 1.8, 9);
+      // 跳起來躲的人剛好在牠頭上：彈開，不算撞到
+      if (P.pos.y > 1 && P.dashT <= 0 && Math.hypot(P.pos.x - e.tx, P.pos.z - e.tz) < 2.6) { P.vel.y = Math.max(P.vel.y, 7); P.inv = Math.max(P.inv, 0.6); pushPlayer(P.pos.x - e.tx || 0.1, P.pos.z - e.tz, 11); }
+      bossEnd(e); e.cd = Math.max(e.cd, 1);
+    }
+    return true;
+  }
+  if (e.st === 'kick') {
+    e.vel.x = e.vel.z = 0; e.t2 -= dt; foeGlow(e, true, 0xff9a3c);
+    if (!e.rock) { if (e.t2 <= 0) { const c = M.rocks.filter(k => Math.hypot(k.vx, k.vz) < 6 && !k.held).sort((a, b) => Math.hypot(a.x - e.pos.x, a.z - e.pos.z) - Math.hypot(b.x - e.pos.x, b.z - e.pos.z))[0] || M.rocks[0]; if (!c) { bossEnd(e); return true; } e.rock = c; c.held = e; c.own = 'boss'; c.vx = c.vz = 0; e.t2 = 0.75; } return true; }
+    const k = e.rock, q = Math.min(1, dt * 9); if (k.held !== e) { e.rock = null; e.t2 = 0.2; return true; } k.x += (e.pos.x + ux * (e.hr + 1.1) - k.x) * q; k.z += (e.pos.z + uz * (e.hr + 1.1) - k.z) * q; k.mat.emissive.setHex(0x8a1a10);
+    if (e.t2 <= 0) { k.held = null; k.kick = true; k.safe = 0; k.hit.clear(); const tx = P.pos.x + P.vel.x * 0.25 - k.x, tz = P.pos.z + P.vel.z * 0.25 - k.z; k.vx = k.vz = 0; pushMoonRock(k, tx, tz, e.angry ? 17 : 14, 'boss'); k.y = 1; SND.sfx('clink'); e.rock = null; e.reps--; e.t2 = 0.35; if (e.reps <= 0) bossEnd(e); }
+    return true;
+  }
+  if (e.st === 'flip') {
+    e.vel.x = e.vel.z = 0; foeGlow(e, true, 0x9ad8ff); e.t2 -= dt;
+    if (e.n === 0) {
+      if (e.t2 <= 0) { e.n = 1; e.t2 = 0.5; M.flip = 4.2; M.high = P.pos.y > 2; e.noPhys = true; e.layer = Math.random() < 0.5 ? 1 : 0; M.flipEnd = () => { M.flip = 0; P.vel.y = -20; P.grounded = false; M.top = 0; S.shake = Math.max(S.shake, 0.4); for (const o of enemies) if (o.mf > 0) { o.mf = 0; o.ball = false; o.landed = S.time + 0.8; o.coreG.rotation.x = 0; o.coreG.scale.setScalar(1); o.vel.y = -14; } }; }
+      return true;
+    }
+    e.pos.y += (2.4 - e.pos.y) * Math.min(1, dt * 4); if (M.flip <= 0) { e.noPhys = false; e.vel.y = -14; bossEnd(e); return true; }
+    // 每一波先亮出會被打的那一層，再放一圈子彈
+    if (e.n % 2 === 1) { M.planes[e.layer].w = 0.5; if (e.t2 <= 0) { const y = (e.layer ? 3.7 : 1.1) + R; for (let i = 0; i < 18; i++) { const a = (i + e.n * 0.25) * Math.PI / 9; fireHostile(e.pos.x, y, e.pos.z, Math.cos(a) * 13, Math.sin(a) * 13, 1, { lay: 0, life: 1.6 }); } SND.sfx('shotgun'); e.layer = Math.random() < 0.7 ? 1 - e.layer : e.layer; e.n++; e.t2 = 0.3; } }
+    else if (e.t2 <= 0) { e.n++; e.t2 = 0.55; if (M.flip < 0.9) e.t2 = 9; }
+    return true;
+  }
+  return false;
+}
 /* ---------- 新造型：沿用相近動物的模型，再加上自己的特徵 ---------- */
 function riftShape(k, g, cm, wings) {
   const add = (geo, mat, x, y, z, sx, sy = sx, sz = sx) => { const m = new THREE.Mesh(geo, mat); m.position.set(x * RC, y * RC, z * RC); m.scale.set(sx, sy, sz); g.add(m); return m; };
   if (k === 'bunny') { add(GEO.puff, MAT.wool, 0, -0.35, -1.0, 0.95); for (const s of [-1, 1]) { add(GEO.puff, MAT.snout, s * 0.35, 1.25, 0.12, 0.3, 1.1, 0.3).rotation.z = -s * 0.15; add(GEO.puff, MAT.snout, s * 0.62, -0.12, 0.78, 0.35, 0.25, 0.2); } }
+  else if (k === 'jerboa' || k === 'moonjb') {
+    for (const s of [-1, 1]) { const a = add(GEO.ear, cm, s * 0.45, 1.35, -0.1, 0.9, 2.2, 0.7); a.rotation.z = -s * 0.25; const l = add(GEO.puff, cm, s * 0.6, -0.85, 0.25, 0.4, 0.35, 1); l.rotation.x = 0.1; }
+    const t = add(GEO.puff, cm, 0, -0.1, -1.35, 0.18, 0.18, 1.5); t.rotation.x = 0.5; add(GEO.puff, MAT.white, 0, 0.35, -2.0, 0.4);
+    if (k === 'moonjb') { for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.42; add(GEO.horn, MAT.horn, Math.sin(a) * 0.55, 1.05, Math.cos(a) * 0.45, 0.6, 0.9, 0.6); } add(GEO.puff, MAT.white, 0, -0.35, 0.75, 1.2, 0.9, 0.6); }
+  } else if (k === 'tardi') {
+    for (let i = 0; i < 3; i++) for (const s of [-1, 1]) add(GEO.puff, cm, s * 0.8, -0.65, 0.6 - i * 0.6, 0.42, 0.55, 0.42);
+    for (let i = 0; i < 3; i++) add(GEO.puff, cm, 0, 0.55, 0.45 - i * 0.55, 1.3, 0.5, 0.45); add(GEO.snout, MAT.snout, 0, -0.1, 1.05, 0.9).rotation.x = Math.PI / 2;
+  } else if (k === 'jelly') {
+    add(GEO.puff, cm, 0, 0.45, 0, 2.1, 1.1, 2.1); for (let i = 0; i < 7; i++) { const a = i * 0.9; add(GEO.puff, i % 2 ? MAT.white : cm, Math.cos(a) * 0.6, -1.0 - (i % 3) * 0.15, Math.sin(a) * 0.6, 0.16, 1.1, 0.16); }
+  }
   else if (k === 'goat') {
     for (const s of [-1, 1]) { const h = add(GEO.horn, MAT.horn, s * 0.42, 1.05, -0.05, 1.1, 1.5, 1.1); h.rotation.set(-0.9, 0, -s * 0.3); add(GEO.ear, cm, s * 0.95, 0.35, 0, 0.5).rotation.z = -s * 1.4; }
     add(GEO.puff, MAT.white, 0, -0.35, 0.85, 0.9, 0.7, 0.6); add(GEO.nose, MAT.nose, 0, -0.12, 1.02, 1); add(GEO.puff, MAT.wool, 0, -0.85, 0.7, 0.45, 0.8, 0.4);
@@ -9169,6 +9439,9 @@ function updateCamera(dt) {
   camTarget.z += (lz - camTarget.z) * f;
   // 山脈：鏡頭跟著腳下的高度慢慢升降（看腳下的地面，跳躍時才不會晃）
   camTarget.y = RF.mount && RF.on ? camTarget.y + (0.5 + gyAt(P.pos.x, P.pos.z) - camTarget.y) * Math.min(1, dt * 4) : camTarget.y > 0.51 ? camTarget.y + (0.5 - camTarget.y) * Math.min(1, dt * 5) : 0.5;
+  // 月球：跳得很高時鏡頭稍微往上跟
+  if (RF.moon && RF.on) RF.moon.cam += (Math.max(0, P.pos.y - 2.5) * 0.6 - RF.moon.cam) * Math.min(1, dt * 5);
+  if (RF.moon && RF.on) camTarget.y = 0.5 + RF.moon.cam;
   camera.position.set(camTarget.x, camTarget.y + k, camTarget.z + k);
   if (S.shake > 0) {
     camera.position.x += (Math.random() - 0.5) * S.shake;
