@@ -315,6 +315,58 @@ body.ovl .tutHint{visibility:hidden}
   #evCards .card .ico{font-size:24px}
   #evCards .card p{font-size:12px;line-height:1.3;margin:2px 0 0}
 }
+/* 解鎖演出與上線暗示：上面是插圖和說話的角色，下面是對話 */
+#exp{z-index:11}
+#exp .panel{width:min(94vw,560px);padding:18px 16px}
+#exp #expModeTxt{font-size:13px;line-height:1.55}
+#exp h3{margin:14px 0 6px;font-size:16px;color:var(--gold)}
+.expGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.expGrid .sbtn{min-width:0;padding:9px 6px;font-size:14px}
+.expGrid .sbtn:first-child:nth-last-child(odd){grid-column:1/-1}
+.expCond{text-align:left;margin-top:8px}
+.expCond>div{display:flex;gap:10px;padding:6px 2px;border-bottom:1px solid rgba(0,229,255,.2);font-size:13px;line-height:1.5}
+.expCond b{flex:none;width:92px}
+#news{z-index:22;background:rgba(2,8,16,.82)}
+.nw{position:relative;margin:auto;width:min(94vw,520px);border:2px solid var(--gold);border-radius:16px;overflow:hidden;background:#0a1c2a;box-shadow:0 0 34px rgba(255,213,74,.45);cursor:pointer;animation:nwIn .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes nwIn{from{opacity:0;transform:translateY(40px) scale(.92)}to{opacity:1;transform:none}}
+.nwPic{position:relative;height:min(62.6vw,346px);overflow:hidden;background:linear-gradient(#123,#0a1c2a)}
+.nwBg{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;transition:filter .9s,transform 1.6s}
+.nw.dark .nwBg{filter:blur(9px) brightness(.38) saturate(.6);transform:scale(1.12)}
+.nw.lit .nwBg{animation:nwZoom 6s ease-out forwards}
+@keyframes nwZoom{from{transform:scale(1.14)}to{transform:scale(1)}}
+.nwWho{position:absolute;bottom:0;height:88%;max-width:56%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6));animation:nwHop .5s cubic-bezier(.2,1.6,.4,1)}
+.nwWho.r{right:3%}.nwWho.l{left:3%}
+.nwWho.emo{font-size:120px;line-height:1;height:auto;bottom:18px}
+.nwWho.shade{height:80%;filter:grayscale(1) brightness(.3) contrast(1.25) drop-shadow(0 0 9px rgba(160,230,255,.9));animation:nwSway 2.4s infinite alternate ease-in-out}
+@keyframes nwHop{from{opacity:0;transform:translateY(50px)}to{opacity:1;transform:none}}
+@keyframes nwSway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+.nwQ{position:absolute;right:9%;top:6%;font-size:58px;font-weight:900;color:var(--gold);text-shadow:0 0 16px var(--gold);animation:nwSway 1.2s infinite alternate}
+.nwTitle{position:absolute;left:0;right:0;top:0;padding:12px 12px 26px;background:linear-gradient(rgba(4,18,34,.78),rgba(4,18,34,0));text-align:left;color:#fff;text-shadow:0 2px 6px #000,0 0 14px rgba(0,30,50,.95);animation:nwHop .5s .25s both}
+.nwTitle i{display:inline-block;font-style:normal;font-size:14px;font-weight:bold;color:#1a1a1a;background:var(--gold);border-radius:10px;padding:2px 10px;text-shadow:none}
+.nwTitle b{display:block;font-size:34px;line-height:1.25;margin-top:4px}
+.nwBoss{position:absolute;right:10px;bottom:8px;font-size:13px;font-weight:bold;color:#fff;background:rgba(60,0,10,.8);border:1px solid #ff6070;border-radius:12px;padding:2px 10px}
+.nwIcons{position:absolute;left:0;right:0;bottom:12%;display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:center;font-size:36px;padding:0 8%}
+.nwIcons span{animation:nwHop .45s both;filter:drop-shadow(0 0 8px var(--gold))}
+.nwConf{position:absolute;top:-14px;width:8px;height:13px;animation:nwFall 2.4s linear both}
+@keyframes nwFall{to{transform:translateY(420px) rotate(560deg);opacity:.2}}
+.nwFlash{position:absolute;left:0;top:0;width:100%;height:100%;background:#fff;animation:nwFl .7s ease-out forwards}
+@keyframes nwFl{to{opacity:0}}
+.nwTalk{padding:12px 18px 14px;text-align:left}
+.nwTalk>b{display:inline-block;min-height:24px;font-size:16px;color:var(--gold)}
+.nwTalk p{margin:4px 0 0;min-height:84px;font-size:18px;line-height:1.55}
+.nwTalk p small{display:block;font-size:14px;line-height:1.55;opacity:.85}
+.nwTalk p em{font-style:normal;color:#8ff0ff}
+.nwFoot{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.nwFoot .btn-main{margin:0;font-size:17px;padding:8px 24px}
+.nwFoot span{letter-spacing:4px;font-size:13px;color:var(--gold)}
+@media (orientation:landscape) and (max-height:520px){
+  .nw{width:min(94vw,780px);display:flex}
+  .nwPic{flex:0 0 52%;height:min(82vh,300px)}
+  .nwTalk{flex:1;min-width:0;display:flex;flex-direction:column}
+  .nwTalk>b{margin-top:auto}
+  .nwTalk p{margin-bottom:auto;min-height:112px;font-size:19px}
+  .nwTitle b{font-size:28px}
+}
 /* 第 6 階段插圖：主選單背景、選門插圖、頭目登場、圖鑑、結算（沒有圖時這些元素都不出現） */
 body.keyart #menu{background:linear-gradient(rgba(2,10,18,.25),rgba(2,10,18,.7)),var(--keyW) center/cover no-repeat}
 @media (orientation:portrait){body.keyart #menu{background-image:linear-gradient(rgba(2,10,18,.25),rgba(2,10,18,.7)),var(--keyT)}}
@@ -369,6 +421,7 @@ body.keyart #menu{background:linear-gradient(rgba(2,10,18,.25),rgba(2,10,18,.7))
       <button class="btn-main" id="onlineBtn">排行紀錄</button><button class="btn-main" id="setBtn">設定說明</button>
     </div>
     <button class="testBtn hide" id="testBtn"></button>
+    <button class="testBtn on hide" id="expBtn">🎬 體驗解鎖演出</button>
     <p class="pcHint"><span class="kbT">方向鍵移動・J 或 Enter 選擇</span><span class="padT">十字鍵或左搖桿移動・A 選擇・B 返回</span></p>
     <div class="gameInfo" id="gameInfo"></div>
   </div>
@@ -454,6 +507,28 @@ body.keyart #menu{background:linear-gradient(rgba(2,10,18,.25),rgba(2,10,18,.7))
 <div id="tutHint" class="tutHint hide"><div id="tutIcons" class="tutIcons"></div><div id="tutText" class="tutText"></div><button class="sbtn" id="tutSkip">跳過教學</button></div>
 <div id="tutHand" class="tutHand hide">👆</div>
 
+<div id="exp" class="overlay hide"><div class="panel">
+  <h1>體驗解鎖演出</h1>
+  <h3>解鎖時</h3>
+  <div id="expOpen" class="expGrid"></div>
+  <h3>上線暗示（還沒解鎖的玩家）</h3>
+  <div id="expTease" class="expGrid"></div>
+  <h3>測試進度</h3>
+  <div id="expMode" class="tabs"></div>
+  <p id="expModeTxt" class="dl"></p>
+  <div id="expCond" class="expCond"></div>
+  <h3>晶片和能力等級</h3>
+  <div id="expLv" class="tabs"></div>
+  <button class="btn-main" id="expBack">返回</button>
+</div></div>
+
+<div id="news" class="overlay hide"><div class="nw" id="nwBox">
+  <div class="nwPic" id="nwPic"></div>
+  <div class="nwTalk"><b id="nwName"></b><p id="nwText"></p>
+    <div class="nwFoot"><span id="nwDots"></span><button class="btn-main" id="nwNext" data-nav-default>繼續</button></div>
+  </div>
+</div></div>
+
 <div id="pick" class="overlay hide"><div class="panel">
   <h1 id="pickTitle">選擇天賦</h1>
   <div id="cards" class="cards"></div>
@@ -537,7 +612,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.43.1', RELEASE = '2026-12-23';
+const VERSION = 'v0.44.0', RELEASE = '2026-12-23';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -640,6 +715,43 @@ const TST = { on: false, char: '', weapon: '' };
 try { TST.on = localStorage.getItem('meowroll.test') === '1'; } catch (e) { /* 無法讀取時當成關 */ }
 const testOn = () => !!AUTH.tester && TST.on;
 const visible = d => !d.beta || testOn();
+/* ---------- 第三波的解鎖進度 ---------- */
+const W3_OPEN = false;   // 正式開放第三波時改成 true：改看存檔的真實進度
+// 測試用的進度，只記在這台裝置，不碰存檔。mode：all 全部開放、real 照進度解鎖；fresh 假裝是新玩家；lv5 晶片和能力直接滿級
+const TG_KEY = 'meowroll.testgrow';
+const tgNew = () => ({ mode: 'all', fresh: false, lv5: false, stats: {}, chipLv: {}, maxStage: 0, bossKind: {}, diffWins: {}, seen: [], tease: {} });
+const TG = tgNew();
+try { const t = JSON.parse(localStorage.getItem(TG_KEY) || 'null'); if (t && typeof t === 'object') for (const k of Object.keys(TG)) if (typeof t[k] === typeof TG[k] && t[k] !== null && Array.isArray(t[k]) === Array.isArray(TG[k])) TG[k] = t[k]; } catch (e) { /* 讀不到就用預設 */ }
+function saveTG() { try { localStorage.setItem(TG_KEY, JSON.stringify(TG)); } catch (e) { /* 無法儲存時忽略 */ } }
+// t = 是不是看測試進度（一局裡看 S.test，選單裡看 testOn()）
+function w3Prog(t = S.test) {
+  const a = SAVE.totals, d = SAVE.diffWins, k0 = t && TG.fresh ? 0 : 1, n = v => (v || 0) * k0;
+  if (!t) return { stage: a.maxStage || 0, boss: k => a.bossKind[k] || 0, win: k => d[k] || 0 };
+  return { stage: Math.max(n(a.maxStage), TG.maxStage), boss: k => n(a.bossKind[k]) + (TG.bossKind[k] || 0), win: k => n(d[k]) + (TG.diffWins[k] || 0) };
+}
+const beatCond = (p, b) => [`打倒${BOSS_NAME[b]}`, Math.min(1, p.boss(b)), 1];
+// 解鎖條件：每項是 [說明, 目前, 需要]，全部達成才開。依序往下開
+const NEWS_OF = {
+  sky:      p => [['打到第 13 關（混沌地帶）', Math.min(p.stage, 13), 13]],
+  pinball:  p => [beatCond(p, 'cloudram')],
+  market:   p => [beatCond(p, 'armaking')],
+  beach:    p => [beatCond(p, 'foxboss')],
+  mountain: p => [beatCond(p, 'octo'), ['普通以上難度通關', Math.min(1, p.win('normal') + p.win('hard') + p.win('nightmare')), 1]],
+  moon:     p => [beatCond(p, 'yak'), ['困難以上通關，或無盡混沌到第 20 關', p.stage >= 20 || p.win('hard') + p.win('nightmare') > 0 ? 1 : 0, 1]],
+  stat:     (p, t) => [['能力練到 Lv3 的項數', Math.min(3, STAT_KEYS.filter(k => (SAVE.stats[k] || 0) >= 3).length), 3], [`開放${REGIONS.mountain.name}`, unlocked('mountain', t) ? 1 : 0, 1]],
+  chip:     (p, t) => [['晶片升到 Lv3 的片數', Math.min(4, SAVE.own.chips.filter(k => CHIPS[k] && (SAVE.chipLv[k] || 1) >= 3).length), 4], [`開放${REGIONS.moon.name}`, unlocked('moon', t) ? 1 : 0, 1]]
+};
+const NEWS_KEYS = Object.keys(NEWS_OF);
+const openAll = t => !!t && TG.mode === 'all';
+function unlocked(k, t = S.test) {
+  if (!t && !W3_OPEN) return false;
+  return openAll(t) || NEWS_OF[k](w3Prog(t), t).every(([, v, n]) => v >= n);
+}
+// 能力與晶片的等級：平常最高 Lv3，開放後 Lv5；測試時買的 Lv4、Lv5 只記在測試進度
+const growCap = (type, t = S.test) => unlocked(type, t) ? 5 : 3;
+const ownLv = (type, k, base, t) => { const cap = growCap(type, t); return Math.min(cap, Math.max(base, t && cap > 3 ? (TG.lv5 ? 5 : (type === 'stat' ? TG.stats : TG.chipLv)[k] || 0) : 0)); };
+const statLv = (k, t = S.test) => ownLv('stat', k, SAVE.stats[k] || 0, t);
+const chipOwnLv = (k, t = S.test) => ownLv('chip', k, SAVE.chipLv[k] || 1, t);
 const owns = (type, k) => SAVE.own[type].includes(k) || (testOn() && !!(type === 'chars' ? CHARS : WEAPONS)[k]?.beta);
 const CHAOS = { icon: '🌀', name: '混沌地帶', theme: 4, terrain: 'chaos', traps: ['sand', 'poison', 'spring'] };
 // 一局的長度：四個區域（各 3 關）→ 混沌地帶 2 關 → 第 15 關最終魔王
@@ -657,12 +769,12 @@ const DIFFS = {
   nightmare: { name: '惡夢', mul: 2,   hp: 1,    dmg: 1,    bossInt: 1,    elite: 2, bspd: 1.2, mut: 1,  trap: true,  bossLv: 1, inv: 0.5, deathShot: true,
                desc: '困難全部＋第 1 關就進化、頭目多一招、受傷無敵變短、敵人倒下留子彈', lock: 'hard' }
 };
-// 困難與惡夢的頭目：越後面血越多、每秒受傷上限越低，天賦疊起來也看得到完整招式。[血量倍率, 上限倍率]，依序是第 3、6、9、12、15 關
+// 困難與惡夢的頭目：越後面血越多、每秒受傷上限越低，天賦疊起來也看得到完整招式。[血量倍率, 上限倍率]，依序是第 3、6、9、12、15 關、無盡混沌
 const BOSS_TOUGH = {
-  hard:      [[1, 1], [1.15, 0.8], [1.35, 0.58], [1.45, 0.5], [1.2, 0.7]],
-  nightmare: [[1, 1], [1.2, 0.72], [1.45, 0.52], [1.55, 0.45], [1.3, 0.62]]
+  hard:      [[1, 1], [1.15, 0.8], [1.49, 0.527], [1.67, 0.435], [1.44, 0.583], [1.2, 0.833]],
+  nightmare: [[1, 1], [1.2, 0.72], [1.6, 0.473], [1.78, 0.391], [1.56, 0.517], [1.2, 0.833]]
 };
-const bossTough = () => S.test && !S.daily && BOSS_TOUGH[S.diff] && S.wave <= FINAL_STAGE ? BOSS_TOUGH[S.diff][clamp(Math.ceil(S.wave / 3) - 1, 0, 4)] : [1, 1];
+const bossTough = () => S.test && !S.daily && BOSS_TOUGH[S.diff] ? BOSS_TOUGH[S.diff][clamp(Math.ceil(S.wave / 3) - 1, 0, 5)] : [1, 1];
 const DIFF_KEYS = Object.keys(DIFFS);
 const D = () => DIFFS[S.diff] || DIFFS.normal;
 /* ---------- 無盡混沌升溫（k = 關數 − 15） ---------- */
@@ -811,23 +923,23 @@ const TAL = {
   malL:    { icon: '🎈', name: '彈力', desc: '敵人飛得更高，摔下時波及傷害 +1', w: 'mallet' },
   malR:    { icon: '🌙', name: '餘震', desc: '落地搗擊範圍 +0.4', w: 'mallet' }
 };
-// 晶片：出發前裝上，v = 晶片等級 1~3 時的數值（之後局外升級用），cost 為代價說明
+// 晶片：出發前裝上，v = 晶片等級 1~5 時的數值（Lv4、Lv5 要先開放），cost 為代價說明
 // 晶片：desc／cost 是 Lv1 的說明；d／c 依等級帶入數字；up 是升級時改變的項目（商店顯示前後對照）
 const pctTxt = v => Math.round(v * 100) + '%';
 const CHIPS = {
-  dash2:    { icon: '⏭️', name: '雙段衝刺', desc: '衝刺可以存 2 次', cost: '衝刺冷卻 +20%', c: v => `衝刺冷卻 +${pctTxt(v)}`, up: ['代價（衝刺冷卻增加）', v => '+' + pctTxt(v)], v: [0.2, 0.15, 0.1] },
-  longdash: { icon: '🚀', name: '長距衝刺', desc: '衝刺距離 +40%', cost: '無', d: v => `衝刺距離 +${pctTxt(v)}`, up: ['衝刺距離', v => '+' + pctTxt(v)], v: [0.4, 0.5, 0.6] },
-  bounce:   { icon: '🦘', name: '彈跳迴避', desc: '空中再跳一次：0.5 秒無敵並推開敵人', cost: '第二跳冷卻 3 秒', c: v => `第二跳冷卻 ${v} 秒`, up: ['代價（第二跳冷卻）', v => v + ' 秒'], v: [3, 2.6, 2.2] },
-  slam:     { icon: '☄️', name: '重力砸地', desc: '空中按跳躍向下砸，落地放出震波；從越高處砸下震波越大', cost: '落地停住 0.4 秒', d: v => '空中按跳躍砸地放震波，越高越大' + (v > 1 ? `（範圍與傷害 ×${v}）` : ''), up: ['震波範圍與傷害', v => '×' + v], v: [1, 1.2, 1.4] },
-  armor:    { icon: '🧱', name: '厚裝甲', desc: '最大血量 +4', cost: '移速 -10%', d: v => `最大血量 +${v}`, up: ['最大血量', v => '+' + v], v: [4, 5, 6] },
-  glass:    { icon: '🔮', name: '玻璃砲', desc: '全部傷害 +30%', cost: '最大血量 -3', d: v => `全部傷害 +${pctTxt(v)}`, up: ['全部傷害', v => '+' + pctTxt(v)], v: [0.3, 0.35, 0.4] },
-  dashfire: { icon: '🔥', name: '衝刺尾焰', desc: '衝刺路徑留下灼燒地面', cost: '衝刺傷害 -1', d: v => `衝刺路上留火：每秒 ${+(v * 2).toFixed(1)} 傷害，2.5 秒`, up: ['灼燒每秒傷害', v => String(+(v * 2).toFixed(1))], v: [0.6, 0.8, 1.0] },
-  magnet:   { icon: '🧲', name: '磁力核心', desc: '拾取範圍大增，道具停留更久', cost: '無', d: v => `拾取範圍 1.1 → ${v}，道具停留 10 → 16 秒`, up: ['拾取範圍', v => String(v)], v: [3.5, 4.5, 5.5] },
-  overclock:{ icon: '⚙️', name: '超頻充能', desc: '大招所需擊殺 -3', cost: '大招傷害 -1', d: v => `大招所需擊殺 -${v}（最少 3）`, up: ['大招所需擊殺', v => '-' + v], v: [3, 4, 5] },
-  regen:    { icon: '♻️', name: '再生護盾', desc: '10 秒沒受傷生成 1 層護盾', cost: '無', d: v => `${v} 秒沒受傷就有 1 層護盾`, up: ['生成護盾所需時間', v => v + ' 秒'], v: [10, 8.5, 7] }
+  dash2:    { icon: '⏭️', name: '雙段衝刺', desc: '衝刺可以存 2 次', cost: '衝刺冷卻 +20%', c: v => v ? `衝刺冷卻 +${pctTxt(v)}` : '無', up: ['代價（衝刺冷卻增加）', v => '+' + pctTxt(v)], v: [0.2, 0.15, 0.1, 0.05, 0] },
+  longdash: { icon: '🚀', name: '長距衝刺', desc: '衝刺距離 +40%', cost: '無', d: v => `衝刺距離 +${pctTxt(v)}`, up: ['衝刺距離', v => '+' + pctTxt(v)], v: [0.4, 0.5, 0.6, 0.7, 0.8] },
+  bounce:   { icon: '🦘', name: '彈跳迴避', desc: '空中再跳一次：0.5 秒無敵並推開敵人', cost: '第二跳冷卻 3 秒', c: v => `第二跳冷卻 ${v} 秒`, up: ['代價（第二跳冷卻）', v => v + ' 秒'], v: [3, 2.6, 2.2, 1.8, 1.4] },
+  slam:     { icon: '☄️', name: '重力砸地', desc: '空中按跳躍向下砸，落地放出震波；從越高處砸下震波越大', cost: '落地停住 0.4 秒', d: v => '空中按跳躍砸地放震波，越高越大' + (v > 1 ? `（範圍與傷害 ×${v}）` : ''), up: ['震波範圍與傷害', v => '×' + v], v: [1, 1.2, 1.4, 1.6, 1.8] },
+  armor:    { icon: '🧱', name: '厚裝甲', desc: '最大血量 +4', cost: '移速 -10%', d: v => `最大血量 +${v}`, up: ['最大血量', v => '+' + v], v: [4, 5, 6, 7, 8] },
+  glass:    { icon: '🔮', name: '玻璃砲', desc: '全部傷害 +30%', cost: '最大血量 -3', d: v => `全部傷害 +${pctTxt(v)}`, up: ['全部傷害', v => '+' + pctTxt(v)], v: [0.3, 0.35, 0.4, 0.45, 0.5] },
+  dashfire: { icon: '🔥', name: '衝刺尾焰', desc: '衝刺路徑留下灼燒地面', cost: '衝刺傷害 -1', d: v => `衝刺路上留火：每秒 ${+(v * 2).toFixed(1)} 傷害，2.5 秒`, up: ['灼燒每秒傷害', v => String(+(v * 2).toFixed(1))], v: [0.6, 0.8, 1.0, 1.2, 1.4] },
+  magnet:   { icon: '🧲', name: '磁力核心', desc: '拾取範圍大增，道具停留更久', cost: '無', d: v => `拾取範圍 1.1 → ${v}，道具停留 10 → 16 秒`, up: ['拾取範圍', v => String(v)], v: [3.5, 4.5, 5.5, 6.5, 7.5] },
+  overclock:{ icon: '⚙️', name: '超頻充能', desc: '大招所需擊殺 -3', cost: '大招傷害 -1', d: v => `大招所需擊殺 -${v}（最少 3）`, up: ['大招所需擊殺', v => '-' + v], v: [3, 4, 5, 6, 7] },
+  regen:    { icon: '♻️', name: '再生護盾', desc: '10 秒沒受傷生成 1 層護盾', cost: '無', d: v => `${v} 秒沒受傷就有 1 層護盾`, up: ['生成護盾所需時間', v => v + ' 秒'], v: [10, 8.5, 7, 6, 5] }
 };
-const chipDesc = (k, lv = 1) => CHIPS[k].d ? CHIPS[k].d(CHIPS[k].v[clamp(lv, 1, 3) - 1]) : CHIPS[k].desc;
-const chipCost = (k, lv = 1) => CHIPS[k].c ? CHIPS[k].c(CHIPS[k].v[clamp(lv, 1, 3) - 1]) : CHIPS[k].cost;
+const chipDesc = (k, lv = 1) => CHIPS[k].d ? CHIPS[k].d(CHIPS[k].v[clamp(lv, 1, 5) - 1]) : CHIPS[k].desc;
+const chipCost = (k, lv = 1) => CHIPS[k].c ? CHIPS[k].c(CHIPS[k].v[clamp(lv, 1, 5) - 1]) : CHIPS[k].cost;
 const chipUpTxt = (k, a, b) => { const u = CHIPS[k].up, v = CHIPS[k].v; return `${u[0]}：${u[1](v[a - 1])} → ${u[1](v[b - 1])}`; };
 for (const k of Object.keys(CHIPS)) { CHIPS[k].desc = chipDesc(k, 1); CHIPS[k].cost = chipCost(k, 1); }
 const CHIP_KEYS = Object.keys(CHIPS);
@@ -840,16 +952,16 @@ const PRICE = {
   weapon: { shotgun: 300, beam: 300, yarn: 400, homing: 400, pulse: 400, disc: 600, seed: 600, quill: 600, mallet: 600 },
   char: { shiba: 500, hamster: 500, penguin: 500, kingfisher: 600, bunny: 600 },
   chip: { dash2: 150, longdash: 150, bounce: 150, slam: 200, armor: 150, glass: 200, dashfire: 180, magnet: 150, overclock: 200, regen: 220 },
-  chipUp: [0, 200, 400],      // 升到 Lv2、Lv3 的價格
+  chipUp: [0, 200, 400, 700, 1100],      // 升到 Lv2~Lv5 的價格
   slot3: 800
 };
-// 基礎能力樹：每項 3 級，刻意壓低總提升
+// 基礎能力樹：每項 3 級（開放後 5 級），刻意壓低總提升
 const STAT_TREE = {
-  hp:     { icon: '💗', name: '強化外殼', desc: '最大血量 +1', cost: [120, 240, 400] },
-  move:   { icon: '👟', name: '輕量滾輪', desc: '移動速度 +2%', cost: [120, 240, 400] },
-  dashcd: { icon: '🌀', name: '衝刺迴路', desc: '衝刺冷卻 -3%', cost: [120, 240, 400] },
-  start:  { icon: '🔋', name: '預熱電池', desc: '開局大招充能 +2', cost: [100, 200, 350] },
-  dmg:    { icon: '💥', name: '爪砲校準', desc: '全部傷害 +3%', cost: [150, 300, 500] }
+  hp:     { icon: '💗', name: '強化外殼', desc: '最大血量 +1', cost: [120, 240, 400, 700, 1100] },
+  move:   { icon: '👟', name: '輕量滾輪', desc: '移動速度 +2%', cost: [120, 240, 400, 700, 1100] },
+  dashcd: { icon: '🌀', name: '衝刺迴路', desc: '衝刺冷卻 -3%', cost: [120, 240, 400, 700, 1100] },
+  start:  { icon: '🔋', name: '預熱電池', desc: '開局大招充能 +2', cost: [100, 200, 350, 600, 1000] },
+  dmg:    { icon: '💥', name: '爪砲校準', desc: '全部傷害 +3%', cost: [150, 300, 500, 850, 1300] }
 };
 const STAT_KEYS = Object.keys(STAT_TREE);
 // 外觀：球殼顏色、衝刺殘影
@@ -3045,8 +3157,8 @@ const A = {};
 // 晶片是否裝上、裝上時的數值（依晶片等級）
 // 身上的晶片：出發時裝的＋本局在小魚乾商店買的臨時晶片（臨時晶片固定 Lv1）
 const chipOn = k => S.chips.includes(k) || S.tempChips.includes(k);
-// 晶片等級：自己帶的吃成長商店等級、臨時晶片 Lv1，再加上休息站「晶片超頻」的本局加成（最高 Lv3）
-const chipLv = k => { const b = (S.chipBoost && S.chipBoost[k]) || 0; return S.chips.includes(k) ? clamp(clamp(SAVE.chipLv[k] || 1, 1, 3) + b, 1, 3) : S.tempChips.includes(k) ? clamp(1 + b, 1, 3) : 0; };
+// 晶片等級：自己帶的吃成長商店等級、臨時晶片 Lv1，再加上休息站「晶片超頻」的本局加成（最高 Lv3，開放後 Lv5）
+const chipLv = k => { const b = (S.chipBoost && S.chipBoost[k]) || 0; const cap = growCap('chip'); return S.chips.includes(k) ? clamp(chipOwnLv(k) + b, 1, cap) : S.tempChips.includes(k) ? clamp(1 + b, 1, cap) : 0; };
 const chipV = k => chipOn(k) ? CHIPS[k].v[chipLv(k) - 1] : 0;
 function recalcStats() {
   A.fireInt = BASE.fireInt * (1 - 0.12 * T.rapid);
@@ -3103,7 +3215,7 @@ function recalcStats() {
   A.ultRange = BASE.ultRange * (1 + 0.15 * T.ult);
   A.ultDmg = BASE.ultDmg + T.ult - (chipOn('overclock') ? 1 : 0);
   // 局外能力樹
-  const st = SAVE.stats;
+  const st = {}; for (const k of STAT_KEYS) st[k] = statLv(k);
   // 角色被動
   if (S.char === 'cat') A.maxHp += 2;
   if (S.char === 'bunny') A.maxHp -= 2;
@@ -3291,6 +3403,8 @@ const NAV = { el: null, root: null, idx: 0 };
 let nameDlgOpen = false;   // 暱稱視窗是否開著
 const NAV_SEL = 'button, .card, .tab, .ldRow, input, .acctBtn, [data-nav]';
 function navRoot() {
+  if (NEWS.cur) return $('news');
+  if (NEWS.exp) return $('exp');
   if (nameDlgOpen) return $('nameDlg');
   switch (S.mode) {
     case 'menu': return $('acctPop').classList.contains('hide') ? $('menu') : $('acctPop');
@@ -3373,6 +3487,8 @@ function navSelect() {
   el.click();
 }
 function navBack() {
+  if (NEWS.cur) { newsNext(); return; }
+  if (NEWS.exp) { closeExp(); return; }
   if (nameDlgOpen) { $('nameCancel').click(); return; }
   switch (S.mode) {
     case 'menu': if (!$('acctPop').classList.contains('hide')) hideAcctPop(); break;
@@ -4672,7 +4788,7 @@ function killEnemy(e) {
   if (S.goal && S.killedW > S.total && !e.boss) { S.charge = Math.min(A.ultNeed, S.charge + 1); return; }
   const tt = runTotals();
   tt.kills++;
-  if (e.boss) { tt.bosses++; tt.bossKind[e.look] = (tt.bossKind[e.look] || 0) + 1; }
+  if (e.boss) { tt.bosses++; tt.bossKind[e.look] = (tt.bossKind[e.look] || 0) + 1; if (S.test) { TG.bossKind[e.look] = (TG.bossKind[e.look] || 0) + 1; saveTG(); } }
   else tt.kind[e.kind] = (tt.kind[e.kind] || 0) + 1;
   addScore(e);
   // 螃蟹：玩家不在牠正面時打倒，算一次「背後偷襲」
@@ -6195,7 +6311,7 @@ function advanceWave() {
 const EV_LOCK = 0.6, REROLL_MAX = 3;
 const REST = {
   chip:      { icon: '🧩', art: 'icon_event_shop',      name: '臨時晶片',   desc: () => '3 選 1，這局有效。每買一片漲 20 條', price: () => 35 + 20 * S.tempChips.length },
-  boost:     { icon: '⚙️', art: 'icon_item_charge',     name: '晶片超頻',   desc: () => '一片晶片這局 +1 級，最高 Lv3', price: () => 40 },
+  boost:     { icon: '⚙️', art: 'icon_item_charge',     name: '晶片超頻',   desc: () => `一片晶片這局 +1 級，最高 Lv${growCap('chip')}`, price: () => 40 },
   heal:      { icon: '🥫', art: 'icon_item_heal',       name: '急救罐頭',   desc: () => '回復 50% 血量', price: () => 20 },
   shield:    { icon: '🛡️', art: 'icon_item_shield',     name: '護盾罐',     desc: () => '得到 1 層護盾', price: () => 15 },
   reroll:    { icon: '🎟️', art: '',                     name: '天賦重抽券', desc: () => '選天賦時重抽三張，可留著用', price: () => 15 },
@@ -6204,7 +6320,7 @@ const REST = {
 for (const v of Object.values(REST)) Object.defineProperty(v, 'ico', { get() { return v.art ? artIco(v.art, v.icon, 'ico') : v.icon; }, configurable: true });
 const REST_KEYS = Object.keys(REST);
 // 身上還能超頻的晶片
-const boostable = () => [...S.chips, ...S.tempChips].filter(k => CHIPS[k] && chipLv(k) < 3);
+const boostable = () => [...S.chips, ...S.tempChips].filter(k => CHIPS[k] && chipLv(k) < growCap('chip'));
 // 買不了的原因（空字串 = 可以買）
 function restBlock(k) {
   if (S.evBought[k]) return '這次已經買了';
@@ -6378,7 +6494,7 @@ function openDoors() {
   S.doorLock = DOOR_LOCK;
   keys.clear();
   press.dash = press.ult = press.jump = false;
-  const left = REGION_KEYS.filter(k => !S.route.includes(k) && regionOpen(k) && !REGIONS[k].rift && !REGIONS[k].beta).sort(() => Math.random() - 0.5);
+  const left = REGION_KEYS.filter(k => !S.route.includes(k) && regionOpen(k) && !REGIONS[k].rift && (!NEWS_OF[k] || unlocked(k))).sort(() => Math.random() - 0.5);
   const n = S.route.length + 1;
   S.doorOpts = [...left.slice(0, 2), ...riftDoors(n)];
   // 先載兩扇門後面區域的場景材質（選完門就不必等）
@@ -6585,7 +6701,7 @@ function resetGame() {
     route: [], region: '', stage: null, endless: false, doorOpts: [], doorLock: 0, glitch: 0, runTs: 0,
     banked: 0, counted: false, fish: 0, evDone: [], challenge: null, evLock: 0, evOpts: [], evMode: '', evKind: '', evBought: {}, evChallenge: false, rerolls: 0, chipBoost: {}
   });
-  S.charge = S.tutRun ? 0 : Math.min(A.ultNeed, 2 * SAVE.stats.start);
+  S.charge = S.tutRun ? 0 : Math.min(A.ultNeed, 2 * statLv('start'));
   keys.clear();
   press.dash = press.ult = press.jump = false;
   for (const id of ['menu', 'daily', 'loadout', 'pause', 'pick', 'doors', 'event', 'over']) $(id).classList.add('hide');
@@ -7111,7 +7227,8 @@ let shopTab = 'weapon';
 const SHOP_TABS = [['char', '角色'], ['weapon', '武器'], ['chip', '晶片'], ['stat', '能力'], ['look', '外觀'], ['ach', '成就'], ['codex', '圖鑑']];
 function refreshMenu() {
   renderAcctBtn();
-  { const b = $('testBtn'); b.classList.toggle('hide', !AUTH.tester); b.classList.toggle('on', TST.on); b.textContent = `🧪 測試：${TST.on ? '開（新內容已開放，成績不上傳）' : '關'}`; }
+  { const b = $('testBtn'); b.classList.toggle('hide', !AUTH.tester); b.classList.toggle('on', TST.on); b.textContent = `🧪 測試：${TST.on ? (TG.mode === 'all' ? '開（新內容全部開放，成績不上傳）' : '開（照進度解鎖，成績不上傳）') : '關'}`; $('expBtn').classList.toggle('hide', !testOn()); }
+  newsTick();
   // 主選單只留一行：晶核、目前難度的最高分（完整紀錄在「排行紀錄」）
   const best = loadTop(SAVE.last.diff)[0];
   $('coreMenu').innerHTML = `<span title="貓薄荷晶核">${CORE_ICO()} ${SAVE.cores.toLocaleString()}</span>` +
@@ -7141,8 +7258,23 @@ function spend(n) {
 function srow(icon, name, desc, btn, act, cls = '', dis = false) {
   return { icon, name, desc, btn, act, cls, dis };
 }
+// Lv4、Lv5 的購買列：測試時不扣晶核，也不寫進存檔
+function growRow(type, k, lv, d, desc, cost, t) {
+  const row = srow(d.ico, `${d.name} Lv${lv} → Lv${lv + 1}`, desc + (t ? '（測試免扣晶核）' : ''), `🌿 ${cost}`, () => {
+    if (t) { (type === 'stat' ? TG.stats : TG.chipLv)[k] = lv + 1; saveTG(); }
+    else if (spend(cost)) (type === 'stat' ? SAVE.stats : SAVE.chipLv)[k] = lv + 1;
+  }, '', !t && SAVE.cores < cost);
+  row.tst = t;
+  return row;
+}
+// 還沒開放 Lv4、Lv5 時，清單最上面列出條件和目前進度
+const condTxt = (k, t) => NEWS_OF[k](w3Prog(t), t).map(([n, v, m]) => `${v >= m ? '✅' : '▫️'} ${n}${m > 1 ? `　${v} / ${m}` : ''}`).join('<br>');
+function gateRow(rows, type, t) {
+  if ((!t && !W3_OPEN) || unlocked(type, t)) return;
+  rows.unshift(srow('🔒', `開放${type === 'stat' ? '能力' : '晶片'} Lv4、Lv5`, condTxt(type, t), '未開放', null, '', true));
+}
 function shopRows() {
-  const rows = [];
+  const rows = [], tn = testOn();
   if (shopTab === 'char') {
     for (const k of CHAR_KEYS) {
       if (CHARS[k].beta) continue;
@@ -7164,24 +7296,29 @@ function shopRows() {
     rows.push(SAVE.slot3 ? srow('🧩', '第 3 晶片格', '出發時可以裝 3 片晶片', '已擁有', null, 'own', true)
       : srow('🧩', '第 3 晶片格', '出發時可以裝 3 片晶片', `🌿 ${PRICE.slot3}`, () => { if (spend(PRICE.slot3)) SAVE.slot3 = true; }, '', SAVE.cores < PRICE.slot3));
     for (const k of CHIP_KEYS) {
-      const c = CHIPS[k], own = SAVE.own.chips.includes(k), lv = SAVE.chipLv[k] || 1;
+      const c = CHIPS[k], own = SAVE.own.chips.includes(k), lv = chipOwnLv(k, tn);
       if (!own) {
         const a = ACH.find(x => x.reward.chip === k && !SAVE.ach[x.id]);
         rows.push(srow(c.ico, c.name, `${chipDesc(k, 1)}${costT(k, 1)}` + (a ? `　也可由成就「${a.name}」取得` : ''), `🌿 ${PRICE.chip[k]}`,
           () => { if (spend(PRICE.chip[k])) SAVE.own.chips.push(k); }, '', SAVE.cores < PRICE.chip[k]));
+      } else if (lv >= 3 && lv < growCap('chip', tn)) {
+        rows.push(growRow('chip', k, lv, c, chipUpTxt(k, lv, lv + 1), PRICE.chipUp[lv], tn));
       } else if (lv < 3) {
         const cost = PRICE.chipUp[lv];
         rows.push(srow(c.ico, `${c.name} Lv${lv} → Lv${lv + 1}`, chipUpTxt(k, lv, lv + 1), `🌿 ${cost}`,
           () => { if (spend(cost)) SAVE.chipLv[k] = lv + 1; }, '', SAVE.cores < cost));
-      } else rows.push(srow(c.ico, `${c.name} Lv3`, `${chipDesc(k, 3)}${costT(k, 3)}`, '已滿級', null, 'own', true));
+      } else rows.push(srow(c.ico, `${c.name} Lv${lv}`, `${chipDesc(k, lv)}${costT(k, lv)}`, '已滿級', null, 'own', true));
     }
+    gateRow(rows, 'chip', tn);
   } else if (shopTab === 'stat') {
     for (const k of STAT_KEYS) {
-      const d = STAT_TREE[k], lv = SAVE.stats[k];
-      if (lv >= 3) rows.push(srow(d.ico, `${d.name} Lv3`, d.desc + '（已滿級）', '已滿級', null, 'own', true));
+      const d = STAT_TREE[k], lv = statLv(k, tn), cap = growCap('stat', tn);
+      if (lv >= 3 && lv < cap) rows.push(growRow('stat', k, lv, d, d.desc + '（每級）', d.cost[lv], tn));
+      else if (lv >= 3) rows.push(srow(d.ico, `${d.name} Lv${lv}`, d.desc + '（已滿級）', '已滿級', null, 'own', true));
       else rows.push(srow(d.ico, `${d.name} Lv${lv} → Lv${lv + 1}`, d.desc + '（每級）', `🌿 ${d.cost[lv]}`,
         () => { if (spend(d.cost[lv])) SAVE.stats[k] = lv + 1; }, '', SAVE.cores < d.cost[lv]));
     }
+    gateRow(rows, 'stat', tn);
   } else if (shopTab === 'look') {
     for (const part of ['shell', 'trail']) {
       for (const [k, d] of Object.entries(COSMETICS[part])) {
@@ -7243,7 +7380,7 @@ function renderShop() {
     b.className = 'sbtn' + (r.cls ? ' ' + r.cls : '');
     b.textContent = r.btn;
     b.disabled = r.dis;
-    if (r.act && !r.dis) b.addEventListener('click', () => { r.act(); writeSave(); schedulePush(); if (TUT.shopTip) { TUT.shopTip = false; TUT.hand = null; } renderShop(); });
+    if (r.act && !r.dis) b.addEventListener('click', () => { r.act(); if (!r.tst) { writeSave(); schedulePush(); } newsTick(500); if (TUT.shopTip) { TUT.shopTip = false; TUT.hand = null; } renderShop(); });
     row.appendChild(b);
     list.appendChild(row);
   }
@@ -7253,6 +7390,150 @@ function renderShop() {
     const btn = [...list.querySelectorAll('.sbtn')].find(x => !x.disabled && !x.classList.contains('own'));
     if (btn) { btn.classList.add('tutGlow'); TUT.hand = () => btn; }
   }
+}
+
+/* ---------- 新消息：解鎖演出、上線暗示、測試用的體驗畫面 ---------- */
+// 說話的角色：[插圖, 沒有圖時的 Emoji, 名字]
+const NW_WHO = {
+  cat: ['full_cat', '🐱', '大橘'], shiba: ['full_shiba', '🐕', '旺財'], hamster: ['full_hamster', '🐹', '麻糬'], penguin: ['full_penguin', '🐧', '溜溜'], kingfisher: ['full_kingfisher', '🐦', '青青'], bunny: ['full_bunny', '🐇', '湯圓'],
+  goat: ['art_foe_goat', '🐐', '山羊教練'], tardi: ['art_foe_tardi', '🧸', '水熊蟲']
+};
+for (const [k, e] of Object.entries({ cloudram: '🐏', armaking: '🦔', foxboss: '🦊', octo: '🐙', yak: '🐂', moonjb: '🐭' })) NW_WHO[k] = ['art_boss_' + k, e, BOSS_NAME[k]];
+// 每則：標題、兩句對話、揭曉後的說明
+const NEWS_TXT = {
+  sky:      { tag: '秘境開放', title: '雲海群島', say: [['kingfisher', '混沌地帶的風，把一整塊草地吹過來了。它還在飄。'], ['shiba', '上面有羊在跳！……咦，牠腳下的島裂開了？']] },
+  pinball:  { tag: '秘境開放', title: '彈珠樂園', say: [['cloudram', '輸了輸了。這顆亮晶晶的珠子送你們，別再撞我了。'], ['hamster', '珠子自己滾走了！它滾進一台好大好大的機器裡！']] },
+  market:   { tag: '秘境開放', title: '霓虹夜市', say: [['armaking', '獎品？去夜市換啊。報我的名字，打九折。'], ['cat', '夜市？有烤魚嗎？有的話，本喵親自去一趟。']] },
+  beach:    { tag: '秘境開放', title: '潮汐海灘', say: [['foxboss', '攤車都被你們推走了。告訴你們吧，貨是從沉船撈來的。'], ['penguin', '根據氣味分析：海水、貝殼，還有很多隻腳。']] },
+  mountain: { tag: '新關卡', title: '疊嶂山脈', say: [['octo', '藏寶圖的背面？那是山啊。我八隻腳都爬不上去。'], ['shiba', '山上有人在「哞」！聽起來很好撞，我先衝了！']] },
+  moon:     { tag: '新關卡', title: '月面坑洞', say: [['yak', '站上山頂，再用力跳一下，就碰得到月亮了。'], ['bunny', '湯圓跳上來了！咦，那邊有人跳得比湯圓還高！']] },
+  stat:     { tag: '成長突破', title: '能力上限 Lv5', bg: 'mountain', say: [['goat', '爬到這裡還沒喘？不錯嘛，要不要跟我加練？'], ['shiba', '要！加練！現在就練！不用吃飯了！']] },
+  chip:     { tag: '成長突破', title: '晶片上限 Lv5', bg: 'moon', say: [['tardi', '月岩裡的結晶，塞進晶片會發光喔。我試過，沒爆炸。'], ['penguin', '理論上可行。萬一出事，就說是大橘按的。']] }
+};
+const newsInfo = k => k === 'stat' ? '五項能力都能練到 <em>Lv5</em>。<small>到成長商店的「能力」升級</small>'
+  : k === 'chip' ? '每片晶片都能升到 <em>Lv5</em>。<small>到成長商店的「晶片」升級</small>'
+  : REGIONS[k].rift ? `${REGIONS[k].goal}。<small>第 2、4 次選門時，會多一扇秘境門</small>`
+  : `${k === 'moon' ? '重力只有四成，跳得又高又久' : '一層一層往上爬，站得高打得更痛'}。<small>會混在一般的門裡，抽到就能進去</small>`;
+// 上線暗示：[要解鎖的東西, 誰說, 說什麼, 線索]
+const TEASE = {
+  sky:       ['sky', 'kingfisher', '最近風裡一直有羊毛味。是從混沌地帶那邊飄來的。', '走進混沌地帶看看'],
+  pinball:   ['pinball', 'hamster', '雲上那隻羊，走路叮叮噹噹的。口袋裡一定有珠子！', '打倒雲羊將軍'],
+  market:    ['market', 'cat', '那隻犰狳身上有烤魷魚的味道。本喵不會聞錯。', '打倒彈珠犰狳王'],
+  beach:     ['beach', 'penguin', '狐狸的貨箱在滴水。我舔了一下，是鹹的。', '打倒九尾攤主'],
+  mountain:  ['mountain', 'shiba', '章魚船長有一張藏寶圖！我只是想看，牠就噴我墨！', '打倒章魚船長'],
+  mountain2: ['mountain', 'kingfisher', '藏寶圖上寫著：先走完一趟的人，才准上山。', '普通以上難度通關一次'],
+  moon:      ['moon', 'bunny', '山頂那隻大牛擋住月亮了，湯圓看不到啦。', '打倒犛牛山主'],
+  moon2:     ['moon', 'bunny', '月亮上有人在跳！可是牠說，要很會打的人才能上去。', '困難通關，或無盡混沌撐到第 20 關'],
+  stat:      ['stat', 'goat', '你們爬山怎麼喘成這樣？先練好基本功，再來找我。', '3 項能力練到 Lv3'],
+  chip:      ['chip', 'tardi', '我撿到會發光的石頭。你們的晶片夠強，才裝得下喔。', '4 片晶片升到 Lv3']
+};
+const NEWS = { q: [], cur: null, i: 0, timer: 0, type: 0, full: '', n: 0, exp: false, demo: false };
+const newsLog = t => t ? TG : SAVE.news || (SAVE.news = { seen: [], tease: {} });
+// 已經解鎖、但還沒看過演出的
+const newsPending = (t = testOn()) => (!t && !W3_OPEN) || openAll(t) ? [] : NEWS_KEYS.filter(k => !newsLog(t).seen.includes(k) && unlocked(k, t));
+// 現在該給哪一則暗示：打到第 9 關以後才開始，下一個區域和 Lv5 輪流講
+function teaseNow(t = testOn()) {
+  const p = w3Prog(t);
+  if ((!t && !W3_OPEN) || openAll(t) || p.stage < 9) return '';
+  const next = NEWS_KEYS.filter(k => REGIONS[k]).find(k => !unlocked(k, t)), list = [];
+  if (next === 'mountain') list.push(p.boss('octo') ? 'mountain2' : 'mountain');
+  else if (next === 'moon') list.push(p.boss('yak') ? 'moon2' : 'moon');
+  else if (next) list.push(next);
+  if (unlocked('mountain', t) && !unlocked('stat', t)) list.push('stat');
+  if (unlocked('moon', t) && !unlocked('chip', t)) list.push('chip');
+  return list.length ? list[Math.floor(Date.now() / 864e5) % list.length] : '';
+}
+// 回到主選單、結算或買完東西後看一下：有新解鎖就演出，沒有就給今天的暗示（同一則一天一次）
+function newsTick(wait = 700) {
+  if (!testOn() && !W3_OPEN) return;
+  clearTimeout(NEWS.timer);
+  NEWS.timer = setTimeout(() => {
+    if (NEWS.cur || NEWS.exp || nameDlgOpen || !['menu', 'over', 'shop'].includes(S.mode) || (S.mode === 'over' && S.daily)) return;
+    const t = testOn(), list = newsPending(t), log = newsLog(t);
+    if (list.length) { playNews(list.map(k => ['open', k])); return; }
+    const h = S.mode === 'menu' ? teaseNow(t) : '';
+    if (h && log.tease[h] !== todayKey()) { log.tease[h] = todayKey(); if (t) saveTG(); else writeSave(); playNews([['tease', h]]); }
+  }, wait);
+}
+function playNews(list, demo = false) {
+  NEWS.q = list.slice(); NEWS.demo = demo;
+  newsOpen();
+}
+function newsOpen() {
+  clearInterval(NEWS.type); NEWS.full = '';
+  const it = NEWS.q.shift();
+  if (!it) { NEWS.cur = null; $('news').classList.add('hide'); if (S.mode === 'shop') renderShop(); return; }
+  NEWS.cur = it; NEWS.i = 0;
+  if (it[0] === 'open' && !NEWS.demo) { const t = testOn(), log = newsLog(t); if (!log.seen.includes(it[1])) log.seen.push(it[1]); if (t) saveTG(); else writeSave(); }
+  $('news').classList.remove('hide');
+  { const b = $('nwBox'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; }
+  newsShow();
+}
+const nwImg = (who, side, cls = '') => { const w = NW_WHO[who], pic = artPic(w[0]); return pic ? `<img class="nwWho ${side} ${cls}" src="${pic}" alt="">` : `<div class="nwWho emo ${side} ${cls}">${w[1]}</div>`; };
+function newsShow() {
+  const [type, k] = NEWS.cur, tz = type === 'tease' ? TEASE[k] : null, id = tz ? tz[0] : k, d = NEWS_TXT[id], reg = d.bg || id, R0 = REGIONS[reg], say = tz ? [[tz[1], tz[2]]] : d.say;
+  const last = !tz && NEWS.i >= say.length, pic = artPic('art_region_' + reg);
+  let h = pic ? `<img class="nwBg" src="${pic}" alt="">` : '';
+  $('nwPic').style.background = pic ? '' : `linear-gradient(#${THEMES[R0.theme].sky.toString(16).padStart(6, '0')}, #0a1c2a)`;
+  $('nwBox').className = 'nw ' + (last ? 'lit' : 'dark');
+  if (last) {
+    h += '<div class="nwFlash"></div>';
+    for (let i = 0; i < 16; i++) h += `<div class="nwConf" style="left:${(i * 37 + 9) % 97}%;background:${['#ffd54a', '#5dff8a', '#ff7ad9', '#6fe0ff'][i % 4]};animation-delay:${(i % 7) * 0.13}s"></div>`;
+    if (id === 'stat' || id === 'chip') h += '<div class="nwIcons">' + Object.values(id === 'stat' ? STAT_TREE : CHIPS).map((c, i) => `<span style="animation-delay:${0.3 + i * 0.07}s">${c.ico}</span>`).join('') + '</div>';
+    else h += nwImg(R0.boss, 'r') + `<div class="nwBoss">頭目：${BOSS_NAME[R0.boss]}</div>`;
+    h += `<div class="nwTitle"><i>${d.tag}</i><b>${d.title}</b></div>`;
+    SND.sfx('win');
+  } else {
+    const [who] = say[NEWS.i];
+    if (tz) h += (REGIONS[id] ? nwImg(R0.boss, 'r', 'shade') : '') + '<div class="nwQ">？</div>';
+    h += nwImg(who, tz || NEWS.i % 2 ? 'l' : 'r');
+    SND.sfx(NEWS.i ? 'jump' : 'door');
+  }
+  $('nwPic').innerHTML = h;
+  $('nwName').textContent = last ? (REGIONS[id] ? '玩法' : '效果') : NW_WHO[say[NEWS.i][0]][2];
+  $('nwDots').textContent = tz ? '' : [0, 1, 2].map(i => i === NEWS.i ? '●' : '○').join('');
+  $('nwNext').textContent = !last && !tz ? '繼續' : NEWS.q.length ? '下一則' : tz ? '去看看' : '知道了';
+  const p = $('nwText');
+  if (last) { p.innerHTML = newsInfo(id); return; }
+  // 對話一個字一個字出現，點一下先全部顯示
+  const txt = say[NEWS.i][1], clue = tz ? `<small>🔎 線索：${tz[3]}</small>` : '';
+  NEWS.full = `「${txt}」${clue}`; NEWS.n = 0; p.innerHTML = '';
+  NEWS.type = setInterval(() => { if (++NEWS.n >= txt.length + 2) newsFull(); else p.textContent = `「${txt}」`.slice(0, NEWS.n); }, 38);
+}
+function newsFull() { clearInterval(NEWS.type); if (NEWS.full) $('nwText').innerHTML = NEWS.full; NEWS.full = ''; }
+function newsNext() {
+  if (!NEWS.cur) return;
+  if (NEWS.full) { newsFull(); return; }
+  if (NEWS.cur[0] === 'open' && NEWS.i < 2) { NEWS.i++; newsShow(); return; }
+  newsOpen();
+}
+// 體驗畫面（只有測試開著才有）：隨時重播每一則，並切換測試進度
+function openExp() {
+  if (S.mode !== 'menu' || !testOn()) return;
+  NEWS.exp = true; loadPack('doors'); renderExp();
+  $('exp').classList.remove('hide'); $('exp').scrollTop = 0;
+}
+function closeExp() { NEWS.exp = false; $('exp').classList.add('hide'); refreshMenu(); }
+function expBtn(box, txt, fn, cls = 'sbtn') {
+  const b = document.createElement(cls === 'sbtn' ? 'button' : 'div');
+  b.className = cls; b.textContent = txt; b.addEventListener('click', fn);
+  $(box).appendChild(b);
+}
+const TEASE_NAME = { sky: '雲海群島', pinball: '彈珠樂園', market: '霓虹夜市', beach: '潮汐海灘', mountain: '疊嶂山脈（一）', mountain2: '疊嶂山脈（二）', moon: '月面坑洞（一）', moon2: '月面坑洞（二）', stat: '能力 Lv5', chip: '晶片 Lv5' };
+function renderExp() {
+  for (const id of ['expOpen', 'expTease', 'expMode', 'expLv']) $(id).innerHTML = '';
+  expBtn('expOpen', '▶ 全部連續播放', () => playNews(NEWS_KEYS.map(k => ['open', k]), true));
+  for (const k of NEWS_KEYS) expBtn('expOpen', NEWS_TXT[k].title, () => playNews([['open', k]], true));
+  expBtn('expTease', '▶ 全部連續播放', () => playNews(Object.keys(TEASE).map(k => ['tease', k]), true));
+  for (const k of Object.keys(TEASE)) expBtn('expTease', TEASE_NAME[k], () => playNews([['tease', k]], true));
+  const set = (mode, fresh) => { const keep = { lv5: TG.lv5, stats: TG.stats, chipLv: TG.chipLv }; Object.assign(TG, tgNew(), keep, { mode, fresh }); saveTG(); renderExp(); };
+  const now = TG.mode === 'all' ? 0 : TG.fresh ? 2 : 1;
+  [['全部開放', 'all', false], ['從我的紀錄解鎖', 'real', false], ['從新玩家解鎖', 'real', true]].forEach(([n, m, f], i) => expBtn('expMode', n, () => set(m, f), 'tab' + (i === now ? ' on' : '')));
+  $('expModeTxt').textContent = ['新關卡和 Lv5 都直接開放，不會自動跳通知。', '用你的紀錄當起點，測試局會累積進度，達成時跳通知。再點一次重新開始。', '當作沒玩過，從頭累積進度。再點一次重新開始。'][now];
+  const t = testOn();
+  $('expCond').innerHTML = NEWS_KEYS.map(k => `<div><b>${NEWS_TXT[k].title}</b><span>${NEWS_OF[k](w3Prog(t), t).map(([n, v, m]) => (TG.mode === 'all' ? '・' : v >= m ? '✅ ' : '▫️ ') + n + (m > 1 ? (TG.mode === 'all' ? `：${m}` : `　${v} / ${m}`) : '')).join('<br>')}</span></div>`).join('');
+  [['照商店買的等級', false], ['全部 Lv5', true]].forEach(([n, v]) => expBtn('expLv', n, () => { TG.lv5 = v; saveTG(); renderExp(); }, 'tab' + (TG.lv5 === v ? ' on' : '')));
+  if (Object.keys(TG.stats).length + Object.keys(TG.chipLv).length) expBtn('expLv', '清掉測試買的等級', () => { TG.stats = {}; TG.chipLv = {}; saveTG(); renderExp(); }, 'tab');
 }
 
 /* ---------- 出發準備（配裝） ---------- */
@@ -7310,7 +7591,7 @@ function renderSummary() {
     ['char', charIco(useChar()), '角色', `${c.name}・${c.race}`, c.passive],
     ['wpn', w.ico, '武器', w.name, '大招：' + w.ult],
     ['chip', chips.length ? '🔧' : '➕', `晶片 ${chips.length} / ${chipSlots()}`,
-      chips.length ? chips.map(k => CHIPS[k].name + ((SAVE.chipLv[k] || 1) > 1 ? ' Lv' + SAVE.chipLv[k] : '')).join('、') : '還沒裝晶片',
+      chips.length ? chips.map(k => CHIPS[k].name + (chipOwnLv(k, testOn()) > 1 ? ' Lv' + chipOwnLv(k, testOn()) : '')).join('、') : '還沒裝晶片',
       chips.length ? '<span class="chipIcos">' + chips.map(k => CHIPS[k].ico).join('') + '</span>' : '點這裡裝上晶片']
   ];
   for (const [pg, ico, label, name, sub] of rows) {
@@ -7365,7 +7646,7 @@ function renderChips() {
     const card = document.createElement('div');
     const own = SAVE.own.chips.includes(k);
     card.className = 'card' + (sel.includes(k) ? ' sel' : '') + (own ? '' : ' lock');
-    const lv = SAVE.chipLv[k] || 1;
+    const lv = chipOwnLv(k, testOn());
     // 這片晶片能讓目前選的武器進化：多一行醒目的說明
     const w = useWeapon(), ev = WEAPONS[w] && EVOS[w] && EVOS[w].chip === k ? EVOS[w] : null;
     card.innerHTML = `<div class="ico">${own ? c.ico : uiIco('lock', '🔒')}</div><b>${c.name}${own && lv > 1 ? ' Lv' + lv : ''}</b><p>${chipDesc(k, own ? lv : 1)}</p>${costP(k, own ? lv : 1)}` +
@@ -7448,7 +7729,8 @@ function endRun(win) {
   if (win && !S.test) { tt.wins++; SAVE.diffWins[S.diff] = (SAVE.diffWins[S.diff] || 0) + 1; }
   const newDiff = DIFF_KEYS.filter(k => diffOpen(k) && !wasOpen.includes(k));
   if (!S.test) { tt.best = Math.max(tt.best, S.score); tt.maxStage = Math.max(tt.maxStage, S.wave); }
-  const got = S.test ? [] : checkAch();
+  if (S.test) { TG.maxStage = Math.max(TG.maxStage, S.wave); if (win) TG.diffWins[S.diff] = (TG.diffWins[S.diff] || 0) + 1; saveTG(); }
+  const got = S.test ? [] : checkAch(), fresh = newsPending(S.test);
   writeSave();
   SND.sfx(win ? 'win' : 'lose');
   SND.music('menu');
@@ -7466,11 +7748,13 @@ function endRun(win) {
     statsLine(win) +
     `<br>難度：${D().name}　` + (S.test ? '<span style="color:#5dff8a">測試中：這局不計入紀錄、晶核、成就和圖鑑</span>' : `<span style="color:#9bff6e">${CORE_ICO()} 獲得 ${earned} 貓薄荷晶核（共 ${SAVE.cores}）</span>`) +
     newDiff.map(k => `<br><span style="color:var(--gold)">🔓 解鎖難度「${DIFFS[k].name}」</span>`).join('') +
-    got.map(a => `<br><span style="color:var(--gold)">${a.ico} 達成成就「${a.name}」：獲得${rewardText(a.reward)}</span>`).join('');
+    got.map(a => `<br><span style="color:var(--gold)">${a.ico} 達成成就「${a.name}」：獲得${rewardText(a.reward)}</span>`).join('') +
+    fresh.map(k => `<br><span style="color:var(--gold)">📮 新消息：${NEWS_TXT[k].title}</span>`).join('');
   $('overTalents').innerHTML = weaponChip() + (chipsHTML() || '<span class="chip">尚未取得天賦</span>');
   $('topOver').innerHTML = S.daily ? `<b>今日挑戰前三名（${SAVE.daily.date}）</b><br>` + topHTML(rank, 'daily') : S.endless ? `<b>無盡榜（${D().name}）</b><br>` + topHTML(rank, S.diff + '-endless') : `<b>通關榜（${D().name}）</b><br>` + topHTML(rank);
   refreshMenu();
   $('over').classList.remove('hide');
+  if (fresh.length) newsTick(1100);
 }
 // 結算統計：傷害來源比例、最高的天賦、倒在什麼手上
 const SRC_NAME = { weapon: '武器', ult: '大招', dash: '衝刺', chip: '晶片', stomp: '踩踏', field: '場地', other: '其他' };
@@ -9391,15 +9675,13 @@ function riftShape(k, g, cm, wings) {
 }
 /* ---------- 選門：秘境門 ---------- */
 const RIFT_KEYS = Object.keys(REGIONS).filter(k => REGIONS[k].rift);
+// 秘境只在第 2、4 輪選門時多一扇；沒打倒過頭目的優先，都打過（或測試全部開放）就隨機
 function riftDoors(n) {
-  const left = RIFT_KEYS.filter(k => !S.route.includes(k));
-  if (S.test) return [...REGION_KEYS.filter(k => REGIONS[k].beta && !REGIONS[k].rift && !S.route.includes(k)), ...left];                       // 測試中：四個秘境每次選門都列出來，方便直接挑
-  if (n < 2 || (SAVE.totals.maxStage || 0) < 13) return [];
-  // 正式開放：打倒前一個秘境的頭目才開下一個；還沒打過的優先，都打過就輪流
-  const beat = k => (SAVE.totals.bossKind[REGIONS[k].boss] || 0) > 0;
-  const open = RIFT_KEYS.filter((k, i) => !REGIONS[k].beta && (i === 0 || beat(RIFT_KEYS[i - 1])) && !S.route.includes(k));
+  if (n !== 2 && n !== 4) return [];
+  const open = RIFT_KEYS.filter(k => unlocked(k) && !S.route.includes(k));
   if (!open.length) return [];
-  return [open.find(k => !beat(k)) || open[Math.floor(Math.random() * open.length)]];
+  const p = w3Prog(), fresh = openAll(S.test) ? null : open.find(k => !p.boss(REGIONS[k].boss));
+  return [fresh || open[Math.floor(Math.random() * open.length)]];
 }
 
 
@@ -9616,6 +9898,9 @@ $('nameRand').addEventListener('click', () => { $('nameIn').value = randomMeowNa
 $('bootSkip').addEventListener('click', endBoot);
 $('setBtn').addEventListener('click', openSettings);
 $('testBtn').addEventListener('click', toggleTest);
+$('expBtn').addEventListener('click', openExp);
+$('expBack').addEventListener('click', closeExp);
+$('nwBox').addEventListener('click', newsNext);
 $('setBack').addEventListener('click', closeSettings);
 $('tutAgain').addEventListener('click', () => startTutorial());
 $('tutYes').addEventListener('click', () => { answerTutAsk(); startTutorial(); });
