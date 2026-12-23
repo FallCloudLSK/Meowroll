@@ -537,7 +537,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.43.0', RELEASE = '2026-12-23';
+const VERSION = 'v0.43.1', RELEASE = '2026-12-23';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -1007,7 +1007,7 @@ const ART_PACKS = { icon: 'icon-36b7aa24.mrp', core: 'core-bbd67c27.mrp', fx: 'f
   // 場景材質：每個主題一包，進入該區域才載入
   scene_meadow: 'scene_meadow-771c59be.mrp', scene_desert: 'scene_desert-ccdd5045.mrp', scene_garden: 'scene_garden-3d482181.mrp', scene_swamp: 'scene_swamp-0016cbd9.mrp', scene_night: 'scene_night-f62134fe.mrp', scene_ice: 'scene_ice-afc29364.mrp', scene_lava: 'scene_lava-622d9aa1.mrp', scene_river: 'scene_river-77c3ef6c.mrp', scene_forest: 'scene_forest-2db7da4a.mrp',
   // 第三波（秘境、山脈、月球）：角色、圖示、花紋、特效、頭目與選門圖一包；還在測試時，只有打開「測試」才會下載
-  w3: 'w3-0800a98a.mrp',
+  w3: 'w3-0800a98a.mrp', w3icon: 'w3icon-d6c955f5.mrp',   // w3icon：六個新區域的小圖示
   scene_sky: 'scene_sky-5cb3ecb9.mrp', scene_pinball: 'scene_pinball-24ce9348.mrp', scene_market: 'scene_market-71f99274.mrp', scene_beach: 'scene_beach-dd8e3b82.mrp', scene_mountain: 'scene_mountain-aa6672de.mrp', scene_moon: 'scene_moon-dfd7e479.mrp' };
 const ART_SALT = 'meowroll-art|v1|FallCloud&Claude';
 const ART = { url: {}, packs: {}, listeners: [] };
@@ -1047,7 +1047,7 @@ function loadPack(name) {
   return ART.packs[name];
 }
 // 第三波的素材包：正式開放前只替測試模式載入，一般玩家不會多下載
-function loadW3() { if (testOn() || !CHARS.bunny.beta) loadPack('w3'); }
+function loadW3() { if (testOn() || !CHARS.bunny.beta) { loadPack('w3'); loadPack('w3icon'); } }
 // 介面用：有素材圖就用 <img>，沒有就用原本的 Emoji
 const artIco = (key, emoji, cls = '') => artOn() && ART.url[key] ? `<img class="artIco ${cls}" src="${ART.url[key]}" alt="">` : emoji;
 // 3D 用：有素材圖就回傳材質（共用、不要 dispose），沒有就回傳 null
