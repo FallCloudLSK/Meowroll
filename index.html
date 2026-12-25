@@ -612,7 +612,7 @@ if (isTouch) document.body.classList.add('touch');
 /* ================================================================
    資料表（要擴充敵人、頭目、配色、天賦、武器時，先改這一區）
    ================================================================ */
-const VERSION = 'v0.44.0', RELEASE = '2026-12-23';
+const VERSION = 'v0.45.0', RELEASE = '2026-12-23';
 // 敵人：name 名稱、pal [內部動物顏色, 防護罩顏色]、hp 血量倍率、pts 分數、size 外觀大小、muts 進化 A/B、
 //  fly 飛在空中（不受地面陷阱影響、不會被擊暈、不會被地面震波打到）
 const ENEMY_DATA = {
@@ -633,17 +633,17 @@ const ENEMY_DATA = {
   owl:    { name: '貓頭鷹', pal: [0x8a6a4a, 0xff4f6d], hp: 1.0, pts: 18, fly: true, muts: [['連襲', '一次俯衝兩回'], ['羽箭', '落地時射出 3 支羽毛']] },
   squirrel:{ name: '松鼠', pal: [0xc77a3a, 0xff6b6b], hp: 0.8, pts: 15, size: 0.85, muts: [['連投', '一次丟 3 顆橡實'], ['炸果', '橡實落地炸出一小圈子彈']] },
   raccoon:{ name: '浣熊', pal: [0x8a8f99, 0xff5a3c], hp: 1.2, pts: 20, muts: [['快手', '跑得更快'], ['煙霧', '逃跑時留下一團減速煙霧']] },
-  // 秘境（第三波）：beta 的內容只有測試開關打開時才會出現
-  flysq:  { name: '飛鼠', pal: [0xb9c4d8, 0xff6b6b], hp: 0.9, pts: 15, size: 0.9, beta: true, muts: [['強風', '落地的風推得更遠'], ['急降', '滑翔更快，落地放出震波']] },
-  arma:   { name: '犰狳', pal: [0xc8a27a, 0xff5a3c], hp: 1.4, pts: 22, beta: true, muts: [['連滾', '連續滾動兩次'], ['硬甲', '捲起來時更硬']] },
-  fox:    { name: '狐狸', pal: [0xff8a3a, 0xff4f6d], hp: 1.0, pts: 20, beta: true, muts: [['連撲', '連續撲兩次'], ['狐火', '撲完射出三發火焰']] },
-  gull:   { name: '海鷗', pal: [0xf4f8ff, 0xff6b6b], hp: 0.9, pts: 18, beta: true, fly: true, muts: [['急襲', '俯衝得更頻繁'], ['大嘴', '一次叼走兩顆珍珠']] },
-  goat:   { name: '山羊', pal: [0xe8e2d4, 0xff5a3c], hp: 1.2, pts: 20, beta: true, muts: [['連頂', '連續頂撞兩次'], ['躍頂', '能跳上一層再頂過來']] },
-  marmot: { name: '土撥鼠', pal: [0xb08a5a, 0xff5a3c], hp: 1.1, pts: 22, beta: true, muts: [['雙石', '一次推兩顆落石'], ['碎石', '落石撞碎時噴出子彈']] },
-  jerboa: { name: '跳鼠', pal: [0xe6c79a, 0xff5a3c], hp: 1.1, pts: 22, beta: true, muts: [['連跳', '連續跳兩次才休息'], ['重踏', '落地噴出 6 顆慢速子彈']] },
-  tardi:  { name: '水熊蟲', pal: [0xb79ad0, 0xff5a3c], hp: 2.4, pts: 24, beta: true, muts: [['彈力', '縮成球時飄得更遠、撞牆不減速'], ['噴氣', '縮成球時噴出 3 顆子彈']] },
-  jelly:  { name: '太空水母', pal: [0x8fe0ff, 0xff5a3c], hp: 1.0, pts: 22, fly: true, beta: true, muts: [['雙電', '一次放兩道電'], ['電網', '放電後留下慢速電球']] },
-  tent:   { name: '觸手', pal: [0xc86ad8, 0xff4f6d], hp: 1.6, pts: 10, size: 1.3, beta: true, part: true, muts: [['', ''], ['', '']] }
+  // 第三波（秘境、山脈、月球）的敵人
+  flysq:  { name: '飛鼠', pal: [0xb9c4d8, 0xff6b6b], hp: 0.9, pts: 15, size: 0.9, muts: [['強風', '落地的風推得更遠'], ['急降', '滑翔更快，落地放出震波']] },
+  arma:   { name: '犰狳', pal: [0xc8a27a, 0xff5a3c], hp: 1.4, pts: 22, muts: [['連滾', '連續滾動兩次'], ['硬甲', '捲起來時更硬']] },
+  fox:    { name: '狐狸', pal: [0xff8a3a, 0xff4f6d], hp: 1.0, pts: 20, muts: [['連撲', '連續撲兩次'], ['狐火', '撲完射出三發火焰']] },
+  gull:   { name: '海鷗', pal: [0xf4f8ff, 0xff6b6b], hp: 0.9, pts: 18, fly: true, muts: [['急襲', '俯衝得更頻繁'], ['大嘴', '一次叼走兩顆珍珠']] },
+  goat:   { name: '山羊', pal: [0xe8e2d4, 0xff5a3c], hp: 1.2, pts: 20, muts: [['連頂', '連續頂撞兩次'], ['躍頂', '能跳上一層再頂過來']] },
+  marmot: { name: '土撥鼠', pal: [0xb08a5a, 0xff5a3c], hp: 1.1, pts: 22, muts: [['雙石', '一次推兩顆落石'], ['碎石', '落石撞碎時噴出子彈']] },
+  jerboa: { name: '跳鼠', pal: [0xe6c79a, 0xff5a3c], hp: 1.1, pts: 22, muts: [['連跳', '連續跳兩次才休息'], ['重踏', '落地噴出 6 顆慢速子彈']] },
+  tardi:  { name: '水熊蟲', pal: [0xb79ad0, 0xff5a3c], hp: 2.4, pts: 24, muts: [['彈力', '縮成球時飄得更遠、撞牆不減速'], ['噴氣', '縮成球時噴出 3 顆子彈']] },
+  jelly:  { name: '太空水母', pal: [0x8fe0ff, 0xff5a3c], hp: 1.0, pts: 22, fly: true, muts: [['雙電', '一次放兩道電'], ['電網', '放電後留下慢速電球']] },
+  tent:   { name: '觸手', pal: [0xc86ad8, 0xff4f6d], hp: 1.6, pts: 10, size: 1.3, part: true, muts: [['', ''], ['', '']] }
 };
 // 頭目：外型沿用同名敵人；pats = [Lv1 三招, Lv2 加的招, Lv3 加的招]
 const BOSS_DATA = {
@@ -673,12 +673,12 @@ const THEMES = [
   { key: 'lava', name: '熔岩', sky: 0x3a1f1f, g1: 0x5a2e22, g2: 0x4a261c, plat: 0x8a5a3a, holo: 0xff7a1a },
   { key: 'river', name: '溪谷', sky: 0xbfe8ff, g1: 0x9ccf7a, g2: 0x8cc36a, plat: 0x8a8f99, holo: 0x46d1ff },
   { key: 'forest', name: '森林', sky: 0x6f8f7e, g1: 0x5a8a4c, g2: 0x4f7a43, plat: 0x6b4a2f, holo: 0xc38bff },
-  { key: 'sky', name: '雲海', sky: 0xb8dcff, g1: 0xf2f8ff, g2: 0xe4effc, plat: 0x8fcf7a, holo: 0xffe27a, beta: true },
-  { key: 'pinball', name: '彈珠台', sky: 0x1d1438, g1: 0x3a2a68, g2: 0x302258, plat: 0x6a4fc0, holo: 0xff4fd8, beta: true },
-  { key: 'market', name: '夜市', sky: 0x2a1730, g1: 0x5a3a44, g2: 0x4e3240, plat: 0xc8553d, holo: 0xffb04a, beta: true },
-  { key: 'beach', name: '海灘', sky: 0xa8e6ff, g1: 0xf2dca6, g2: 0xe8cf92, plat: 0x8a7f78, holo: 0x2ad4c8, beta: true },
-  { key: 'mountain', name: '山脈', sky: 0xbcd8ee, g1: 0x8fb878, g2: 0x82ab6c, plat: 0x9a8f80, holo: 0xffd27a, beta: true },
-  { key: 'moon', name: '月球', sky: 0x0d1230, g1: 0x9a9caa, g2: 0x8c8e9d, plat: 0xb4b6c4, holo: 0x9ad8ff, beta: true }
+  { key: 'sky', name: '雲海', sky: 0xb8dcff, g1: 0xf2f8ff, g2: 0xe4effc, plat: 0x8fcf7a, holo: 0xffe27a },
+  { key: 'pinball', name: '彈珠台', sky: 0x1d1438, g1: 0x3a2a68, g2: 0x302258, plat: 0x6a4fc0, holo: 0xff4fd8 },
+  { key: 'market', name: '夜市', sky: 0x2a1730, g1: 0x5a3a44, g2: 0x4e3240, plat: 0xc8553d, holo: 0xffb04a },
+  { key: 'beach', name: '海灘', sky: 0xa8e6ff, g1: 0xf2dca6, g2: 0xe8cf92, plat: 0x8a7f78, holo: 0x2ad4c8 },
+  { key: 'mountain', name: '山脈', sky: 0xbcd8ee, g1: 0x8fb878, g2: 0x82ab6c, plat: 0x9a8f80, holo: 0xffd27a },
+  { key: 'moon', name: '月球', sky: 0x0d1230, g1: 0x9a9caa, g2: 0x8c8e9d, plat: 0xb4b6c4, holo: 0x9ad8ff }
 ];
 // 區域：三關一組（兩關小兵＋一關頭目）。theme 為 THEMES 的索引；terrain 地形；traps 陷阱；enemies 特色敵人；boss 頭目
 const REGIONS = {
@@ -692,13 +692,13 @@ const REGIONS = {
   river:  { icon: '🏞️', name: '溪谷瀑布', theme: 7, terrain: 'river', traps: ['river', 'splash'], enemies: ['puffer', 'crab', 'frog'], boss: 'beaver', tDesc: '溪流橫越場地，溪中有踏石', trDesc: '水流會推著走、瀑布水花', since: '2026-12-20' },
   forest: { icon: '🍄', name: '蘑菇森林', theme: 8, terrain: 'forest', traps: ['spore'], enemies: ['raccoon', 'squirrel', 'owl'], boss: 'owlking', tDesc: '粗樹幹擋子彈，大蘑菇可以彈高', trDesc: '孢子蘑菇噴出減速的孢子雲', since: '2026-12-20' },
   // 秘境：第三扇「秘境門」，過關方式和一般區域不同；goal 是過關目標
-  sky:    { icon: '☁️', name: '雲海群島', theme: 9, terrain: 'sky', traps: [], enemies: ['flysq', 'frog', 'owl', 'bee'], boss: 'cloudram', rift: true, beta: true, goal: '清光敵人，也能踩碎牠們腳下的島', tDesc: '浮在雲上的小島，掉下去扣 1 血', trDesc: '跳躍和俯衝會踩裂島，碎掉後過一陣子才長回來' },
-  pinball:{ icon: '🎯', name: '彈珠樂園', theme: 10, terrain: 'pinball', traps: [], enemies: ['arma', 'mouse', 'hedge', 'chick'], boss: 'armaking', rift: true, beta: true, goal: '衝刺撞亮 6 根柱子', tDesc: '衝刺撞到柱子和牆會反彈', trDesc: '四角的洞會吞掉小兵，把你彈到對面' },
-  market: { icon: '🏮', name: '霓虹夜市', theme: 11, terrain: 'market', traps: [], enemies: ['fox', 'raccoon', 'mouse', 'squirrel'], boss: 'foxboss', rift: true, beta: true, goal: '護送攤車走完路線', tDesc: '攤位隔出彎彎的路，攤車沿著軌道走', trDesc: '地上的道具可能是狐狸假扮的' },
-  beach:  { icon: '🏖️', name: '潮汐海灘', theme: 12, terrain: 'beach', traps: [], enemies: ['crab', 'gull', 'seal', 'puffer'], boss: 'octo', rift: true, beta: true, goal: '挖 5 顆珍珠帶回貝殼船', tDesc: '定時漲潮淹掉大半場地，礁石上安全', trDesc: '泡在水裡走得慢，還會嗆水扣血' },
-  // 一般區域（測試中）：過關方式照舊，靠高度躲招
-  mountain: { icon: '⛰️', name: '疊嶂山脈', theme: 13, terrain: 'mountain', traps: [], enemies: ['goat', 'marmot', 'owl', 'mole'], boss: 'yak', beta: true, tDesc: '一層一層往上爬，站得比敵人高，傷害 +20%', trDesc: '菁英踏地要跳起來或換一層躲；頭目的山崩要站到 2 層' },
-  moon:   { icon: '🌕', name: '月面坑洞', theme: 14, terrain: 'moon', traps: [], enemies: ['jerboa', 'tardi', 'jelly'], boss: 'moonjb', beta: true, tDesc: '重力只有四成，跳得又高又久；飄著的月岩撞到誰都會痛', trDesc: '黑色大坑會扣血，敵人掉進去直接打倒；發亮小洞會把你彈到另一邊' }
+  sky:    { icon: '☁️', name: '雲海群島', theme: 9, terrain: 'sky', traps: [], enemies: ['flysq', 'frog', 'owl', 'bee'], boss: 'cloudram', rift: true, since: '2026-12-27', noDaily: true, goal: '清光敵人，也能踩碎牠們腳下的島', tDesc: '浮在雲上的小島，掉下去扣 1 血', trDesc: '跳躍和俯衝會踩裂島，碎掉後過一陣子才長回來' },
+  pinball:{ icon: '🎯', name: '彈珠樂園', theme: 10, terrain: 'pinball', traps: [], enemies: ['arma', 'mouse', 'hedge', 'chick'], boss: 'armaking', rift: true, since: '2026-12-27', noDaily: true, goal: '衝刺撞亮 6 根柱子', tDesc: '衝刺撞到柱子和牆會反彈', trDesc: '四角的洞會吞掉小兵，把你彈到對面' },
+  market: { icon: '🏮', name: '霓虹夜市', theme: 11, terrain: 'market', traps: [], enemies: ['fox', 'raccoon', 'mouse', 'squirrel'], boss: 'foxboss', rift: true, since: '2026-12-27', noDaily: true, goal: '護送攤車走完路線', tDesc: '攤位隔出彎彎的路，攤車沿著軌道走', trDesc: '地上的道具可能是狐狸假扮的' },
+  beach:  { icon: '🏖️', name: '潮汐海灘', theme: 12, terrain: 'beach', traps: [], enemies: ['crab', 'gull', 'seal', 'puffer'], boss: 'octo', rift: true, since: '2026-12-27', noDaily: true, goal: '挖 5 顆珍珠帶回貝殼船', tDesc: '定時漲潮淹掉大半場地，礁石上安全', trDesc: '泡在水裡走得慢，還會嗆水扣血' },
+  // 解鎖後混進一般選門的區域：過關方式照舊，靠高度躲招
+  mountain: { icon: '⛰️', name: '疊嶂山脈', theme: 13, terrain: 'mountain', traps: [], enemies: ['goat', 'marmot', 'owl', 'mole'], boss: 'yak', since: '2026-12-27', noDaily: true, tDesc: '一層一層往上爬，站得比敵人高，傷害 +20%', trDesc: '菁英踏地要跳起來或換一層躲；頭目的山崩要站到 2 層' },
+  moon:   { icon: '🌕', name: '月面坑洞', theme: 14, terrain: 'moon', traps: [], enemies: ['jerboa', 'tardi', 'jelly'], boss: 'moonjb', since: '2026-12-27', noDaily: true, tDesc: '重力只有四成，跳得又高又久；飄著的月岩撞到誰都會痛', trDesc: '黑色大坑會扣血，敵人掉進去直接打倒；發亮小洞會把你彈到另一邊' }
 };
 // 測試模式：網址帶 ?dev 時開啟（同一個分頁重新整理後仍保留）
 const DEV = (() => {
@@ -713,10 +713,11 @@ const REGION_KEYS = Object.keys(REGIONS);
 // 測試中的新內容（資料表標 beta）：只有測試帳號登入、而且主選單的「測試」打開時才看得到
 const TST = { on: false, char: '', weapon: '' };
 try { TST.on = localStorage.getItem('meowroll.test') === '1'; } catch (e) { /* 無法讀取時當成關 */ }
-const testOn = () => !!AUTH.tester && TST.on;
+const hasBeta = () => [CHARS, WEAPONS, REGIONS].some(t => Object.values(t).some(d => d.beta));   // 目前沒有測試中的內容時，測試開關整個收起來
+const testOn = () => !!AUTH.tester && TST.on && hasBeta();
 const visible = d => !d.beta || testOn();
 /* ---------- 第三波的解鎖進度 ---------- */
-const W3_OPEN = false;   // 正式開放第三波時改成 true：改看存檔的真實進度
+const W3_OPEN = true;   // 第三波已正式開放：看存檔的真實進度
 // 測試用的進度，只記在這台裝置，不碰存檔。mode：all 全部開放、real 照進度解鎖；fresh 假裝是新玩家；lv5 晶片和能力直接滿級
 const TG_KEY = 'meowroll.testgrow';
 const tgNew = () => ({ mode: 'all', fresh: false, lv5: false, stats: {}, chipLv: {}, maxStage: 0, bossKind: {}, diffWins: {}, seen: [], tease: {} });
@@ -769,12 +770,21 @@ const DIFFS = {
   nightmare: { name: '惡夢', mul: 2,   hp: 1,    dmg: 1,    bossInt: 1,    elite: 2, bspd: 1.2, mut: 1,  trap: true,  bossLv: 1, inv: 0.5, deathShot: true,
                desc: '困難全部＋第 1 關就進化、頭目多一招、受傷無敵變短、敵人倒下留子彈', lock: 'hard' }
 };
-// 困難與惡夢的頭目：越後面血越多、每秒受傷上限越低，天賦疊起來也看得到完整招式。[血量倍率, 上限倍率]，依序是第 3、6、9、12、15 關、無盡混沌
+// 困難與惡夢的頭目：越後面血越多、每秒受傷上限越低，天賦疊起來也看得到完整招式。[血量倍率, 上限倍率]，依序是第 3、6、9、12、15 關
 const BOSS_TOUGH = {
-  hard:      [[1, 1], [1.15, 0.8], [1.49, 0.527], [1.67, 0.435], [1.44, 0.583], [1.2, 0.833]],
-  nightmare: [[1, 1], [1.2, 0.72], [1.6, 0.473], [1.78, 0.391], [1.56, 0.517], [1.2, 0.833]]
+  hard:      [[1, 1], [1.15, 0.8], [1.49, 0.527], [1.67, 0.435], [1.44, 0.583]],
+  nightmare: [[1, 1], [1.2, 0.72], [1.6, 0.473], [1.78, 0.391], [1.56, 0.517]]
 };
-const bossTough = () => S.test && !S.daily && BOSS_TOUGH[S.diff] ? BOSS_TOUGH[S.diff][clamp(Math.ceil(S.wave / 3) - 1, 0, 5)] : [1, 1];
+const bossTough = () => !S.daily && BOSS_TOUGH[S.diff] && S.wave <= FINAL_STAGE ? BOSS_TOUGH[S.diff][clamp(Math.ceil(S.wave / 3) - 1, 0, 4)] : [1, 1];
+// 無盡混沌的頭目（困難、惡夢）：第 18 關接在最終魔王後面，之後每個頭目關再往上。hp 全部頭目加起來的血量、cap 每秒受傷上限、hpUp／capUp 每 3 關變硬的比例；
+// 多隻頭目平分總血量，單隻的上限放寬一點（同時被打也不會一下全倒）
+const BOSS_ENDLESS = { hard: { hp: 222, cap: 0.042 }, nightmare: { hp: 242, cap: 0.0375 }, hpUp: 0.2, capUp: 0.12, kind: { single: 1, double: 1.2, guards: 1.05, fast: 1.2, triple: 1.25 } };
+function endlessTough(pl, w = S.wave) {
+  const d = BOSS_ENDLESS[S.diff];
+  if (!d || S.daily || w <= FINAL_STAGE) return null;
+  const n = Math.max(0, w - FINAL_STAGE - 3) / 3, k = BOSS_ENDLESS.kind[pl.kind];
+  return { hp: Math.round(d.hp * (1 + BOSS_ENDLESS.hpUp * n) * k / pl.n), rate: d.cap / (1 + BOSS_ENDLESS.capUp * n) / k * Math.pow(pl.n, 0.6) };
+}
 const DIFF_KEYS = Object.keys(DIFFS);
 const D = () => DIFFS[S.diff] || DIFFS.normal;
 /* ---------- 無盡混沌升溫（k = 關數 − 15） ---------- */
@@ -832,7 +842,9 @@ function spawnBossWave() {
   for (let i = 0; i < pl.n; i++) {
     const { x, z } = edgePoint();
     const e = spawnEnemy('boss', x, z, false, { look: pool[i % pool.length] });
-    e.maxHp = e.hp = e.maxHp * pl.hp;
+    const eb = endlessTough(pl);
+    e.maxHp = e.hp = eb ? eb.hp : e.maxHp * pl.hp;
+    if (eb) e.rate = eb.rate;
     e.budgetMax = e.maxHp * BOSS_BULLET_BURST; e.budget = e.budgetMax;
     e.cd = 1.5 + i * 1.2;              // 出招錯開
     if (pl.floor) e.intFloor = pl.floor;
@@ -854,10 +866,10 @@ const WEAPONS = {
   yarn:    { icon: '🧶', name: '環繞毛線球', desc: '2 顆毛線球繞身旋轉，還會甩出去打近處敵人；能把飛行敵人纏下來', ult: '毛線球變大，來回甩 3 次', talents: ['balls', 'radius', 'spin'] },
   homing:  { icon: '🐟', name: '追蹤飛魚', desc: '飛魚自動追蹤，命中爆炸，射速慢', ult: '齊射 8 條以上飛魚，平均鎖定敵人', talents: ['fishN', 'blast', 'splitf'] },
   pulse:   { icon: '💢', name: '震波肉球', desc: '每秒震開身邊敵人，貼身更痛；衝刺撞敵也會震一次', ult: '跳起砸地並擊暈敵人，之後 8 秒衝刺和落地震波更強', talents: ['pulseR', 'pulseF', 'stun'] },
-  disc:    { icon: '🥏', name: '強力飛盤', beta: true, desc: '丟出去會飛回來，落點在你移動的前方，接住就能馬上再丟，連續接住越來越痛', ult: '巨無霸飛盤繞著大弧線一個接一個找敵人撞 6 秒，越撞越大；從你身邊經過時接住，再變大一級', talents: ['discR', 'discC', 'discN'] },
-  seed:    { icon: '🌻', name: '瓜子花圃', beta: true, desc: '把瓜子丟到最近敵人的腳邊，長出會自動射擊的向日葵，連天上的都打得到；花也會擋住敵人的路；最多 4 朵', ult: '花全部補滿並變巨大 6 秒，把敵人引過去', talents: ['seedN', 'seedD', 'seedL'] },
-  quill:   { icon: '🪶', name: '翠羽鏢', beta: true, desc: '羽毛會插在敵人身上，衝刺時一次收回，插越多越痛', ult: '射出大量翠羽插滿全場敵人，發光後一起收回', talents: ['quillN', 'quillD', 'quillM'] },
-  mallet:  { icon: '🔨', name: '搗月木槌', beta: true, desc: '站著搗出往前飛的月牙波；跳起來落地會搗出一圈，打飛敵人、清掉子彈，並短暫無敵', ult: '月球重力 5 秒，小兵浮在空中，時間到重重摔下', talents: ['malD', 'malL', 'malR'] }
+  disc:    { icon: '🥏', name: '強力飛盤', since: '2026-12-27', desc: '丟出去會飛回來，落點在你移動的前方，接住就能馬上再丟，連續接住越來越痛', ult: '巨無霸飛盤繞著大弧線一個接一個找敵人撞 6 秒，越撞越大；從你身邊經過時接住，再變大一級', talents: ['discR', 'discC', 'discN'] },
+  seed:    { icon: '🌻', name: '瓜子花圃', since: '2026-12-27', desc: '把瓜子丟到最近敵人的腳邊，長出會自動射擊的向日葵，連天上的都打得到；花也會擋住敵人的路；最多 4 朵', ult: '花全部補滿並變巨大 6 秒，把敵人引過去', talents: ['seedN', 'seedD', 'seedL'] },
+  quill:   { icon: '🪶', name: '翠羽鏢', since: '2026-12-27', desc: '羽毛會插在敵人身上，衝刺時一次收回，插越多越痛', ult: '射出大量翠羽插滿全場敵人，發光後一起收回', talents: ['quillN', 'quillD', 'quillM'] },
+  mallet:  { icon: '🔨', name: '搗月木槌', since: '2026-12-27', desc: '站著搗出往前飛的月牙波；跳起來落地會搗出一圈，打飛敵人、清掉子彈，並短暫無敵', ult: '月球重力 5 秒，小兵浮在空中，時間到重重摔下', talents: ['malD', 'malL', 'malR'] }
 };
 // 角色：name 名字、race 種族（顏色＋動物＋族）、bio 個性介紹、passive 專屬被動（武器由玩家自己選，換角色不會動到武器）
 const CHARS = {
@@ -866,7 +878,7 @@ const CHARS = {
   hamster: { icon: '🐹', name: '麻糬', race: '金鼠族', bio: '什麼都撿的囤積狂', passive: '道具掉落率 +50%，頭目多掉一個' },
   penguin: { icon: '🐧', name: '溜溜', race: '墨企族', bio: '愛用肚子滑行的研究員', passive: '不怕冰面打滑和流沙減速，移速 +5%' },
   kingfisher: { icon: '🐦', name: '青青', race: '翠鳥族', bio: '話不多的專注獵人', passive: '空中衝刺變俯衝：傷害 ×2，落地推開敵人；不受溪流推動', since: '2026-12-20' },
-  bunny:   { icon: '🐇', name: '湯圓', race: '白兔族', beta: true, bio: '走路用跳的，停不下來的乖寶寶', passive: '跳得更高，踩到敵人會彈起來，連踩越來越痛；最大血量 -2' }
+  bunny:   { icon: '🐇', name: '湯圓', race: '白兔族', since: '2026-12-27', bio: '走路用跳的，停不下來的乖寶寶', passive: '跳得更高，踩到敵人會彈起來，連踩越來越痛；最大血量 -2' }
 };
 const CHAR_KEYS = Object.keys(CHARS);
 // 武器進化：專屬天賦有 3 種升到 Lv3 以上，並且身上帶著指定晶片，三選一就會出現進化
@@ -1032,6 +1044,7 @@ function defaultSave() {
     daily: { date: '', top: [] },
     name: '', cloud: { last: 0 }, upd: 0,
     tut: { asked: false, done: false },
+    news: { seen: [], tease: {} },   // 看過的解鎖演出、每則上線暗示最後出現的日子
     gfx: 'full'
   };
 }
@@ -1575,6 +1588,7 @@ function mergeSave(local, cloud) {
   for (const [k, c] of Object.entries(older.codex.e)) { const t = m.codex.e[k] || (m.codex.e[k] = { A: 0, B: 0 }); t.A = t.A || c.A; t.B = t.B || c.B; }
   for (const [k, list] of Object.entries(older.codex.b)) m.codex.b[k] = uniq([...(m.codex.b[k] || []), ...list]);
   m.name = newer.name || older.name;
+  m.news = { seen: uniq([...newer.news.seen, ...older.news.seen]), tease: { ...older.news.tease, ...newer.news.tease } };
   m.tut = { asked: !!(newer.tut.asked || older.tut.asked), done: !!(newer.tut.done || older.tut.done) };
   m.upd = Math.max(newer.upd || 0, older.upd || 0);
   return migrateSave(m);
@@ -4833,9 +4847,11 @@ function killEnemy(e) {
 
 /* ---------- 分數 ---------- */
 // 一般敵人依種類給分（精英 ×3、進化 ×1.5），再乘上波次加成；頭目 300×等級，最終魔王 1500×等級
+// 困難、惡夢的無盡頭目變難後，同樣身手會少走幾關；頭目分數跟著加倍（第 18 關 ×2，第 21 關起 ×3），總分才和以前相近
+const endlessBossMul = (w = S.wave) => BOSS_ENDLESS[S.diff] && !S.daily && w > FINAL_STAGE ? clamp(2 + (w - FINAL_STAGE - 3) / 3, 1, 3) : 1;
 function addScore(e) {
   let pts;
-  if (e.boss) pts = (e.final ? 1500 : 300) * e.lv;
+  if (e.boss) pts = (e.final ? 1500 : 300) * e.lv * endlessBossMul();
   else pts = (PTS[e.kind] || 10) * (e.elite ? 3 : 1) * (e.mut ? 1.5 : 1);
   pts = Math.round(pts * (1 + 0.1 * (S.wave - 1)) * D().mul * (S.waveMul || 1) * (1 + HEAT.affixScore * affixCount()));
   S.score += pts;
@@ -6580,7 +6596,7 @@ const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${pad2
 // 新內容可以在資料表加 since: 'YYYY-MM-DD'，每日挑戰從那天起才會抽到它，
 // 避免上線當天新舊版玩家的每日挑戰配置不一樣、卻在同一個當日排行比分數
 const inDaily = (d, date) => !d.since || d.since <= date;
-const dailyKeys = (tbl, date) => Object.keys(tbl).filter(k => inDaily(tbl[k], date) && !tbl[k].wip && !tbl[k].beta);
+const dailyKeys = (tbl, date) => Object.keys(tbl).filter(k => inDaily(tbl[k], date) && !tbl[k].wip && !tbl[k].beta && !tbl[k].noDaily);
 // 新內容上線後兩週內，選門時標示 NEW
 function isNewContent(d) {
   if (!d.since) return false;
@@ -6871,7 +6887,7 @@ function startDemo() {
   setPlayerLook(ch);
   P.pos.set(0, 0, 0);
   $('bootShow').textContent = `${CHARS[ch].icon} ${CHARS[ch].name}・${WEAPONS[w].icon} ${WEAPONS[w].name}`;
-  const kinds = pub(ENEMY_DATA);
+  const kinds = pub(ENEMY_DATA).filter(k => !ENEMY_DATA[k].part);
   for (let i = 0; i < 7; i++) {
     const k = kinds[Math.floor(_rand() * kinds.length)];
     const e = createEntity(k, i === 0);
@@ -7227,7 +7243,7 @@ let shopTab = 'weapon';
 const SHOP_TABS = [['char', '角色'], ['weapon', '武器'], ['chip', '晶片'], ['stat', '能力'], ['look', '外觀'], ['ach', '成就'], ['codex', '圖鑑']];
 function refreshMenu() {
   renderAcctBtn();
-  { const b = $('testBtn'); b.classList.toggle('hide', !AUTH.tester); b.classList.toggle('on', TST.on); b.textContent = `🧪 測試：${TST.on ? (TG.mode === 'all' ? '開（新內容全部開放，成績不上傳）' : '開（照進度解鎖，成績不上傳）') : '關'}`; $('expBtn').classList.toggle('hide', !testOn()); }
+  { const b = $('testBtn'); b.classList.toggle('hide', !AUTH.tester || !hasBeta()); b.classList.toggle('on', TST.on); b.textContent = `🧪 測試：${TST.on ? (TG.mode === 'all' ? '開（新內容全部開放，成績不上傳）' : '開（照進度解鎖，成績不上傳）') : '關'}`; $('expBtn').classList.toggle('hide', !testOn()); }
   newsTick();
   // 主選單只留一行：晶核、目前難度的最高分（完整紀錄在「排行紀錄」）
   const best = loadTop(SAVE.last.diff)[0];
@@ -7280,7 +7296,7 @@ function shopRows() {
       if (CHARS[k].beta) continue;
       const c = CHARS[k], own = SAVE.own.chars.includes(k), price = PRICE.char[k];
       const a = ACH.find(x => x.reward.char === k && !SAVE.ach[x.id]);
-      const desc = `${c.bio}<br>被動：${c.passive}` + (a ? `　也可由成就「${a.name}」取得` : '');
+      const desc = `${c.bio}<br>被動：${c.passive}` + (a ? `　也可由成就「${a.name}」取得` : k === 'bunny' ? `　也可由「${REGIONS.sky.name}」過關取得` : '');
       const nm = `${c.name}・${c.race}`;
       rows.push(own ? srow(charIco(k), nm, desc, '已擁有', null, 'own', true)
         : srow(charIco(k), nm, desc, `🌿 ${price}`, () => { if (spend(price)) SAVE.own.chars.push(k); }, '', SAVE.cores < price));
@@ -7290,7 +7306,7 @@ function shopRows() {
       if (WEAPONS[k].beta) continue;
       const w = WEAPONS[k], own = SAVE.own.weapons.includes(k);
       rows.push(own ? srow(w.ico, w.name, w.desc, '已擁有', null, 'own', true)
-        : srow(w.ico, w.name, w.desc, `🌿 ${PRICE.weapon[k]}`, () => { if (spend(PRICE.weapon[k])) SAVE.own.weapons.push(k); }, '', SAVE.cores < PRICE.weapon[k]));
+        : srow(w.ico, w.name, w.desc + giftTxt(k), `🌿 ${PRICE.weapon[k]}`, () => { if (spend(PRICE.weapon[k])) SAVE.own.weapons.push(k); }, '', SAVE.cores < PRICE.weapon[k]));
     }
   } else if (shopTab === 'chip') {
     rows.push(SAVE.slot3 ? srow('🧩', '第 3 晶片格', '出發時可以裝 3 片晶片', '已擁有', null, 'own', true)
@@ -7428,7 +7444,7 @@ const TEASE = {
   chip:      ['chip', 'tardi', '我撿到會發光的石頭。你們的晶片夠強，才裝得下喔。', '4 片晶片升到 Lv3']
 };
 const NEWS = { q: [], cur: null, i: 0, timer: 0, type: 0, full: '', n: 0, exp: false, demo: false };
-const newsLog = t => t ? TG : SAVE.news || (SAVE.news = { seen: [], tease: {} });
+const newsLog = t => t ? TG : SAVE.news;
 // 已經解鎖、但還沒看過演出的
 const newsPending = (t = testOn()) => (!t && !W3_OPEN) || openAll(t) ? [] : NEWS_KEYS.filter(k => !newsLog(t).seen.includes(k) && unlocked(k, t));
 // 現在該給哪一則暗示：打到第 9 關以後才開始，下一個區域和 Lv5 輪流講
@@ -7464,7 +7480,7 @@ function newsOpen() {
   const it = NEWS.q.shift();
   if (!it) { NEWS.cur = null; $('news').classList.add('hide'); if (S.mode === 'shop') renderShop(); return; }
   NEWS.cur = it; NEWS.i = 0;
-  if (it[0] === 'open' && !NEWS.demo) { const t = testOn(), log = newsLog(t); if (!log.seen.includes(it[1])) log.seen.push(it[1]); if (t) saveTG(); else writeSave(); }
+  if (it[0] === 'open' && !NEWS.demo) { const t = testOn(), log = newsLog(t); if (!log.seen.includes(it[1])) log.seen.push(it[1]); if (t) saveTG(); else { writeSave(); schedulePush(); } }
   $('news').classList.remove('hide');
   { const b = $('nwBox'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; }
   newsShow();
@@ -8299,7 +8315,7 @@ function finishGoal() {
   if (S.mode === 'pick') $('pickTitle').textContent = '目標完成・選擇天賦';
 }
 // 雲海的普通關打完：送白兔（正式開放後）
-function skyCleared() { if (!S.boss && !S.test && !CHARS.bunny.beta && !SAVE.own.chars.includes('bunny')) SAVE.own.chars.push('bunny'); }
+function skyCleared() { if (!S.boss && !S.test && !CHARS.bunny.beta && !SAVE.own.chars.includes('bunny')) { SAVE.own.chars.push('bunny'); damageText(P.pos.x, P.pos.y + 3.2, P.pos.z, '湯圓加入了！', '#ffd54a'); } }
 // 攤車壞掉：這一關改回清光敵人
 function failGoal(txt) {
   S.goal.failed = true; S.spawnedW = Math.min(S.total, S.killedW + enemies.length);
@@ -8695,8 +8711,8 @@ function riftSpawn(e) {
   if (e.kind === 'fox') foxHide(e);
   if (e.kind === 'boss' && e.look === 'octo') { e.home = { x: e.pos.x, z: e.pos.z }; e.broke = 0; }
   if (RF.cart && goalOn() && !['boss', 'fox', 'squirrel'].includes(e.kind)) e.cartT = Math.random() < 0.7;
-  // 測試中先把小兵兔子染成灰褐色，才不會和湯圓搞混
-  if (e.kind === 'rabbit' && S.test) e.coreMat.color.setHex(0x9a8672);
+  // 用湯圓玩時把小兵兔子染成灰褐色，才不會搞混
+  if (e.kind === 'rabbit' && S.char === 'bunny') e.coreMat.color.setHex(0x9a8672);
 }
 // 觸手直接收回，不算擊倒
 function dropTents() { for (const o of enemies.slice()) if (o.kind === 'tent') { cleanupEntityExtras(o); o.dead = true; o.state = 'dead'; dying.push({ g: o.group, mats: o.mats, t: 0, dur: 0.3 }); enemies.splice(enemies.indexOf(o), 1); } }
@@ -8716,6 +8732,7 @@ function riftKilled(e) {
     const w = RIFT_GIFT[e.look]; if (w && !S.test && !WEAPONS[w].beta && REGIONS[S.region] && REGIONS[S.region].boss === e.look && !SAVE.own.weapons.includes(w)) { SAVE.own.weapons.push(w); damageText(P.pos.x, P.pos.y + 3.2, P.pos.z, `獲得武器「${WEAPONS[w].name}」`, '#ffd54a'); }
   }
 }
+const giftTxt = k => { const b = Object.keys(RIFT_GIFT).find(x => RIFT_GIFT[x] === k); return b ? `　也可由打倒「${BOSS_NAME[b]}」取得` : ''; };
 const RIFT_GIFT = { cloudram: 'mallet', armaking: 'disc', foxboss: 'seed', octo: 'quill' };
 
 /* ---------- 新頭目 ---------- */
